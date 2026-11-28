@@ -713,3 +713,12 @@ stretch, as its live book and the Nov 28 deep test show). Our units: ooo #11, rr
 eee #2,713. The top 20 hold several wallets of 11-19 copies at +60-99% (noise) and a group of five with nearly the same record
 (EqDxcwrZ, 9uVpS7Jo, 7MjNw27G, GsHPsBeD, EDa3yhvX: token 0.5+ with its sale, 32-38 copies, own -12 to -17 SOL: likely one trader).
 Their slices go to a 14-day verdict on the slice (`../../2026-11-27/deep_box/x7_slice.py`, `slice_job.sh`), not the all-coins one.
+
+**`sss slices` on the tape (Nov 29 01:35 box time; Helius out again; the forward test's "since" column empty yet).** Wallet 4's
+own slice: +5.0% a copy on 150, -0.4% without the best 2%, up 3 of 8 days (+40% and +25% on Nov 21-22, flat or down since).
+D9UiteKB (SOL 0.5+, w4 exit) +11.5% on 129, +4.6% without the best 2%, up 7 of 8 days, own +19.18 SOL: the steadiest.
+BD22y8AN (token 1.3+, w4) +34.7% on 30, +26.1%, 6 of 7; 6WEhBp8X (all 1.0+, held) +34.1% on 39, +15.3%, 4 of 5; 5iRNttew (all
+0.5+, held) +30.3% on 44, +12.7%, 5 of 6. 8nNZEuuA and 4S5L64Va have the same day-by-day record on ~1,060 copies each (one
+trader's two wallets; 4S5L64Va loses -297.98 SOL itself): +3.7% / +4.0% without the best 2%, up 6-7 of 8. EqDxcwrZ, 9uVpS7Jo,
+7MjNw27G, GsHPsBeD, EDa3yhvX: the same days to within a few points, one trader (+8.5% to +19.8% without the best 2%, 4 of 5).
+Weaker: 8cztdSB5 (4 of 8), 85jmgEf6 (+1.4%), HbSmPSdL (2 of 5). Re-run in 2-3 days for the copies after the pick.
