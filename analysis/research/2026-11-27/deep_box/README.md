@@ -78,6 +78,15 @@ on 120, +12.7%, 4 of 6 (no buys after Nov 26); E3EaNHA7 +12.6% on 147, +8.4%, 5 
 6xJwQ5m9 +7.1% on 120, +2.8%, 3 of 4 (it holds its losers: -22 to -41 SOL a day held); FU768Y9K +27.2% on 622 in 3 days but
 -11.2% without the best 2% (a new wallet, ~200 buys a day: not now). Added to the queue: 5AmLiWon, E3EaNHA7.
 
+**The tape, day by day, for our running units' wallets** (`sss wallets`, Nov 28 20:09-20:28 box time; the owner: "is qqq making
+money in another way? was he positive today on stuff we dont copy?"; std = the standard exit on ALL the wallet's coins of 0.5+,
+not only those its unit copies): wallet 4 makes money itself every day (own sold-out +9.72 to +47.99 SOL a day, +14.73 on Nov 28)
+while a copy of all its coins loses every day under every exit (std -7.1% a copy on 1,876, up 0 of 8 days; its own exit -4.3%):
+its edge is its first-block entry. The others, std: Bing35WC +17.1% (+14.4% without the best 2%, 7 of 8), 3XeFcZKS +13.1%
+(+10.4%, 5 of 8), 6LwMLkCe +11.9% (+6.0%, 6 of 8), GqWfqfG6 +9.7% (+6.4%, 6 of 8), HtHkKxYN +2.7% (-0.9%, 5 of 7; -13.3% on
+Nov 28), 6nNzEg86 -0.1% on all its coins (-3.6%, 4 of 7; its unit copies the token coins only), CgyPomTG -3.3% (-6.2%, 3 of 8;
+-15.0% and -29.0% on Nov 27-28: its third weak screen in a row).
+
 ## Following a wallet's quick sale, and two verdicts missed on Nov 27 (Nov 28)
 
 The owner, on iii's paste (Bing35WC sells in 1-2 s on its winners): "check for the other too". From the exit studies
