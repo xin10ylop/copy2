@@ -72,6 +72,12 @@ and FU768Y9K, #1 by the mean (573 copies, +16.1%, own +75.88 SOL), outside the r
 iii +9.4% a copy (consistency #7), uuu +6.8% (#33), rrr +4.9%, yyy +1.7% (its token coins +5.1%), ttt +1.0%, ooo +0.6%, eee -1.5%,
 qqq's token 1.3+ coins +0.1% (-4.4% without the best 2%, up 4 of 8 days).
 
+**The tape, day by day, for five names off the mean list** (`sss wallets`, Nov 28 ~20:15 box time; std = tp 3x / 420 s / stall 240):
+CNQQuavw +15.5% a copy on 95, +11.3% without the best 2%, up 8 of 8 days (kkk: a raise to consider at 20 trades); 5AmLiWon +17.1%
+on 120, +12.7%, 4 of 6 (no buys after Nov 26); E3EaNHA7 +12.6% on 147, +8.4%, 5 of 8 (all from Nov 25-28, after four losing days);
+6xJwQ5m9 +7.1% on 120, +2.8%, 3 of 4 (it holds its losers: -22 to -41 SOL a day held); FU768Y9K +27.2% on 622 in 3 days but
+-11.2% without the best 2% (a new wallet, ~200 buys a day: not now). Added to the queue: 5AmLiWon, E3EaNHA7.
+
 ## Following a wallet's quick sale, and two verdicts missed on Nov 27 (Nov 28)
 
 The owner, on iii's paste (Bing35WC sells in 1-2 s on its winners): "check for the other too". From the exit studies
