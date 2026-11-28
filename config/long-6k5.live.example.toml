@@ -3,6 +3,10 @@
 # PASS, thin: 49 buys over 8 active days of 14, own +17.17 SOL, up on 6; the rolling pick blind +10.7% a copy on 36, +2.18 SOL
 # without the best 2%, 3 of 3; the fixed exit +9.7% (36) but +0.14 without the best 2% (one block carries it); #8 by consistency
 # in the Nov 27 15:03 screen (up 4 of 4 days). A trial: 0.25 SOL, judged at 20 trades. The 15 units skip each other's coins.
+# Since Nov 28 (the deep test's verdicts for it, missed on Nov 27, applied: analysis/research/2026-11-27/deep_box/out/6K5GCZem_x2.txt,
+# _x4.txt): the exit search A, tp 3x / 300 s / sell pressure 10/120 / stall 60 / behind its sale within 60 s of its buy (blind
+# +18.7% a copy against +10.1% live, +10.1% against +1.5% without the best 2%, 3 of 3), and the rule search B, its buys of
+# 1.0+ SOL; together +25.2% a copy on 48 against +8.0% on 54 now, 4 of 4 blocks (seen, not blind: deep_box README, Nov 28).
 # For a new box: sudo install -m 0640 -o root -g rugsnipe config/long-6k5.live.example.toml /etc/rugsnipe/long-6k5.toml.
 # /etc/rugsnipe/long.toml: the long copy (rugsnipe-long, docs/20).
 # Copy H9kuqGKN's 1.5-SOL buys of pump coins priced in other tokens; hold up to 30 minutes.
@@ -14,7 +18,7 @@ mode = "on"
 copy_wallet = "6K5GCZemzLjpn8GMZ9T5NaESnp3RpUUMR9Cvv1keVCgj"
 
 # its buy valued in SOL: its 1.5-SOL tier (reads 1.45-1.51 by route)
-min_sol = 0.5
+min_sol = 1.0
 # our buy, valued in SOL (1.0 tested: at 0.5 the fixed costs eat the edge)
 stake_sol = 0.25
 # the curve price against the price its buy left, without our own tokens
@@ -24,7 +28,7 @@ take_profit = 3.0
 # (analysis/research/2026-10-31/since_stop)
 stop = 0.0
 # it sells at 1800 s after its buy
-max_hold_s = 420
+max_hold_s = 300
 # positions open at once: each takes stake_sol (grid.py cap, P1 Oct 19-22 / P2 Oct 23-27: 1 open +2.6 / +3.5,
 # 2 +6.5 / +8.1, 3 +5.0 / +9.6, 4 +6.7 / +11.1, 5 +6.7 / +10.9 SOL; the wallet itself: a median 2 of these open, max 11)
 max_open = 2
@@ -73,8 +77,8 @@ follow_its_sell = false
 # with follow_its_sell = false: still sell behind its sale when it comes [from, to) seconds after its buy while the price
 # is under follow_early_below x the price its buy left (an early sale of a coin that has not taken off); [] = off.
 # Oct 29 - Nov 12: [30, 180] and 1.5 better in both weeks (analysis/research/2026-10-31/since_stop/follow_when.py)
-follow_early_s = []
-follow_early_below = 1.5
+follow_early_s = [0, 60]
+follow_early_below = 1000000000.0
 # our buy when the route starts from a float (WBTC); 0 = stake_sol. WBTC-routed copies made about +0.12 SOL a copy
 # against +0.02 from wrapped SOL (2 SOL on WBTC / 1 on wSOL: P1 +8.13, P2 +25.07 against +5.44 / +12.79)
 float_stake_sol = 0.0
@@ -87,8 +91,8 @@ min_fee_bps = 0
 # exit signals (analysis/research/2026-11-16/signals/): out when the other traders' sells outnumber their buys by n
 # over w seconds, from `from` s after its buy ([n, w, from]; [] = off; live from Nov 15: [5, 60, 30]); and when the
 # price has made no new high for stall_s seconds once back at our fill price (0 = off; live from Nov 15: 180).
-sell_pressure = []
-stall_s = 240
+sell_pressure = [10, 120, 30]
+stall_s = 60
 
 # other units trading from this same wallet (their state dirs): a coin one of them holds is not bought, and a sale
 # never closes a coin account one of them still uses (Nov 18: rugsnipe-long and rugsnipe-long-tab on one wallet)

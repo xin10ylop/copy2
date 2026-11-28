@@ -58,6 +58,23 @@ reached"): the first two read cached histories, HTYho9io's coin paths failed hal
   (15 buys; own +2.17 SOL), **FAIL 6xJwQ5m9** (23 buys; own -75.55 SOL over 4 days, up on none). **45JhwE8F undecided**: 40 buys,
   R3 met, own -27.23 SOL over 11 days, up on 1; its copy test waits for Helius credits (or another RPC that serves the paths).
 
+## Following a wallet's quick sale, and two verdicts missed on Nov 27 (Nov 28)
+
+The owner, on iii's paste (Bing35WC sells in 1-2 s on its winners): "check for the other too". From the exit studies
+(`../exits_all/out/<unit>.txt` for the running units, `out/<wallet8>_x2.txt` for the newer ones), the standard or live exit against
+selling right behind its sale, % a copy over 14 days: following it is worse for qqq (+8.6 / +4.6), eee (+10.7 / +3.5), rrr (+12.8 /
++9.6), ttt (+7.5 / -3.5), yyy (+18.4 / +5.8), uuu (+15.6 / +4.4), iii (+12.8 / +1.9; Bing35WC sells in 1-2 s on its losers too: 3 of
+its 11 quick sales in the paste lost), ooo (+7.1 / +1.3), hhh (+16.3 / +11.0) and wik1TBPz (+9.2 / +1.8); better for **6K5GCZem**
+(+8.0 / +12.9, 4 of 4) and CNQQuavw (+6.4 / +8.6).
+
+That showed two verdicts of the Nov 27 deep test that were never applied (my miss):
+- **6K5GCZem (`jjj`)**: the exit search A, tp 3x / 300 s / sell pressure 10/120 / stall 60 / behind its sale within 60 s of its buy
+  (walk-forward blind +18.7% a copy against +10.1% live, +10.1% against +1.5% without the best 2%, 3 of 3), and the rule search B,
+  its buys of 1.0+ SOL. Together (`x6_combo.py`, in sample): +25.2% a copy on 48, 4 of 4 blocks, +8.66 stakes without the best 2%,
+  against the live +8.0% on 54, 3 of 4, +0.89. Applied in `config/long-6k5.live.example.toml`.
+- **CNQQuavw (`kkk`)**: the exit search B, 180 s (+8.4% against +6.4% on its 0.5+ buys, 3 of 4); at its 1.0+ floor +9.3% against
+  +7.7% a copy on 211, 4 of 4, +11.90 stakes against +7.83 without the best 2%. Applied in `config/long-cnq.live.example.toml`.
+
 ## Days and hours (Nov 28; the owner: "not trade on Fridays, Saturdays, Sundays, or any day of the week?")
 
 The deep test's copies of 11 of our wallets (1,756 over Nov 13-27, the standard exit, from the cand_*.npz grids), by UTC weekday
