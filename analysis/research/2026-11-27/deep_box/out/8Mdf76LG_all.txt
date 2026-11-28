@@ -1,0 +1,36 @@
+8Mdf76LGRi3bekxWkEdUpgze2MyCMUBnCAzc3jkxsZKN: own result -24.98 SOL over 14 days, up on 1; 88 first buys of 0.5+ SOL
+  by day: 11-14 +0.00  11-15 -0.00  11-16 -0.14  11-17 -0.11  11-18 -0.08  11-19 -8.17  11-20 -1.03  11-22 -0.01  11-23 -1.61  11-24 -2.99  11-25 -1.86  11-26 -0.38  11-27 -6.00  11-28 -2.60
+copies: 87 of its 88 first buys of 0.5+ SOL tested; menu: 8 exits x 6 filters = 48 settings
+gate 1, the menu's mean exit (no picking) on the 3 blind blocks: +8.6% / -5.3% / +21.5% -> pass
+ blind block                its buys picked on the blocks before                                   seen   blind    n
+           2 11-23 06:08-11-24 04:29 live (tp 4, 600 s, sp 5/60, stall 180, its early sale), all coins, 0.5+ SOL  +23.8%   +8.8%   22   (luck alone, seen: +7.1%)
+           3 11-24 07:13-11-26 08:35 live (tp 4, 600 s, sp 5/60, stall 180, its early sale), all coins, 0.5+ SOL  +16.3%   +0.7%   22   (luck alone, seen: +7.8%)
+           4 11-26 22:08-11-28 18:05 live (tp 4, 600 s, sp 5/60, stall 180, its early sale), all coins, 0.5+ SOL  +11.1%  +11.0%   21   (luck alone, seen: +7.4%)
+blind, all 3 blocks: +4.397 SOL on 65 copies (+6.8% a copy), without the best 2% +2.117; positive in 3 of 3 blocks
+RESULT: PASS
+
+each exit alone on the blind blocks (65 copies), % a copy: block 2 / 3 / 4 = all blind (n), without the best 2% in SOL
+  all   live (tp 4, 600 s, sp 5/60, stall 180, its early sale)   +8.8 /   +0.7 /  +11.0 =   +6.8% (65)  w/o 2% +2.12
+  all   live without its sale                                  +9.4 /   -5.3 /  +14.3 =   +6.0% (65)  w/o 2% +1.60
+  all   tp 2x / 120 s                                          -1.3 /   -2.0 /  +10.3 =   +2.2% (65)  w/o 2% +0.53
+  all   tp 1.5x / 60 s                                         +0.7 /   +0.6 /   +8.3 =   +3.1% (65)  w/o 2% +1.54
+  all   held 300 s                                            +19.5 /  -13.1 /  +42.8 =  +16.0% (65)  w/o 2% +2.32
+  all   its sale (to 600 s)                                   +18.8 /   -3.0 /  +45.7 =  +20.1% (65)  w/o 2% +2.73
+  all   tp 3x / 420 s / stall 240                              +9.3 /  -12.8 /  +19.3 =   +5.0% (65)  w/o 2% +1.32
+  all   tp 2.5x / 300 s / sp 5/60                              +3.5 /   -7.2 /  +20.8 =   +5.5% (65)  w/o 2% +2.10
+  SOL   live (tp 4, 600 s, sp 5/60, stall 180, its early sale)  +12.2 /   +3.7 /  +20.0 =  +12.6% (38)  w/o 2% +2.51
+  SOL   live without its sale                                 +13.8 /   -2.7 /  +19.7 =  +10.9% (38)  w/o 2% +1.87
+  SOL   tp 2x / 120 s                                          -2.4 /   +0.8 /  +20.3 =   +7.6% (38)  w/o 2% +1.98
+  SOL   tp 1.5x / 60 s                                         +0.5 /   +4.0 /  +14.5 =   +7.1% (38)  w/o 2% +2.23
+  SOL   held 300 s                                            +20.2 /  -11.5 /  +58.0 =  +25.1% (38)  w/o 2% +1.48
+  SOL   its sale (to 600 s)                                   +23.6 /   +1.3 /  +68.0 =  +34.1% (38)  w/o 2% +2.61
+  SOL   tp 3x / 420 s / stall 240                              -0.7 /   -9.3 /  +26.8 =   +7.4% (38)  w/o 2% +1.09
+  SOL   tp 2.5x / 300 s / sp 5/60                              +2.9 /   -6.1 /  +23.1 =   +8.0% (38)  w/o 2% +1.75
+  token live (tp 4, 600 s, sp 5/60, stall 180, its early sale)   +5.3 /   -2.9 /  -11.5 =   -1.5% (27)  w/o 2% -1.46
+  token live without its sale                                  +4.9 /   -8.4 /   +0.5 =   -1.0% (27)  w/o 2% -1.34
+  token tp 2x / 120 s                                          -0.2 /   -5.4 /  -14.6 =   -5.4% (27)  w/o 2% -2.08
+  token tp 1.5x / 60 s                                         +0.9 /   -3.6 /   -7.2 =   -2.5% (27)  w/o 2% -1.13
+  token held 300 s                                            +18.7 /  -15.1 /   +4.8 =   +3.1% (27)  w/o 2% -1.03
+  token its sale (to 600 s)                                   +14.1 /   -8.1 /  -10.2 =   +0.4% (27)  w/o 2% -1.15
+  token tp 3x / 420 s / stall 240                             +19.3 /  -17.0 /   +0.5 =   +1.7% (27)  w/o 2% -1.51
+  token tp 2.5x / 300 s / sp 5/60                              +4.1 /   -8.4 /  +14.9 =   +1.9% (27)  w/o 2% -0.94

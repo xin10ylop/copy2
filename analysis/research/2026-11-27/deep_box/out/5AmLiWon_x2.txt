@@ -1,0 +1,28 @@
+cand_5AmLiWon: 239 copies, 11-14 20:44 to 11-26 23:20 UTC; blocks of 60, 60, 60, 59; % = a copy, of the stake
+live exit: tp 3.0x, 420 s, no sp, stall 240, its sale never
+
+fixed exits on the 4 blocks (no picking):
+  live                                 +4.0 /   +8.2 /   +7.3 /   +1.6  =   +5.3%  w/o 2%   +0.2%  blocks + 4/4
+  wallet 4's live                      -5.8 /   +1.9 /  +15.3 /   +5.5  =   +4.2%  w/o 2%   -2.6%  blocks + 3/4
+  follow its sale, to 600 s            -1.6 /   +1.5 /   +4.2 /   -0.0  =   +1.0%  w/o 2%   -3.8%  blocks + 2/4
+  tp 2 / 120 s                         -9.1 /   -0.1 /   -0.2 /   +4.3  =   -1.3%  w/o 2%   -4.3%  blocks + 1/4
+  tp 2 / 120 s / sp 5/60              -11.5 /   +1.7 /   -0.7 /   +4.4  =   -1.5%  w/o 2%   -4.6%  blocks + 2/4
+
+1. walk-forward (picked on the blocks before, scored blind):
+  block 2: picked on 60: tp 3.0x, 300 s, no sp, stall 240, its sale never
+      blind   +8.3%  live   +8.2%  on 60
+  block 3: picked on 120: tp 3.0x, 300 s, no sp, no stall, its sale never
+      blind   +4.7%  live   +7.3%  on 60
+  block 4: picked on 180: tp 3.0x, 600 s, no sp, stall 240, its sale never
+      blind   +1.6%  live   +1.6%  on 59
+  blind total +4.9% a copy (w/o 2% -0.7%) against live +5.7% (w/o 2% +0.1%); better in 1 of 3
+  the pick on all 4 blocks: tp 3.0x, 600 s, sp 10/120, stall 240, its sale 30-290 s <1.5x  (+5.0% seen, flattering)
+
+2. each axis alone: [median paired diff a copy per block, other axes at every setting] | the live exit with only this changed
+  sp 5/60                  median  -0.6  +0.1  +0.8  +1.2 (3/4) | changed  -9.3  +3.8  +0.5  +1.1 (3/4) total  -1.0 w/o2  -1.0
+  sp 8/60                  median  -1.0  +0.2  +0.8  +0.9 (3/4) | changed  -9.8  +4.2  +3.4  -0.5 (2/4) total  -0.7 w/o2  -0.7
+  sp 10/120                median  +0.0  -0.2  +0.6  +1.3 (3/4) | changed  -5.7  -0.3  +0.6  +4.4 (2/4) total  -0.3 w/o2  -0.3
+  its sale 30-290 s <1.5x  median  +0.9  -0.5  +1.7  +0.6 (3/4) | changed  -6.1  -6.8  -1.6  +5.3 (1/4) total  -2.3 w/o2  -1.8
+  its sale 30-290 s        median  +0.0  -0.8  +0.5  +0.7 (3/4) | changed  -9.4  -6.9  -1.8  +2.2 (1/4) total  -4.0 w/o2  -3.5
+
+3. VERDICT: C, keep the live exit (+5.3% a copy on all 239)

@@ -1,0 +1,66 @@
+deep test of Nov 28 18:36 UTC (14 days each; the rules: x5_verdict.py)
+CgyPomTG: PASS  standard exit +10.9% a copy on 241, blocks +22.9 / +8.9 / +10.4 / +1.1, w/o best 2% +14.18 SOL at 1 SOL, 4/4 positive
+    R1 (>+3%, w/o 2% > 0, 3+ blocks) yes | R3 (40+ copies) yes | worst block +1.1%
+    own +66.37 SOL over 15 days, up on 13 | blind rolling pick: FAIL
+    exit search: C, keep the live exit (+10.6% a copy on all 241)
+    rule search: C, the live rule stays
+HtHkKxYN: PASS  standard exit +6.9% a copy on 219, blocks +7.7 / +10.5 / +10.3 / -1.0, w/o best 2% +7.28 SOL at 1 SOL, 3/4 positive
+    R1 (>+3%, w/o 2% > 0, 3+ blocks) yes | R3 (40+ copies) yes | worst block -1.0%
+    own +25.37 SOL over 15 days, up on 10 | blind rolling pick: FAIL
+    exit search: A, a new exit: tp 5.0x, 600 s, no sp, stall 240, its sale never
+    rule search: C, the live rule stays
+5AmLiWon: PASS  standard exit +5.5% a copy on 239, blocks +4.3 / +8.3 / +7.4 / +1.8, w/o best 2% +1.14 SOL at 1 SOL, 4/4 positive
+    R1 (>+3%, w/o 2% > 0, 3+ blocks) yes | R3 (40+ copies) yes | worst block +1.8%
+    own +20.08 SOL over 13 days, up on 9 | blind rolling pick: PASS
+    exit search: C, keep the live exit (+5.3% a copy on all 239)
+    rule search: C, the live rule stays
+E3EaNHA7: FAIL  standard exit -0.4% a copy on 486, blocks -8.2 / -11.1 / -0.7 / +18.6, w/o best 2% -21.71 SOL at 1 SOL, 1/4 positive
+    R1 (>+3%, w/o 2% > 0, 3+ blocks) NO | R3 (40+ copies) yes | worst block -11.1%
+    own -69.10 SOL over 14 days, up on 5 | blind rolling pick: FAIL
+    exit search: B, one change: its sale 30-290 s <1.5x -> tp 3.0x, 420 s, no sp, stall 240, its sale 30-290 s <1.5x (+7.5% against +3.0% live, w/o 2% +4.5 points)
+    rule search: B, one change: floor 1.0 SOL (all coins, 1.0+ SOL, limit 1.5x; token coins: tp 3.0x, 420 s, no sp, stall 240, its sale never; SOL coins: tp 3.0x, 420 s, no sp, stall 240, its sale never)
+5JUCND3w: FAIL  standard exit +2.0% a copy on 138, blocks +5.4 / -2.5 / +4.6 / +0.5, w/o best 2% -2.99 SOL at 1 SOL, 3/4 positive
+    R1 (>+3%, w/o 2% > 0, 3+ blocks) NO | R3 (40+ copies) yes | worst block -2.5%
+    own -46.98 SOL over 13 days, up on 3 | blind rolling pick: FAIL
+    exit search: A, a new exit: tp 2.5x, 600 s, sp 10/120, stall 240, its sale 0-120 s
+    rule search: C, the live rule stays
+6xJwQ5m9: FAIL  standard exit +3.2% a copy on 174, blocks +47.3 / -26.2 / -8.7 / +0.3, w/o best 2% -13.16 SOL at 1 SOL, 2/4 positive
+    R1 (>+3%, w/o 2% > 0, 3+ blocks) NO | R3 (40+ copies) yes | worst block -26.2%
+    own +64.94 SOL over 4 days, up on 1 | blind rolling pick: FAIL (gate 1)
+    exit search: A, a new exit: no tp, 600 s, sp 5/60, stall 180, its sale 30-290 s
+    rule search: A, the rule picked on all 4 blocks: all coins, 2.0+ SOL, limit 1.25x; token coins: tp 2.0x, 60 s, sp 8/60, no stall, its sale 30-290 s; SOL coins: tp 2.5x, 600 s, no sp, no stall, its sale 30-290 s
+HLZ3wicH: PASS  standard exit +21.4% a copy on 100, blocks +21.5 / +23.8 / +3.0 / +37.3, w/o best 2% +16.64 SOL at 1 SOL, 4/4 positive
+    R1 (>+3%, w/o 2% > 0, 3+ blocks) yes | R3 (40+ copies) yes | worst block +3.0%
+    own -6.48 SOL over 15 days, up on 7 | blind rolling pick: PASS
+    exit search: C, keep the live exit (+21.2% a copy on all 100)
+    rule search: B, one change: floor 0.1 SOL (all coins, 0.1+ SOL, limit 1.5x; token coins: tp 3.0x, 420 s, no sp, stall 240, its sale never; SOL coins: tp 3.0x, 420 s, no sp, stall 240, its sale never)
+45JhwE8F: PASS  standard exit +5.0% a copy on 411, blocks -3.9 / +2.8 / +5.1 / +16.0, w/o best 2% +3.73 SOL at 1 SOL, 3/4 positive
+    R1 (>+3%, w/o 2% > 0, 3+ blocks) yes | R3 (40+ copies) yes | worst block -3.9%
+    own -81.08 SOL over 15 days, up on 4 | blind rolling pick: PASS
+    exit search: C, keep the live exit (+8.5% a copy on all 296)
+    rule search: B, one change: floor 0.1 SOL (all coins, 0.1+ SOL, limit 1.5x; token coins: tp 3.0x, 420 s, no sp, stall 240, its sale never; SOL coins: tp 3.0x, 420 s, no sp, stall 240, its sale never)
+CCDvgAh1: FAIL  standard exit +5.6% a copy on 136, blocks -13.9 / +15.3 / +27.5 / -6.4, w/o best 2% +1.92 SOL at 1 SOL, 2/4 positive
+    R1 (>+3%, w/o 2% > 0, 3+ blocks) NO | R3 (40+ copies) yes | worst block -13.9%
+    own -84.86 SOL over 13 days, up on 0 | blind rolling pick: PASS
+    exit search: C, keep the live exit (+5.3% a copy on all 136)
+    rule search: B, one change: floor 1.0 SOL (all coins, 1.0+ SOL, limit 1.5x; token coins: tp 3.0x, 420 s, no sp, stall 240, its sale never; SOL coins: tp 3.0x, 420 s, no sp, stall 240, its sale never)
+CvRhs2dG: FAIL  standard exit +7.0% a copy on 38, blocks +30.6 / +22.4 / -23.7 / -5.8, w/o best 2% +0.62 SOL at 1 SOL, 2/4 positive
+    R1 (>+3%, w/o 2% > 0, 3+ blocks) NO | R3 (40+ copies) NO | worst block -23.7%
+    own -13.12 SOL over 10 days, up on 3 | blind rolling pick: FAIL (gate 1)
+    exit search: A, a new exit: tp 2.0x, 300 s, no sp, stall 240, its sale 0-60 s
+    rule search: A, the rule picked on all 4 blocks: all coins, 0.1+ SOL, limit 1.25x; token coins: tp 1.75x, 600 s, no sp, no stall, its sale 0-60 s; SOL coins: tp 1.75x, 600 s, sp 10/120, no stall, its sale 0-60 s
+ABvB7nat: FAIL  standard exit +3.6% a copy on 141, blocks +4.0 / -2.2 / +5.0 / +7.5, w/o best 2% -0.91 SOL at 1 SOL, 3/4 positive
+    R1 (>+3%, w/o 2% > 0, 3+ blocks) NO | R3 (40+ copies) yes | worst block -2.2%
+    own -38.57 SOL over 15 days, up on 0 | blind rolling pick: FAIL
+    exit search: B, one change: sp 8/60 -> tp 3.0x, 420 s, sp 8/60, stall 240, its sale never (+2.9% against +2.9% live, w/o 2% +0.2 points)
+    rule search: B, one change: floor 0.25 SOL (all coins, 0.25+ SOL, limit 1.5x; token coins: tp 3.0x, 420 s, no sp, stall 240, its sale never; SOL coins: tp 3.0x, 420 s, no sp, stall 240, its sale never)
+8Mdf76LG: PASS  standard exit +6.8% a copy on 87, blocks +12.1 / +9.3 / -12.8 / +19.3, w/o best 2% +2.02 SOL at 1 SOL, 3/4 positive
+    R1 (>+3%, w/o 2% > 0, 3+ blocks) yes | R3 (40+ copies) yes | worst block -12.8%
+    own -24.80 SOL over 14 days, up on 1 | blind rolling pick: PASS
+    exit search: B, one change: 180 s -> tp 3.0x, 180 s, no sp, stall 240, its sale never (+8.6% against +6.6% live, w/o 2% +2.6 points)
+    rule search: C, the live rule stays
+FU768Y9K: FAIL  standard exit +17.4% a copy on 700, blocks +39.7 / +14.6 / +11.2 / +4.2, w/o best 2% -112.46 SOL at 1 SOL, 4/4 positive
+    R1 (>+3%, w/o 2% > 0, 3+ blocks) NO | R3 (40+ copies) yes | worst block +4.2%
+    own +64.63 SOL over 6 days, up on 4 | blind rolling pick: FAIL
+    exit search: A, a new exit: tp 1.3x, 240 s, sp 3/30, stall 180, its sale 0-120 s
+    rule search: B, one change: floor 1.0 SOL (all coins, 1.0+ SOL, limit 1.5x; token coins: tp 3.0x, 420 s, no sp, stall 240, its sale never; SOL coins: tp 3.0x, 420 s, no sp, stall 240, its sale never)

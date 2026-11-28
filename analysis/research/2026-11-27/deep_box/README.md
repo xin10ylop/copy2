@@ -87,6 +87,22 @@ its edge is its first-block entry. The others, std: Bing35WC +17.1% (+14.4% with
 Nov 28), 6nNzEg86 -0.1% on all its coins (-3.6%, 4 of 7; its unit copies the token coins only), CgyPomTG -3.3% (-6.2%, 3 of 8;
 -15.0% and -29.0% on Nov 27-28: its third weak screen in a row).
 
+## The queue on a fresh Helius key (Nov 28 18:36-19:17 UTC; `out/screen1128_helius.txt`)
+
+Our two weak units first, then the eleven queued names, by the same rules:
+- **CgyPomTG (`eee`) PASS**: +10.9% a copy on 241, 4 of 4 blocks (+22.9 / +8.9 / +10.4 / +1.1: the newest the weakest, as the tape
+  says), +14.18 SOL without the best 2%; own +66.37 SOL over 15 days, up on 13. Exit and rule search: keep.
+- **HtHkKxYN (`ooo`) PASS**: +6.9% on 219, 3 of 4 (the newest -1.0%); the exit search A again, tp 5x / 600 s / stall 240 (blind
+  +9.8% against +6.3% a copy, +3.6% against +2.7% without the best 2%, 2 of 3), as on Nov 27.
+- **PASS HLZ3wicH**: +21.4% on 100, 4 of 4 (worst +3.0%), +16.64 without the best 2%, the blind pick PASS; own -6.48 SOL (it loses
+  itself, as Bing35WC does). The rule search B: its buys of 0.1+ SOL (+2.55 stakes in 14 days, 3 of 4).
+- **PASS 45JhwE8F**: +5.0% on 411, 3 of 4, +3.73, the blind pick PASS; own -81.02 SOL. The rule search B: 0.1+ SOL (+1.94, 3 of 4).
+- PASS, not taken: 5AmLiWon (+5.5% on 239, 4 of 4, but +1.14 without the best 2%, and no buy after Nov 26) and 8Mdf76LG (+6.8% on
+  87, +2.02, a -12.8% block, a launch-slot buyer).
+- FAIL: E3EaNHA7 (1 of 4, -21.71 without the best 2%; own -69.10), 5JUCND3w (+2.0%), 6xJwQ5m9 (2 of 4, a -26.2% block), CCDvgAh1
+  (2 of 4), CvRhs2dG (38 copies, 2 of 4), ABvB7nat (-0.91 without the best 2%), FU768Y9K (+17.4% on 700 but -112.46 without the best
+  2%: a few coins).
+
 ## Following a wallet's quick sale, and two verdicts missed on Nov 27 (Nov 28)
 
 The owner, on iii's paste (Bing35WC sells in 1-2 s on its winners): "check for the other too". From the exit studies

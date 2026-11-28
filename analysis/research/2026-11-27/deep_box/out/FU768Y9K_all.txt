@@ -1,0 +1,36 @@
+FU768Y9KT3Yb1KDBsap9oExLodhz7pjM8zwnKnvzJGN2: own result +64.63 SOL over 6 days, up on 4; 1068 first buys of 0.5+ SOL
+  by day: 11-23 -2.27  11-24 +0.01  11-25 -5.59  11-26 +3.58  11-27 +35.90  11-28 +33.00
+copies: 700 of its 700 first buys of 0.5+ SOL tested; menu: 8 exits x 6 filters = 48 settings
+gate 1, the menu's mean exit (no picking) on the 3 blind blocks: +8.1% / +4.3% / +5.7% -> pass
+ blind block                its buys picked on the blocks before                                   seen   blind    n
+           2 11-27 00:49-11-28 00:10 tp 3x / 420 s / stall 240, all coins, 0.5+ SOL              +39.7%  +14.6%  175   (luck alone, seen: +6.4%)
+           3 11-28 00:10-11-28 12:59 its sale (to 600 s), all coins, 0.5+ SOL                     +4.5%  -18.8%  175   (luck alone, seen: +5.0%)
+           4 11-28 12:59-11-28 17:21 its sale (to 600 s), all coins, 0.5+ SOL                     -3.3%   +7.8%  175   (luck alone, seen: -2.8%)
+blind, all 3 blocks: +6.249 SOL on 525 copies (+1.2% a copy), without the best 2% -95.645; positive in 2 of 3 blocks
+RESULT: FAIL
+
+each exit alone on the blind blocks (525 copies), % a copy: block 2 / 3 / 4 = all blind (n), without the best 2% in SOL
+  all   live (tp 4, 600 s, sp 5/60, stall 180, its early sale)  +13.6 /   +5.1 /   +5.4 =   +8.0% (525)  w/o 2% -113.67
+  all   live without its sale                                 +13.1 /   +5.2 /   +3.1 =   +7.1% (525)  w/o 2% -118.26
+  all   tp 2x / 120 s                                          +0.3 /   +3.8 /   +4.1 =   +2.7% (525)  w/o 2% -96.43
+  all   tp 1.5x / 60 s                                         -9.7 /  +11.4 /  +12.1 =   +4.6% (525)  w/o 2% -67.90
+  all   held 300 s                                            +14.1 /   +8.9 /   +5.8 =   +9.6% (525)  w/o 2% -113.92
+  all   its sale (to 600 s)                                    +3.2 /  -18.8 /   +7.8 =   -2.6% (525)  w/o 2% -54.42
+  all   tp 3x / 420 s / stall 240                             +14.6 /  +11.2 /   +4.2 =  +10.0% (525)  w/o 2% -111.66
+  all   tp 2.5x / 300 s / sp 5/60                             +15.9 /   +7.9 /   +3.0 =   +8.9% (525)  w/o 2% -108.77
+  SOL   live (tp 4, 600 s, sp 5/60, stall 180, its early sale)  +13.6 /   +5.1 /   +5.4 =   +8.0% (525)  w/o 2% -113.67
+  SOL   live without its sale                                 +13.1 /   +5.2 /   +3.1 =   +7.1% (525)  w/o 2% -118.26
+  SOL   tp 2x / 120 s                                          +0.3 /   +3.8 /   +4.1 =   +2.7% (525)  w/o 2% -96.43
+  SOL   tp 1.5x / 60 s                                         -9.7 /  +11.4 /  +12.1 =   +4.6% (525)  w/o 2% -67.90
+  SOL   held 300 s                                            +14.1 /   +8.9 /   +5.8 =   +9.6% (525)  w/o 2% -113.92
+  SOL   its sale (to 600 s)                                    +3.2 /  -18.8 /   +7.8 =   -2.6% (525)  w/o 2% -54.42
+  SOL   tp 3x / 420 s / stall 240                             +14.6 /  +11.2 /   +4.2 =  +10.0% (525)  w/o 2% -111.66
+  SOL   tp 2.5x / 300 s / sp 5/60                             +15.9 /   +7.9 /   +3.0 =   +8.9% (525)  w/o 2% -108.77
+  token live (tp 4, 600 s, sp 5/60, stall 180, its early sale)   +nan /   +nan /   +nan =   +nan% (0)  w/o 2% +0.00
+  token live without its sale                                  +nan /   +nan /   +nan =   +nan% (0)  w/o 2% +0.00
+  token tp 2x / 120 s                                          +nan /   +nan /   +nan =   +nan% (0)  w/o 2% +0.00
+  token tp 1.5x / 60 s                                         +nan /   +nan /   +nan =   +nan% (0)  w/o 2% +0.00
+  token held 300 s                                             +nan /   +nan /   +nan =   +nan% (0)  w/o 2% +0.00
+  token its sale (to 600 s)                                    +nan /   +nan /   +nan =   +nan% (0)  w/o 2% +0.00
+  token tp 3x / 420 s / stall 240                              +nan /   +nan /   +nan =   +nan% (0)  w/o 2% +0.00
+  token tp 2.5x / 300 s / sp 5/60                              +nan /   +nan /   +nan =   +nan% (0)  w/o 2% +0.00
