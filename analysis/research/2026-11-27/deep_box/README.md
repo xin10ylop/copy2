@@ -45,18 +45,19 @@ reached"): the first two read cached histories, HTYho9io's coin paths failed hal
   coins carry it (+26.2% on 28; its token coins -8.8% on 17), and the rule search keeps all its coins (dropping the SOL coins
   -7.35 stakes; no rule beats live blind, 0 of 3). The exit search: B, one change, 180 s (+14.9% against +12.8%, 3 of 4, +3.5
   points without the best 2%). Unit 18, `rugsnipe-long-7es` (`zzz`): 0.25 SOL, tp 3x / 180 s / stall 240, daily stop 0.5,
-  stopped at -1.0 SOL in all or if negative after 20 trades. Thin: 45 copies is about 3 a day, so 20 trades take about a week.
+  stopped at -1.0 SOL in all or if negative after 20 trades. Thin: 45 copies is about 3 a day, so 20 trades take about a week. (Its history came from Helius before the credits ran out.)
   **Stopped the same afternoon, before any trade** (the owner, after the confidence review: the thinnest of the three passes; retest
   it in about a week, with more of its history).
 - **FAIL 8x1q3VeN**: +5.2% a copy on 100 but 2 of 4 blocks (-11.0 / +3.9 / -0.6 / +28.5), the blind pick FAIL, though it made
   +34.16 SOL itself over 8 days, up on all 8. The rule search's one change, its buys of 1.3+ SOL only, passes B: a name to retest
   with more days, not to run now.
 - **FAIL HTYho9io**: it loses -236.71 SOL itself over 10 days, up on 1 (83 buys of 0.5+ SOL); no copy test needed.
-- **The four rerun on the public node (10:36-12:28 UTC):** their histories came in, but the public node refuses the batches of
-  the coins' trade paths (each coin 800-16,000 transactions), so no copy was replayed. By the history alone (`out/<wallet8>_all.txt`):
-  **FAIL CCDvgAh1** (21 buys of 0.5+ SOL in 14 days, under R3's 40; own -20.64 SOL over 9 days, up on none), **FAIL HLZ3wicH**
-  (15 buys; own +2.17 SOL), **FAIL 6xJwQ5m9** (23 buys; own -75.55 SOL over 4 days, up on none). **45JhwE8F undecided**: 40 buys,
-  R3 met, own -27.23 SOL over 11 days, up on 1; its copy test waits for Helius credits (or another RPC that serves the paths).
+- **The four rerun on the public node (10:36-12:28 UTC): no verdict.** The public node refused the coins' trade paths, and its
+  histories are wrong: the same fetch for wallet 4 (Nov 28 17:21 UTC) read -177.69 SOL over 10 days, up on 0, 232 first buys of
+  0.5+ SOL, where Helius read +267.36, up on 10 of 10, 2,630 buys on Nov 26 (`../../2026-11-26/small_buys/out/qqq_0.5-1.3.txt`).
+  So the buy counts and own results the public node gave CCDvgAh1 (21 buys, -20.64 SOL), HLZ3wicH (15, +2.17), 45JhwE8F (40,
+  -27.23) and 6xJwQ5m9 (23, -75.55) say nothing: **all four undecided**, to retest on Helius. (A FAIL on under 40 buys, written
+  at 12:30 UTC, is withdrawn.) `deep_job.sh` again requires HELIUS_URL.
 
 ## Following a wallet's quick sale, and two verdicts missed on Nov 27 (Nov 28)
 
