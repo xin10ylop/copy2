@@ -712,6 +712,41 @@ fn a_coin_that_stops_making_highs_is_sold_on_the_stall() {
     assert_eq!((p.state, p.reason), (State::Selling, Some(Reason::Stall)));
 }
 
+/// The trailing stop (`trail` = [arm, drop], Nov 29): armed once the high since our fill reached `arm` times its
+/// price, out when the price is `drop` under that high; not before it is armed, and off with [] (GB27rt2S, Nov 28:
+/// 1.77x, then 1.11x within a second of wallet 4's own sale; analysis/research/2026-11-27/exits_all/out/bp/).
+#[test]
+fn a_coin_that_falls_far_from_its_high_is_sold_on_the_trailing_stop() {
+    let mut e = opened("trail");
+    let now = e.book.positions[0].seen_ms + 60_000;
+    let px = e.book.positions[0].price();
+    // off: a high of 2x and a fall to well under it sells nothing
+    e.book.positions[0].hi = 2.0 * px.max(1.0) + 1.0;
+    e.on_tick(now);
+    assert_eq!(e.book.positions[0].state, State::Open, "trail off: no sale");
+    e.cfg.trail = vec![1.5, 0.4];
+    // armed (the high passed 1.5x) and the price is more than 40% under the high: out
+    e.on_tick(now + 1_000);
+    let p = &e.book.positions[0];
+    assert_eq!((p.state, p.reason), (State::Selling, Some(Reason::Trail)));
+}
+
+/// Not armed: a high under `arm` never trails, however far the price falls from it.
+#[test]
+fn the_trailing_stop_waits_until_it_is_armed() {
+    let mut e = opened("trail-unarmed");
+    e.cfg.trail = vec![1.5, 0.4];
+    let now = e.book.positions[0].seen_ms + 60_000;
+    e.book.positions[0].hi = 1.4;
+    e.on_tick(now);
+    assert_eq!(e.book.positions[0].state, State::Open, "a high of 1.4x: not armed");
+    // armed but within the drop: still open
+    let px = e.book.positions[0].price();
+    e.book.positions[0].hi = (px / 0.7).max(1.5);
+    e.on_tick(now + 1_000);
+    assert_eq!(e.book.positions[0].state, State::Open, "30% under the high, the drop is 40%: open");
+}
+
 /// The other traders' sells outnumber their buys by `n` over `w` seconds:
 /// out on the pressure signal; its own trades are not counted.
 #[test]

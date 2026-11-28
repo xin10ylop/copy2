@@ -100,6 +100,9 @@ Wallet 4's strategies:
   **Since Nov 26: CqCAzte8's unit `rugsnipe-long-cq` (`www`) is stopped and disabled** (the owner's call: 83 real, -0.6648 SOL;
   the weakest of ours in every screen since Nov 25, up 2 of 5 days and negative without its best 2%; its float use
   goes to the other units). `pnl` keeps its record under `www`.
+  **Since Nov 29: a trailing stop (`trail = [arm, drop]`, new code) on qqq ([1.5, 0.4]) and eee ([2.0, 0.4]) only** (the owner, after
+  GB27rt2S rose to 1.77x and fell to 1.11x within a second of wallet 4's sale; their 14 days +2.50 / +1.97 SOL at 1 SOL, 3 of 4
+  blocks; every other unit neutral or worse; docs/20 §3). Needs the new binary before the config key (deny_unknown_fields).
   **Since Nov 29 (UTC): units 19 and 20, `rugsnipe-long-hlz` (HLZ3wicH, `xxx`, 0.5 SOL, daily stop 1.0, stopped at -2.0 SOL in all or
   if negative after 20 trades) and `rugsnipe-long-45j` (45JhwE8F, `vvv`, 0.25 SOL, daily stop 0.5, -1.0 SOL), their buys of 0.1+ SOL,
   all coins, tp 3x / 420 s / stall 240; and ooo at tp 5x / 600 s** (the deep test on a fresh Helius key, Nov 28 evening,

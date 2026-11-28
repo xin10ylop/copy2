@@ -49,6 +49,8 @@ pub enum Reason {
     Pressure,
     /// No new high for `stall_s` seconds.
     Stall,
+    /// The trailing stop (`trail`): `drop` under the high, once it passed `arm`.
+    Trail,
 }
 
 impl Reason {
@@ -62,6 +64,7 @@ impl Reason {
             Self::Manual => "manual",
             Self::Pressure => "sell_pressure",
             Self::Stall => "stall",
+            Self::Trail => "trail",
         }
     }
 }
@@ -336,6 +339,19 @@ pub fn signal_due(p: &Position, now_ms: u64, pressure: &[u64], stall_s: u64) -> 
         return Some(Reason::Stall);
     }
     None
+}
+
+/// The trailing stop due now, if any (`trail` = [arm, drop], [] off): the price
+/// is `drop` under its high since our fill, once that high reached `arm` times
+/// the price its buy left (analysis/research/2026-11-27/exits_all/out/bp/, `T`).
+pub fn trail_due(p: &Position, trail: &[f64]) -> Option<Reason> {
+    if p.state != State::Open {
+        return None;
+    }
+    match *trail {
+        [arm, drop] if p.hi >= arm && p.price() <= p.hi * (1.0 - drop) => Some(Reason::Trail),
+        _ => None,
+    }
 }
 
 /// The exit due now, if any.

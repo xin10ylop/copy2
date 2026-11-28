@@ -173,6 +173,12 @@ within a slot** (`exits_pess.py`):
   1,238 buys at 0.5 SOL: `[5, 60, 30]` +6.5 SOL, `180` +6.5, together with `take_profit = 4.0` +75.3 against +56.6,
   3 losing days of 24 against 6, worst day −1.23 against −2.41; picked on two blocks, ahead on the third each time
   (`analysis/research/2026-11-16/signals/`). Trailing stops and "a top holder sells" were tested too and do not help.
+- **A trailing stop, `trail = [arm, drop]` (Nov 29):** once the high since our fill passed `arm` times its price, out when the
+  price is `drop` under that high; [] = off, the default. On for wallet 4's unit ([1.5, 0.4]) and CgyPomTG's ([2.0, 0.4]) only:
+  their 14 days, Nov 13-27, +2.50 and +1.97 SOL at 1 SOL, 3 of 4 blocks each; 0.25 drops lose, and the other units gain
+  nothing (`analysis/research/2026-11-27/exits_all/out/bp/`). The Nov 15 finding above (every 10-30% trail loses) holds:
+  only the loose 40% drop helps. Engine tests `a_coin_that_falls_far_from_its_high_is_sold_on_the_trailing_stop`,
+  `the_trailing_stop_waits_until_it_is_armed`.
 - **The floats levelled by themselves** (Nov 15): `deploy/bin/rugsnipe-float-level`, started every 5 minutes by
   `rugsnipe-float-level.timer` (10 until Nov 17: a run that fell while a copy was open left the float short 10 more minutes), runs `float level MINT SOL` for each line of `/etc/rugsnipe/float-levels` ("MINT SOL"),
   only while the book has no copy open (a float with a copy out looks short), and stops if one opens meanwhile. A float

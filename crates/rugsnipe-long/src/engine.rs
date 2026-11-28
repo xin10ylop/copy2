@@ -1351,6 +1351,8 @@ impl Engine {
                             })
                             .flatten()
                     })
+                    // the trailing stop, on the copy leg only
+                    .or_else(|| (!p.is_dip()).then(|| pos::trail_due(p, &cfg.trail)).flatten())
                     .map(|r| (i, Act::Exit(r))),
                 _ => None,
             })

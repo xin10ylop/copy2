@@ -123,6 +123,11 @@ pub struct LongCfg {
     /// own, 90-240 s all ahead; with sell_pressure and take_profit 4.0, +75.3
     /// against +56.6 SOL, 3 losing days of 24 against 6 (the same study).
     pub stall_s: u64,
+    /// A trailing stop on the copy leg: [arm, drop] = once the price has reached `arm` times the price its buy left,
+    /// sell when it is `drop` under its high since our fill; [] = off. Nov 27-28 (analysis/research/2026-11-27/exits_all/,
+    /// the `T` rows of out/bp/): wallet 4's copies 1.5x / 0.4 +2.50 SOL in 14 days at 1 SOL, 3 of 4 blocks, and CgyPomTG's
+    /// 2.0x / 0.4 +1.97, 3 of 4; tighter drops (0.25) lose (wallet 4: -17.28), and the other units gain nothing.
+    pub trail: Vec<f64>,
     /// A float that holds less than the stake (a loss is paid back in it)
     /// still buys, with all it holds, when that is at least this share of
     /// the stake; under it the buy is skipped. 1.0 = the whole stake or
@@ -222,6 +227,7 @@ impl Default for LongCfg {
             min_fee_bps: 0,
             sell_pressure: vec![],
             stall_s: 0,
+            trail: vec![],
             state_dir: "/var/lib/rugsnipe-long".into(),
             price_api: crate::oracle::API.into(),
             tp_from_fill: false,
@@ -336,6 +342,9 @@ impl LongCfg {
             || (self.sell_pressure.len() == 3 && self.sell_pressure[0] > 0 && self.sell_pressure[1] > 0))
         {
             return bad("sell_pressure must be [] or [n, w, from] with n > 0 and w > 0 seconds");
+        }
+        if !(self.trail.is_empty() || (self.trail.len() == 2 && self.trail[0] > 1.0 && self.trail[1] > 0.0 && self.trail[1] < 1.0)) {
+            return bad("trail must be [] or [arm, drop] with arm > 1 and 0 < drop < 1");
         }
         if !(self.follow_early_below > 0.0) {
             return bad("follow_early_below must be positive");
