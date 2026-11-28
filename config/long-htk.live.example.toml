@@ -3,6 +3,8 @@
 # the units' fixed exit (tp 3x, 420 s, stall 240), all coins, no pick: +0.1 / +13.1 / +1.3 / +14.3% = +7.2% a copy (195),
 # +6.16 SOL without the best 2%, 4 of 4 blocks; price 1.09x; about 13 buys a day. No sell pressure (every kind lower:
 # out_w3/HtHkKxYN_sp_nov25.txt). Its SOL coins on the same exit. The ten units skip each other's coins (other_state_dirs).
+# Since Nov 29: tp 5x / 600 s, stall 240 kept (the exit search's A twice, Nov 27 and Nov 28: blind +9.8% a copy against +6.3%,
+# +3.6% against +2.7% without the best 2%, 2 of 3; analysis/research/2026-11-27/deep_box/ README; the owner: "if better lets do it").
 # For a new box: sudo install -m 0640 -o root -g rugsnipe config/long-htk.live.example.toml /etc/rugsnipe/long-htk.toml.
 # /etc/rugsnipe/long.toml: the long copy (rugsnipe-long, docs/20).
 # Copy H9kuqGKN's 1.5-SOL buys of pump coins priced in other tokens; hold up to 30 minutes.
@@ -18,13 +20,13 @@ min_sol = 0.5
 # our buy, valued in SOL (1.0 tested: at 0.5 the fixed costs eat the edge)
 stake_sol = 0.5
 # the curve price against the price its buy left, without our own tokens
-take_profit = 3.0
+take_profit = 5.0
 # 0 = no stop (the trip ends at the take profit or the hold). Since Nov 2026 wallet 4 sells most coins early and
 # the 0.8 stop sold into its sale: Oct 29 - Nov 4, 1 SOL x 3, +1.79 with 0.8, +6.26 with none; neutral on Oct 19-28
 # (analysis/research/2026-10-31/since_stop)
 stop = 0.0
 # it sells at 1800 s after its buy
-max_hold_s = 420
+max_hold_s = 600
 # positions open at once: each takes stake_sol (grid.py cap, P1 Oct 19-22 / P2 Oct 23-27: 1 open +2.6 / +3.5,
 # 2 +6.5 / +8.1, 3 +5.0 / +9.6, 4 +6.7 / +11.1, 5 +6.7 / +10.9 SOL; the wallet itself: a median 2 of these open, max 11)
 max_open = 2
@@ -92,7 +94,7 @@ stall_s = 240
 
 # other units trading from this same wallet (their state dirs): a coin one of them holds is not bought, and a sale
 # never closes a coin account one of them still uses (Nov 18: rugsnipe-long and rugsnipe-long-tab on one wallet)
-other_state_dirs = ["/var/lib/rugsnipe-long", "/var/lib/rugsnipe-long-cq", "/var/lib/rugsnipe-long-cgy", "/var/lib/rugsnipe-long-3xe", "/var/lib/rugsnipe-long-6lw", "/var/lib/rugsnipe-long-6nn", "/var/lib/rugsnipe-long-gqw", "/var/lib/rugsnipe-long-fat", "/var/lib/rugsnipe-long-3si", "/var/lib/rugsnipe-long-bng", "/var/lib/rugsnipe-long-e2x", "/var/lib/rugsnipe-long-e5c", "/var/lib/rugsnipe-long-2gj", "/var/lib/rugsnipe-long-6k5", "/var/lib/rugsnipe-long-cnq", "/var/lib/rugsnipe-long-wik", "/var/lib/rugsnipe-long-7es"]
+other_state_dirs = ["/var/lib/rugsnipe-long", "/var/lib/rugsnipe-long-cq", "/var/lib/rugsnipe-long-cgy", "/var/lib/rugsnipe-long-3xe", "/var/lib/rugsnipe-long-6lw", "/var/lib/rugsnipe-long-6nn", "/var/lib/rugsnipe-long-gqw", "/var/lib/rugsnipe-long-fat", "/var/lib/rugsnipe-long-3si", "/var/lib/rugsnipe-long-bng", "/var/lib/rugsnipe-long-e2x", "/var/lib/rugsnipe-long-e5c", "/var/lib/rugsnipe-long-2gj", "/var/lib/rugsnipe-long-6k5", "/var/lib/rugsnipe-long-cnq", "/var/lib/rugsnipe-long-wik", "/var/lib/rugsnipe-long-7es", "/var/lib/rugsnipe-long-hlz", "/var/lib/rugsnipe-long-45j"]
 # its SOL-priced coins too (Nov 22: on all its buys, blind, SOL coins +8.4% a copy on 125, token coins +26.2% on 76)
 copy_sol_coins = true
 # its SOL coins with their own exits (Nov 22: on its blind blocks, SOL coins tp 2x / 120 s +11.06 SOL on 124, positive in

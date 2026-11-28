@@ -97,6 +97,8 @@ Our two weak units first, then the eleven queued names, by the same rules:
 - **PASS HLZ3wicH**: +21.4% on 100, 4 of 4 (worst +3.0%), +16.64 without the best 2%, the blind pick PASS; own -6.48 SOL (it loses
   itself, as Bing35WC does). The rule search B: its buys of 0.1+ SOL (+2.55 stakes in 14 days, 3 of 4).
 - **PASS 45JhwE8F**: +5.0% on 411, 3 of 4, +3.73, the blind pick PASS; own -81.02 SOL. The rule search B: 0.1+ SOL (+1.94, 3 of 4).
+- **Taken Nov 29** (the owner): HLZ3wicH at 0.5 SOL ("since its a strong pass"), 45JhwE8F at 0.25, both their buys of 0.1+ SOL;
+  ooo's exit tp 5x / 600 s. Not taken: cutting qqq to 0.5 (proposed; qqq made +2.79 SOL on its next 7 trades).
 - PASS, not taken: 5AmLiWon (+5.5% on 239, 4 of 4, but +1.14 without the best 2%, and no buy after Nov 26) and 8Mdf76LG (+6.8% on
   87, +2.02, a -12.8% block, a launch-slot buyer).
 - FAIL: E3EaNHA7 (1 of 4, -21.71 without the best 2%; own -69.10), 5JUCND3w (+2.0%), 6xJwQ5m9 (2 of 4, a -26.2% block), CCDvgAh1

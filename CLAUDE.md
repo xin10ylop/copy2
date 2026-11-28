@@ -63,7 +63,7 @@ Wallet 4's strategies:
   the SAME exit, `sol_exits = false`; `config/long-cgy.live.example.toml`; the test in
   `analysis/research/2026-11-20/tape_screen/` README: it fails the 48-setting pick, passes the pick on all coins, and the
   fixed exit is +12.1% a copy blind; the three units skip each other's coins; check command `eee`, `ggg` still works). **On the Frankfurt box: `qqq` =
-  wallet 4, `www` = CqCAzte8, `eee` = CgyPomTG, `rrr` = 3XeFcZKS, `ttt` = 6LwMLkCe, `yyy` = 6nNzEg86, `uuu` = GqWfqfG6, `iii` = Bing35WC (since Nov 25 night; `aaa` before, still works), `ooo` = HtHkKxYN, `ppp` = 3SiQo8MJ, `ddd` = E2XwSeqe, `fff` = E5CLHHz6, `hhh` = 2GJUPUrk, `jjj` = 6K5GCZem, `kkk` = CNQQuavw, `lll` = wik1TBPz, `zzz` = 7ESujFzt, `pnl` = every unit's result in
+  wallet 4, `www` = CqCAzte8, `eee` = CgyPomTG, `rrr` = 3XeFcZKS, `ttt` = 6LwMLkCe, `yyy` = 6nNzEg86, `uuu` = GqWfqfG6, `iii` = Bing35WC (since Nov 25 night; `aaa` before, still works), `ooo` = HtHkKxYN, `ppp` = 3SiQo8MJ, `ddd` = E2XwSeqe, `fff` = E5CLHHz6, `hhh` = 2GJUPUrk, `jjj` = 6K5GCZem, `kkk` = CNQQuavw, `lll` = wik1TBPz, `zzz` = 7ESujFzt, `xxx` = HLZ3wicH, `vvv` = 45JhwE8F, `pnl` = every unit's result in
   one line each and the total (`deploy/bin/rugsnipe-pnl`), `sss` = the weekly wallet screen; on the Chicago box `www` is still
   the Robinhood copier.**
   **Since Nov 23 (the owner's call, 0.5 SOL, no paper phase): units 4 and 5, `rugsnipe-long-3xe` (3XeFcZKS, `rrr`) and
@@ -100,6 +100,11 @@ Wallet 4's strategies:
   **Since Nov 26: CqCAzte8's unit `rugsnipe-long-cq` (`www`) is stopped and disabled** (the owner's call: 83 real, -0.6648 SOL;
   the weakest of ours in every screen since Nov 25, up 2 of 5 days and negative without its best 2%; its float use
   goes to the other units). `pnl` keeps its record under `www`.
+  **Since Nov 29 (UTC): units 19 and 20, `rugsnipe-long-hlz` (HLZ3wicH, `xxx`, 0.5 SOL, daily stop 1.0, stopped at -2.0 SOL in all or
+  if negative after 20 trades) and `rugsnipe-long-45j` (45JhwE8F, `vvv`, 0.25 SOL, daily stop 0.5, -1.0 SOL), their buys of 0.1+ SOL,
+  all coins, tp 3x / 420 s / stall 240; and ooo at tp 5x / 600 s** (the deep test on a fresh Helius key, Nov 28 evening,
+  `analysis/research/2026-11-27/deep_box/`: HLZ3wicH +21.4% a copy on 100, 4 of 4; 45JhwE8F +5.0% on 411, 3 of 4; ooo's exit search
+  A for the second time; the owner set the stakes). The 20 units skip each other's coins.
   **Since Nov 28 night: kkk (CNQQuavw) at 0.5 SOL a copy, daily stop 1.0** (the owner: "raise kkk", before its first live trade, on
   the tape check: +15.5% a copy on 95, +11.3% without the best 2%, up 8 of 8 days; its stop rule -2.0 SOL in all).
   **Since Nov 28 evening: jjj (6K5GCZem) at tp 3x / 300 s / sell pressure 10/120 / stall 60 / behind its sale within 60 s, its buys
