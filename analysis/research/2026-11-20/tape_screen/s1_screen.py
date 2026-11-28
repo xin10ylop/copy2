@@ -198,19 +198,26 @@ if os.environ.get("STREAK"):
     sys.exit()
 WALLET = os.environ.get("WALLET")
 if WALLET:
+    # Nov 28: several wallets at once (comma-separated: one tape load for all), with the standard exit (tp 3x / 420 s / stall 240)
+    # beside the five fixed ones, its up days and the result without its best 2% (the owner pasted five names off the mean list)
     import datetime as dt_
-    xs = by.get(WALLET, []); day = lambda t: dt_.datetime.fromtimestamp(t, dt_.timezone.utc).strftime("%m-%d")
-    coin_day = {x[4]: day(x[1]) for x in xs}
-    print(f"\n{WALLET}: {len(xs)} copies on the tape ({sum(1 for x in xs if x[3] == 'refused')} refused over {PMAX}x)")
-    print(f"{'day':6s} {'copies':>6s} {'own sold-out':>13s} {'own held':>9s}   our copy, % a copy: " + " ".join(f"{e:>6s}" for e in EX))
-    for d in sorted(set(coin_day.values())):
-        dx = [x for x in xs if day(x[1]) == d]; ok_ = [x for x in dx if x[3] != "refused"]
-        oc = [own[(WALLET, m)] for m, dd in coin_day.items() if dd == d and (WALLET, m) in own]
-        sold = sum(o[1] - o[0] for o in oc if o[3] >= 0.99 * o[2]); held = sum(o[1] - o[0] for o in oc if o[3] < 0.99 * o[2])
-        mv = {e: np.mean([x[3][e] for x in ok_]) / STAKE * 100 if ok_ else float("nan") for e in EX}
-        print(f"{d:6s} {len(dx):6d} {sold:+13.2f} {held:+9.2f}   " + " ".join(f"{mv[e]:+6.1f}" for e in EX))
-    okall = [x for x in xs if x[3] != "refused"]
-    if okall: print("all    " + f"{len(xs):6d}" + " " * 25 + " ".join(f"{np.mean([x[3][e] for x in okall]) / STAKE * 100:+6.1f}" for e in EX))
+    day = lambda t: dt_.datetime.fromtimestamp(t, dt_.timezone.utc).strftime("%m-%d"); EXW = EX + ["std"]
+    for W_ in WALLET.split(","):
+        W_ = W_.strip(); xs = by.get(W_, []); coin_day = {x[4]: day(x[1]) for x in xs}
+        print(f"\n{W_}: {len(xs)} copies on the tape ({sum(1 for x in xs if x[3] == 'refused')} refused over {PMAX}x)")
+        print(f"{'day':6s} {'copies':>6s} {'own sold-out':>13s} {'own held':>9s}   our copy, % a copy: " + " ".join(f"{e:>6s}" for e in EXW))
+        for d in sorted(set(coin_day.values())):
+            dx = [x for x in xs if day(x[1]) == d]; ok_ = [x for x in dx if x[3] != "refused"]
+            oc = [own[(W_, m)] for m, dd in coin_day.items() if dd == d and (W_, m) in own]
+            sold = sum(o[1] - o[0] for o in oc if o[3] >= 0.99 * o[2]); held = sum(o[1] - o[0] for o in oc if o[3] < 0.99 * o[2])
+            mv = {e: np.mean([x[3][e] for x in ok_]) / STAKE * 100 if ok_ else float("nan") for e in EXW}
+            print(f"{d:6s} {len(dx):6d} {sold:+13.2f} {held:+9.2f}   " + " ".join(f"{mv[e]:+6.1f}" for e in EXW))
+        okall = [x for x in xs if x[3] != "refused"]
+        if okall:
+            print("all    " + f"{len(xs):6d}" + " " * 25 + " ".join(f"{np.mean([x[3][e] for x in okall]) / STAKE * 100:+6.1f}" for e in EXW))
+            v = sorted(x[3]["std"] / STAKE * 100 for x in okall); k = max(1, round(0.02 * len(v)))
+            ud = [np.mean([x[3]["std"] for x in okall if day(x[1]) == d]) for d in sorted(set(coin_day.values()))]
+            print(f"std: {np.mean(v):+.1f}% a copy, without its best 2% {np.mean(v[:-k]):+.1f}%, up on {sum(1 for u in ud if u > 0)} of {len(ud)} days")
     sys.exit()
 # each wallet tuned on half 1 (the owner: "each wallet can be tweaked"): its buy floor 0.5 / 1 / 1.5 / 2 SOL x the coins
 # all / SOL-quoted / token-quoted x the five exits = 60 choices, a choice needing 5+ copies in each half; scored on half 2

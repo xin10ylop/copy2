@@ -26,6 +26,15 @@ show() {
 }
 
 if [ "$1" = show ]; then show; exit $?; fi
+# Nov 28: sss wallets W1,W2,...  the tape day by day for these wallets (copies, own result, our copy under each exit; one tape
+# load, about 20 minutes), in the foreground of its own service like the screen; the result in $D/wallets.txt
+if [ "$1" = wallets ]; then
+  [ -n "$2" ] || { echo "usage: sss wallets W1,W2,..."; exit 64; }
+  cd ~/rugsnipe || exit 1; git pull --ff-only -q && git log --oneline -1; sudo -v || exit 1
+  sudo systemd-run --unit=rugsnipe-screen-w --collect -q --wait -p MemoryMax=8G -p Nice=19 --setenv=COST=0.0064 --setenv=MIN_HOLD=20 \
+    --setenv=WALLET="$2" /bin/bash -c "/opt/rugsnipe/venv/bin/python -I ~ops/rugsnipe/analysis/research/2026-11-20/tape_screen/s1_screen.py /var/lib/rugsnipe-tape 0.5 20 > $D/wallets.txt 2>&1"
+  if grep -q 'copies on the tape' $D/wallets.txt; then sed -n '/^[1-9A-HJ-NP-Za-km-z]\{32,44\}: [0-9]* copies on the tape/,$p' $D/wallets.txt; else echo FAILED:; tail -n 12 $D/wallets.txt; fi; exit 0
+fi
 
 cd ~/rugsnipe || exit 1
 git pull --ff-only -q && git log --oneline -1
