@@ -46,6 +46,8 @@ reached"): the first two read cached histories, HTYho9io's coin paths failed hal
   -7.35 stakes; no rule beats live blind, 0 of 3). The exit search: B, one change, 180 s (+14.9% against +12.8%, 3 of 4, +3.5
   points without the best 2%). Unit 18, `rugsnipe-long-7es` (`zzz`): 0.25 SOL, tp 3x / 180 s / stall 240, daily stop 0.5,
   stopped at -1.0 SOL in all or if negative after 20 trades. Thin: 45 copies is about 3 a day, so 20 trades take about a week.
+  **Stopped the same afternoon, before any trade** (the owner, after the confidence review: the thinnest of the three passes; retest
+  it in about a week, with more of its history).
 - **FAIL 8x1q3VeN**: +5.2% a copy on 100 but 2 of 4 blocks (-11.0 / +3.9 / -0.6 / +28.5), the blind pick FAIL, though it made
   +34.16 SOL itself over 8 days, up on all 8. The rule search's one change, its buys of 1.3+ SOL only, passes B: a name to retest
   with more days, not to run now.

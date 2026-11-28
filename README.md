@@ -18,6 +18,7 @@ branch `claude/magical-einstein-k78idp`.
 
 ## Live again (Nov 12)
 
+**Nov 28 afternoon: zzz (7ESujFzt) stopped before any trade** (the owner: the thinnest of the three new passes; retest in a week).
 **Nov 28: unit 18, 7ESujFzt (`zzz`), a 0.25 SOL trial, tp 3x / 180 s / stall 240** (the deep test of the Nov 28 screen, `analysis/research/2026-11-27/deep_box/`).
 **Nov 28: units 16 and 17, CNQQuavw (`kkk`, 1.0+ SOL buys) and wik1TBPz (`lll`), 0.25 SOL trials** (`analysis/research/2026-11-27/deep_box/`).
 **Nov 27 night: ppp (3SiQo8MJ) and ddd (E2XwSeqe) stopped** (ppp 45 real -1.13 SOL, ddd 21 real -0.80; both thin over 14 days).
