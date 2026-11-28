@@ -5,6 +5,8 @@
 # does). A trial: 0.25 SOL, daily stop 0.5, stopped at -1.0 SOL in all or if negative after 20 trades. The 18 units skip each other's coins.
 # Since Nov 28: 180 s (the exit search's B, missed at its start: +8.4% a copy against +6.4% on all its 0.5+ buys, 3 of 4; with
 # the 1.0+ floor +9.3% against +7.7%, 4 of 4, +11.90 stakes against +7.83 without the best 2%; deep_box README, Nov 28).
+# Since Nov 28 night (the owner: "raise kkk"): 0.5 SOL a copy, daily stop 1.0, before its first live trade (the tape, Nov 21-28:
+# +15.5% a copy on 95 with the standard exit, +11.3% without the best 2%, up 8 of 8 days); its stop rule doubles: -2.0 SOL in all.
 # For a new box: sudo install -m 0640 -o root -g rugsnipe config/long-cnq.live.example.toml /etc/rugsnipe/long-cnq.toml.
 # /etc/rugsnipe/long.toml: the long copy (rugsnipe-long, docs/20).
 # Copy H9kuqGKN's 1.5-SOL buys of pump coins priced in other tokens; hold up to 30 minutes.
@@ -18,7 +20,7 @@ copy_wallet = "CNQQuavwL3WgXfvV51gGcT36dCVYAW7CuAhPgDgqKmKk"
 # its buy valued in SOL: its 1.5-SOL tier (reads 1.45-1.51 by route)
 min_sol = 1.0
 # our buy, valued in SOL (1.0 tested: at 0.5 the fixed costs eat the edge)
-stake_sol = 0.25
+stake_sol = 0.5
 # the curve price against the price its buy left, without our own tokens
 take_profit = 3.0
 # 0 = no stop (the trip ends at the take profit or the hold). Since Nov 2026 wallet 4 sells most coins early and
@@ -34,7 +36,7 @@ max_open = 2
 # backtest's limit; our own impact is not part of it)
 max_premium = 0.5
 # no new buys once today's (UTC) realized result is at or below -daily_stop_sol
-daily_stop_sol = 0.5
+daily_stop_sol = 1.0
 
 # held as floats besides wrapped SOL: routes may start and end in them (WBTC carried Oct 23-27).
 # Buy one with: rugsnipe-long float buy 3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh 3.0

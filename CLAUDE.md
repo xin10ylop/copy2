@@ -100,6 +100,8 @@ Wallet 4's strategies:
   **Since Nov 26: CqCAzte8's unit `rugsnipe-long-cq` (`www`) is stopped and disabled** (the owner's call: 83 real, -0.6648 SOL;
   the weakest of ours in every screen since Nov 25, up 2 of 5 days and negative without its best 2%; its float use
   goes to the other units). `pnl` keeps its record under `www`.
+  **Since Nov 28 night: kkk (CNQQuavw) at 0.5 SOL a copy, daily stop 1.0** (the owner: "raise kkk", before its first live trade, on
+  the tape check: +15.5% a copy on 95, +11.3% without the best 2%, up 8 of 8 days; its stop rule -2.0 SOL in all).
   **Since Nov 28 evening: jjj (6K5GCZem) at tp 3x / 300 s / sell pressure 10/120 / stall 60 / behind its sale within 60 s, its buys
   of 1.0+ SOL, and kkk (CNQQuavw) at 180 s** (the Nov 27 deep test's verdicts for them, missed at their start, found on the owner's
   "check for the other too"; following a wallet's quick sale is worse for every other unit; `analysis/research/2026-11-27/deep_box/`
