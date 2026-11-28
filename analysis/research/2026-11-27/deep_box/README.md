@@ -59,6 +59,19 @@ reached"): the first two read cached histories, HTYho9io's coin paths failed hal
   -27.23) and 6xJwQ5m9 (23, -75.55) say nothing: **all four undecided**, to retest on Helius. (A FAIL on under 40 buys, written
   at 12:30 UTC, is withdrawn.) `deep_job.sh` again requires HELIUS_URL.
 
+## The queue after the Nov 28 19:14 screen (box time; waits for Helius)
+
+The jjj and kkk changes went live on the box at about 19:40 box time (the owner's paste: every key as written, both active).
+The screen of the same hour, on 7.2 days of tape: the method test's top 30 lost on the half they did not see for every method
+(the best, segment and mean std, -2.5% and -3.4% a copy one way; every copy -13.2%), so this week's tape alone picks poorly and the
+14-day test decides. The screen also confirms the public node was wrong: 6xJwQ5m9 own +20.30 SOL on the tape (the public node:
+-75.55), HLZ3wicH 41 copies in 7 days (the public node: 15 in 14). By the Nov 27 rules (the top 15 of the method winner, now
+consistency, and the top 15 by consistency; 20+ copies, own positive, over +2% without the best 2%, not tested before), to test:
+CvRhs2dG, 5JUCND3w, ABvB7nat, 8Mdf76LG (a launch-slot buyer), with the four undecided (CCDvgAh1, HLZ3wicH, 45JhwE8F, 6xJwQ5m9);
+and FU768Y9K, #1 by the mean (573 copies, +16.1%, own +75.88 SOL), outside the rule's lists, as a tenth. Our units on this tape:
+iii +9.4% a copy (consistency #7), uuu +6.8% (#33), rrr +4.9%, yyy +1.7% (its token coins +5.1%), ttt +1.0%, ooo +0.6%, eee -1.5%,
+qqq's token 1.3+ coins +0.1% (-4.4% without the best 2%, up 4 of 8 days).
+
 ## Following a wallet's quick sale, and two verdicts missed on Nov 27 (Nov 28)
 
 The owner, on iii's paste (Bing35WC sells in 1-2 s on its winners): "check for the other too". From the exit studies
