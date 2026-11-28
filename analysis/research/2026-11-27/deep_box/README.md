@@ -103,6 +103,15 @@ Our two weak units first, then the eleven queued names, by the same rules:
   (2 of 4), CvRhs2dG (38 copies, 2 of 4), ABvB7nat (-0.91 without the best 2%), FU768Y9K (+17.4% on 700 but -112.46 without the best
   2%: a few coins).
 
+**Our ten other running units, fresh 14 days** (Nov 28 19:18-19:44 UTC; `out/ours1128_helius.txt`; every wallet on ALL its coins of
+0.5+ with the standard exit, so for qqq, ttt, yyy, jjj and kkk not their live rule: their own-rule search runs in `../exits_all/`):
+PASS GqWfqfG6 +17.3% a copy, 4 of 4, worst +5.7%; Bing35WC +14.3%, 4 of 4 (the exit search A, tp 2.5x / 600 s: blind +10.8% against
++9.7%, 2 of 3, where Nov 27 kept the live exit); 3XeFcZKS +9.8%, 4 of 4, own +87.93 SOL up 15 of 15; 6LwMLkCe +7.4%, 4 of 4;
+6nNzEg86 +11.6%, 3 of 4 (its newest block -10.4%; the rule search keeps its token coins only); CNQQuavw +7.2%, 4 of 4 (B: 180 s and
+1.0+, both live); 6K5GCZem +7.0%, 3 of 4, thin (+0.63 without the best 2%; B: behind its sale within 60 s and 1.0+, both live);
+wik1TBPz +10.6%, 3 of 4. 2GJUPUrk fails on 37 copies only (+11.2%, 3 of 4). Wallet 4 on all its coins -2.3% a copy, 1 of 4, while
+it made +180.87 SOL itself, up 10 of 10 days.
+
 ## Following a wallet's quick sale, and two verdicts missed on Nov 27 (Nov 28)
 
 The owner, on iii's paste (Bing35WC sells in 1-2 s on its winners): "check for the other too". From the exit studies

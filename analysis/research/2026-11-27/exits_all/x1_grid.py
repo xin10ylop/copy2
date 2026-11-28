@@ -22,8 +22,8 @@ SP, LAB = sys.argv[1], sys.argv[2]
 STD = (3.0, 420, None, 240, ("never",))
 UNITS = {"qqq": ("H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg", "token", 1.3, 1.0, (4.0, 600, (5, 60), 180, ("early", 30, 290, 1.5))),
          "eee": ("CgyPomTGt9BFqnjBdRS38BCBUZvtMJDf3aKQy8sMTVKX", "all", 0.5, 0.5, STD),
-         "rrr": ("3XeFcZKSn8WzqoDAm5vvgbdfkU82rMmhJfp1q4LXtnX6", "token", 0.5, 0.5, STD),
-         "ttt": ("6LwMLkCeEAqYp9Pv33ujrgd9uF987zPXdGKr9Z9sebh5", "token", 0.5, 0.5, STD),
+         "rrr": ("3XeFcZKSn8WzqoDAm5vvgbdfkU82rMmhJfp1q4LXtnX6", "all", 0.5, 0.5, STD),   # all coins since Nov 27 (token before)
+         "ttt": ("6LwMLkCeEAqYp9Pv33ujrgd9uF987zPXdGKr9Z9sebh5", "token", 0.5, 0.5, (5.0, 600, (10, 120), 180, ("never",))),   # since Nov 27
          "yyy": ("6nNzEg86rbY4J1Z6euDn9iQoih8uaSj6ZVZHZVvFxjJf", "token", 0.25, 0.5, STD),
          "uuu": ("GqWfqfG6Mt6RL8BKUWiBkirqzycUc15bgZVtFERQzxJ8", "all", 0.5, 1.0, STD),
          "iii": ("Bing35WCqmhUwFBJ9xVNfMoNpECj8vdWEr5hD5wYyobc", "all", 0.5, 1.0, STD),
@@ -32,7 +32,11 @@ UNITS = {"qqq": ("H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg", "token", 1.3, 1
          "ddd": ("E2XwSeqewRHqBZQZAnSn6NyC9pF17E9KWcFQzquUwZMi", "all", 0.5, 0.5, STD),
          "hhh": ("2GJUPUrkxs6RZfJCgRncf1Xq9Xe6MbuDynVaoiiPKoJ4", "all", 0.5, 0.5, STD),
          # Nov 27 (the owner: "check deeply if we should add it back"): the stopped CqCAzte8 unit, its token-coin exit
-         "www": ("CqCAzte8TwCDbCBrhjUpsfG6Au9pZPdrTXrVDidKHGAn", "all", 0.5, 0.5, STD)}
+         "www": ("CqCAzte8TwCDbCBrhjUpsfG6Au9pZPdrTXrVDidKHGAn", "all", 0.5, 0.5, STD),
+         # Nov 28: the newer units, each with its live rule
+         "jjj": ("6K5GCZemzLjpn8GMZ9T5NaESnp3RpUUMR9Cvv1keVCgj", "all", 1.0, 0.25, (3.0, 300, (10, 120), 60, ("early", 0, 60, 1e9))),
+         "kkk": ("CNQQuavwL3WgXfvV51gGcT36dCVYAW7CuAhPgDgqKmKk", "all", 1.0, 0.5, (3.0, 180, None, 240, ("never",))),
+         "lll": ("wik1TBPzmLRUNtx8Kx15UFxswJc799FokWMCS2JJKbj", "all", 0.5, 0.25, STD)}
 # a candidate (Nov 27, deep_box/): LAB cand_<wallet8> with CAND_W, all its coins of 0.5+ SOL at 0.5 SOL, the standard exit
 if LAB.startswith("cand_"): UNITS[LAB] = (os.environ["CAND_W"], "all", 0.5, 0.5, STD)
 W, KIND, MIN, STAKE_, LIVE_X = UNITS[LAB]

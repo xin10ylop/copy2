@@ -23,7 +23,7 @@ sys.argv = [sys.argv[0], SP, LAB]
 src = open(__file__.replace("x4_rules.py", "x2_analyze.py")).read().split('print(f"{LAB}: {N} copies')[0]
 h = {}; exec(compile(src, "x2", "exec"), h)
 smooth, name, SH, LV = h["smooth"], h["name"], h["SH"], h["LV"]
-U = dict(qqq=("token", 1.3), eee=("all", 0.5), rrr=("token", 0.5), ttt=("token", 0.5), yyy=("token", 0.25), uuu=("all", 0.5),
+U = dict(qqq=("token", 1.3), eee=("all", 0.5), rrr=("all", 0.5), jjj=("all", 1.0), kkk=("all", 1.0), lll=("all", 0.5), ttt=("token", 0.5), yyy=("token", 0.25), uuu=("all", 0.5),
          iii=("all", 0.5), ooo=("all", 0.5), ppp=("token", 0.1), ddd=("all", 0.5), hhh=("all", 0.5), www=("all", 0.5))
 KIND0, MIN0 = U.get(LAB, ("all", 0.5))   # a candidate (cand_<wallet8>): all coins of 0.5+
 zi = np.load(f"{SP}/exits_all/{LAB}.npz"); zo = np.load(f"{SP}/exits_all/{LAB}_out.npz")
@@ -34,7 +34,7 @@ sol = np.concatenate([zi["sol"], zo["sol"]]); tok = np.concatenate([zi["tok"], z
 q = np.quantile(zi["t"], [0, .25, .5, .75, 1]); keep = (t >= q[0]) & (t <= q[4])
 G, t, w, sol, tok, prem, ins = G[keep], t[keep], w[keep], sol[keep], tok[keep], prem[keep], ins[keep]
 blk = np.clip(np.searchsorted(q[1:4], t, side="right"), 0, 3)
-REF = -0.0004 / {"qqq": 1.0, "uuu": 1.0, "iii": 1.0, "ppp": 0.25}.get(LAB, 0.5)
+REF = -0.0004 / {"qqq": 1.0, "uuu": 1.0, "iii": 1.0, "ppp": 0.25, "jjj": 0.25, "lll": 0.25}.get(LAB, 0.5)
 FLOORS, LIMS = [0.1, 0.25, 0.5, 1.0, 1.3, 2.0], [1.25, 1.5]
 def part(mask, lim):
     """copies x settings, weighted, a copy refused over the limit"""
