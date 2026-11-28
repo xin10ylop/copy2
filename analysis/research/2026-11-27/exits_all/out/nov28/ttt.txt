@@ -1,0 +1,28 @@
+ttt: 136 copies, 11-15 07:04 to 11-27 12:02 UTC; blocks of 34, 34, 34, 34; % = a copy, of the stake
+live exit: tp 5.0x, 600 s, sp 10/120, stall 180, its sale never
+
+fixed exits on the 4 blocks (no picking):
+  live                                +30.0 /   +2.9 /  +30.6 /  +20.0  =  +20.9%  w/o 2%  +12.0%  blocks + 4/4
+  standard tp 3 / 420 / stall 240      +8.5 /   +4.9 /   +9.0 /  +11.1  =   +8.4%  w/o 2%   +2.1%  blocks + 4/4
+  wallet 4's live                      +3.4 /   +2.5 /  +16.6 /   +1.6  =   +6.0%  w/o 2%   -0.9%  blocks + 4/4
+  follow its sale, to 600 s            -8.9 /   -1.2 /   -2.3 /   -1.8  =   -3.6%  w/o 2%   -6.0%  blocks + 0/4
+  tp 2 / 120 s                         +1.1 /   +4.7 /   +8.8 /   -1.7  =   +3.2%  w/o 2%   +0.9%  blocks + 3/4
+  tp 2 / 120 s / sp 5/60               -2.5 /   -1.7 /  +12.4 /   -2.4  =   +1.4%  w/o 2%   -0.9%  blocks + 1/4
+
+1. walk-forward (picked on the blocks before, scored blind):
+  block 2: picked on 34: tp 5.0x, 420 s, sp 10/120, stall 240, its sale never
+      blind   +2.0%  live   +2.9%  on 34
+  block 3: picked on 68: tp 5.0x, 600 s, no sp, stall 180, its sale never
+      blind  +25.2%  live  +30.6%  on 34
+  block 4: picked on 102: tp 5.0x, 600 s, sp 10/120, stall 180, its sale never
+      blind  +20.0%  live  +20.0%  on 34
+  blind total +15.8% a copy (w/o 2% +7.9%) against live +17.9% (w/o 2% +10.0%); better in 0 of 3
+  the pick on all 4 blocks: tp 5.0x, 600 s, sp 10/120, stall 180, its sale never  (+20.9% seen, flattering)
+
+2. each axis alone: [median paired diff a copy per block, other axes at every setting] | the live exit with only this changed
+  60 s                     median  -0.1  +0.6  +0.1  +2.4 (3/4) | changed -28.4  -1.9 -23.4 -19.3 (0/4) total -18.2 w/o2 -11.7
+  90 s                     median  -0.7  +0.1  +1.4  +0.1 (3/4) | changed -29.0  -4.6 -16.0 -28.9 (0/4) total -19.6 w/o2 -13.9
+  sp 3/30                  median  -0.6  +0.1  +2.2  +1.0 (3/4) | changed -30.3  +5.8  -5.2 -23.7 (1/4) total -13.4 w/o2 -11.5
+  sp 5/30                  median  +0.4  +0.2  +1.7  +0.7 (4/4) | changed -21.9  +4.7  -5.9  -3.6 (1/4) total  -6.7 w/o2  -6.5
+
+3. VERDICT: C, keep the live exit (+20.9% a copy on all 136)

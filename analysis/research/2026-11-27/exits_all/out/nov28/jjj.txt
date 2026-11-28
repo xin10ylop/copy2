@@ -1,0 +1,28 @@
+jjj: 51 copies, 11-16 15:37 to 11-28 01:58 UTC; blocks of 13, 13, 13, 12; % = a copy, of the stake
+live exit: tp 3.0x, 300 s, sp 10/120, stall 60, its sale 0-60 s
+
+fixed exits on the 4 blocks (no picking):
+  live                                 +9.5 /  +37.0 /  +35.3 /   +2.8  =  +21.5%  w/o 2%  +14.7%  blocks + 4/4
+  standard tp 3 / 420 / stall 240      +5.2 /  +29.3 /   +6.3 /   +3.6  =  +11.3%  w/o 2%   +4.5%  blocks + 4/4
+  wallet 4's live                      +0.7 /   -5.1 /   +5.8 /   -6.8  =   -1.3%  w/o 2%   -3.9%  blocks + 2/4
+  follow its sale, to 600 s           +16.5 /  +17.2 /  +18.0 /   -3.3  =  +12.4%  w/o 2%   +8.2%  blocks + 3/4
+  tp 2 / 120 s                         +7.6 /   +4.5 /  +12.1 /   -2.7  =   +5.5%  w/o 2%   +3.6%  blocks + 3/4
+  tp 2 / 120 s / sp 5/60               +3.8 /   +2.1 /  +13.5 /   -1.1  =   +4.7%  w/o 2%   +2.8%  blocks + 3/4
+
+1. walk-forward (picked on the blocks before, scored blind):
+  block 2: picked on 13: tp 1.75x, 240 s, sp 10/120, stall 240, its sale never
+      blind  +36.3%  live  +37.0%  on 13
+  block 3: picked on 26: tp 2.5x, 240 s, sp 10/120, stall 240, its sale never
+      blind   +8.3%  live  +35.3%  on 13
+  block 4: picked on 39: tp 3.0x, 420 s, sp 10/120, stall 60, its sale 0-60 s
+      blind   +2.8%  live   +2.8%  on 12
+  blind total +16.1% a copy (w/o 2% +7.0%) against live +25.6% (w/o 2% +16.5%); better in 0 of 3
+  the pick on all 4 blocks: tp 2.5x, 240 s, sp 10/120, stall 240, its sale 0-60 s  (+22.1% seen, flattering)
+
+2. each axis alone: [median paired diff a copy per block, other axes at every setting] | the live exit with only this changed
+  no stall                 median  +0.0  +0.0  +0.0  +0.0 (0/4) | changed +10.9  +1.3 -18.6  +8.3 (3/4) total  +0.3 w/o2  +0.3
+  stall 120                median  +0.0  +0.0  +0.0  +0.0 (0/4) | changed  +6.1  +0.0 -14.8  +5.0 (3/4) total  -1.0 w/o2  -1.0
+  stall 180                median  +0.0  +0.0  +0.0  +0.0 (0/4) | changed +10.9  +1.3 -17.4  +7.9 (3/4) total  +0.5 w/o2  +0.5
+  stall 240                median  +0.0  +0.0  +0.0  +0.0 (0/4) | changed +10.9  +1.3 -17.5  +8.3 (3/4) total  +0.6 w/o2  +0.6
+
+3. VERDICT: C, keep the live exit (+21.5% a copy on all 51)

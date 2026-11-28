@@ -84,3 +84,15 @@ its new exit, rrr with its SOL coins), the variant against the live entry copy b
 - **Trailing stop** (not in the bot): qqq +2.5 SOL (frozen exit), ddd +2.6, eee +1.4 to +2.0 in 14 days at 1 SOL, 3 of 4
   blocks: about 1-2 points a copy, against new code. Not taken.
 - **Revival** (buy again when the price passes its high after our exit): fires rarely, no unit better.
+
+## Nov 28 evening: the own-rule rerun (fresh Helius key; `out/nov28/`)
+
+The units whose live rule is not the standard one, each on its live rule and the last ~14 days (qqq's history reaches Nov 19):
+- **qqq**: its live exit +5.7% a copy on 232, 2 of 4 blocks (-2.7 / +11.0 / +16.6 / -2.2), -0.2% without the best 2% (Nov 27:
+  +8.6%, 4 of 4, +2.7%). The exit and the rule stay (every other rule picked blind lost: -126.49 stakes against +14.68), but its
+  edge is thin now: as a new wallet it would fail R1.
+- **ttt** +20.9% a copy on 136, 4 of 4, +12.0% without the best 2%: the exit stays. The rule search's A (1.3+ coins of both kinds,
+  limit 1.25x, SOL coins tp 3x / 240 s) wins blind +25.37 against +18.21 stakes but +10.29 against +10.20 without the best 2%: its
+  gain is the best 2%; not taken (Nov 27 neither).
+- **yyy** +17.4% on 143, 3 of 4 (the newest -0.5%), keep; **jjj** +21.5% on 51, 4 of 4 on its Nov 28 rule (the standard exit:
+  +7.0%), keep; **kkk** +10.9% on 226, 4 of 4 on its 180 s / 1.0+ rule, keep.

@@ -1,0 +1,26 @@
+qqq: 232 copies it takes + 298 sampled of those it does not (each for 17.4); blocks by time of 101, 138, 116, 175 copies
+live rule: token coins, 1.3+ SOL, limit 1.5x; token coins: tp 4.0x, 600 s, sp 5/60, stall 180, its sale 30-290 s <1.5x
+  stakes won by block  -1.57 /  +6.35 /  +9.63 /  -1.30 = +13.11
+
+1. walk-forward (the rule picked on the blocks before, blind on the block):
+  block 2: all coins, 0.5+ SOL, limit 1.25x; token coins: tp 1.3x, 120 s, sp 10/120, stall 60, its sale 0-120 s; SOL coins: tp 1.5x, 600 s, sp 5/30, stall 240, its sale 0-120 s
+      blind -17.76 stakes on 89 copies, live +6.35 on 58
+  block 3: all coins, 0.25+ SOL, limit 1.25x; token coins: tp 1.3x, 120 s, sp 8/60, stall 180, its sale never; SOL coins: tp 2.0x, 90 s, sp 10/120, stall 180, its sale never
+      blind -73.26 stakes on 104 copies, live +9.63 on 58
+  block 4: all coins, 1.3+ SOL, limit 1.25x; token coins: tp 2.5x, 180 s, sp 10/120, stall 240, its sale never; SOL coins: tp 5.0x, 600 s, no sp, no stall, its sale never
+      blind -35.46 stakes on 71 copies, live -1.30 on 58
+  blind total -126.49 stakes (w/o its best 2% -224.12) against live +14.68 (w/o 2% +6.13); better in 0 of 3
+  the pick on all 4 blocks: all coins, 1.0+ SOL, limit 1.25x; token coins: tp 1.3x, 180 s, sp 10/120, stall 120, its sale 0-60 s; SOL coins: tp 2.5x, 600 s, sp 5/60, stall 180, its sale 0-60 s
+
+2. one change, the live exit kept (stakes won by block; vs live):
+  floor 0.1 SOL                    -11.38 / -20.55 / -18.77 / +36.19 = -14.51  vs live -27.62 (1/4), w/o 2% -154.92
+  floor 0.25 SOL                    -7.13 /  -8.74 /  -9.40 / +36.19 = +10.92  vs live  -2.19 (1/4), w/o 2% -129.49
+  floor 0.5 SOL                     -5.66 /  -9.98 /  -3.15 / +33.22 = +14.43  vs live  +1.32 (1/4), w/o 2% -105.53
+  floor 1.0 SOL                    -16.27 /  +6.35 /  +6.38 / +17.27 = +13.74  vs live  +0.63 (1/4), w/o 2% -15.41
+  floor 2.0 SOL                     -0.80 /  +5.55 /  +1.39 /  +0.77 =  +6.91  vs live  -6.20 (2/4), w/o 2%  +4.33
+  SOL coins added                   -1.57 / +32.10 / -19.05 / -20.44 =  -8.97  vs live -22.08 (1/4), w/o 2% -61.02
+  limit 1.25x                       -1.85 /  +3.89 / +10.14 /  -0.77 = +11.41  vs live  -1.70 (2/4), w/o 2%  -1.56
+  a SOL-coin exit of its own, walk-forward: blind +1.70 against -7.40 (SOL coins copied with the live exit), better in 2 of 3, w/o 2% +13.70; on all: tp 1.3x, 60 s, sp 5/60, stall 60, its sale 30-290 s <1.5x  <- passes
+
+3. VERDICT: C, the live rule stays
+   and SOL coins (if copied) with their own exit: tp 1.3x, 60 s, sp 5/60, stall 60, its sale 30-290 s <1.5x
