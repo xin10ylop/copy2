@@ -693,3 +693,15 @@ other, but on 3 unseen days its picks are still negative on average and fewer th
 busiest wallets (23,628 copies in its top 30) and does no better than random; "2x share" (the share of copies that went 2x)
 is added for the next run. Filtering each wallet to its best part does not beat ranking the whole wallet. So the screen's
 list is a shortlist and the 14-day deep test (w3_robust.py) is what decides; the halves grow with the tape (60 days kept).
+
+## The slice search (Nov 29; the owner: "qqq is our best gainer ... is it appearing on sss? ... if not, means we are missing
+some very good wallets")
+
+It was not: wallet 4 is left out as a launch bundle, and on all its coins our copy loses (the Nov 28 19:14 screen: -4.4% a copy,
+up 0 of 8 days; its token coins of 1.3+ +0.1%). The method test's "segment" ranking looked at four parts of each wallet with the
+standard exit only. `s1_screen.py` now ends with the slice search: for every wallet that passes the can't-copy filters
+(launch-slot buyers in), its best slice of 72 (coins all / SOL-priced / token-priced x its buy 0.5 / 1.0 / 1.3 / 2.0+ SOL x the
+exits w4, std, tp2, held, its, scalp; 5+ copies a half) picked on one half of the tape and scored blind on the other, both ways;
+ranked by the worse blind score, shrunk toward every copy's mean (30 copies of weight). The check printed under the list: wallet
+4's own slice (token 1.3+ with the w4 exit) on each half, the slices the search picked for it and its rank; then our copied
+wallets' ranks. `TOPSLICE30` = wallet:slice, for the deep test.

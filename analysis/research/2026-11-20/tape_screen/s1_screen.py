@@ -545,3 +545,64 @@ if best_m:
         print(f"  {u:44s} {sg or 'all coins':10s} {len(xs):4d} copies  std {np.mean([vstd(x) for x in xs]):+6.1f}%  days score {c_[0]:.2f}  "
               f"2x a day {hits(xs, 2, (t_last - t_first) / 3600):4.1f}  own {ownv(xs):+7.2f} SOL")
     print("TOPBEST30: " + ",".join(f"{u}" + (f":{sg.replace(' ', '')}" if sg else "") for sc, u, sg in rank(best_m[1], lambda u: by[u])[:30]))
+
+# THE SLICE SEARCH (Nov 29; the owner: "qqq is our best gainer ... is it appearing on sss? ... if not, means we are missing
+# some very good wallets"). Wallet 4 is not on any list above: all its copies lose, and only a slice of them wins (its
+# token-priced coins of 1.3+ SOL, with its own exit), which a whole-wallet score never sees. Here every wallet that passes
+# the can't-copy filters (launch-slot buyers in: ELIG) gets its best SLICE picked on one half of the tape and scored blind
+# on the other, both ways round:
+#   coins all | SOL-priced | token-priced (3) x its buy 0.5 | 1.0 | 1.3 | 2.0+ SOL (4) x exit w4 | std | tp2 | held | its | scalp (6)
+#   = 72 slices; a slice needs 5+ copies in each half; the pick = the best mean a copy on the picking half, shrunk toward
+#   every copy's mean under that exit (10 copies of weight); the blind score = its mean on the other half.
+# Ranked by the WORSE of the two blind scores, shrunk (30 copies of weight): a slice must win on the half it did not see,
+# both ways. The check: wallet 4's own slice (token 1.3+, w4) is printed, and where wallet 4 ranks.
+SL_KINDS = {"all": lambda x: True, "SOL": lambda x: x[5], "token": lambda x: not x[5]}
+SL_FLOORS = [0.5, 1.0, 1.3, 2.0]; SL_EX = EX + ["std"]
+okx = [x for x in out if x[3] != "refused"]
+pool_e = {e: float(np.mean([x[3][e] for x in okx])) / STAKE * 100 for e in SL_EX}
+sv = lambda x, e: (x[3][e] if x[3] != "refused" else -0.0004) / STAKE * 100
+def slice_pick(xs_a, xs_b):
+    best = None
+    for kn, f in SL_KINDS.items():
+        for fl in SL_FLOORS:
+            a = [x for x in xs_a if x[2] >= fl and f(x)]; b = [x for x in xs_b if x[2] >= fl and f(x)]
+            if len(a) < 5 or len(b) < 5: continue
+            for e in SL_EX:
+                va = np.mean([sv(x, e) for x in a]); sc = (len(a) * va + 10 * pool_e[e]) / (len(a) + 10)
+                if best is None or sc > best[0]:
+                    best = (sc, f"{kn} {fl}+ {e}", len(a), float(va), len(b), float(np.mean([sv(x, e) for x in b])), kn, fl, e)
+    return best
+def slice_of(xs, kn, fl, e):
+    return [sv(x, e) for x in xs if x[2] >= fl and SL_KINDS[kn](x)]
+sl = []
+for u in ELIG:
+    xs = by[u]; a = [x for x in xs if x[1] < mid]; b = [x for x in xs if x[1] >= mid]
+    p1 = slice_pick(a, b); p2 = slice_pick(b, a)
+    if p1 is None or p2 is None: continue
+    n_b = min(p1[4], p2[4]); worst = min(p1[5], p2[5])
+    sc = (n_b * worst + 30 * float(np.mean(list(pool_e.values())))) / (n_b + 30)
+    v = sorted(slice_of(xs, p1[6], p1[7], p1[8])); k = max(1, round(0.02 * len(v)))
+    wo2 = float(np.mean(v[:-k])) if len(v) > k else float("nan")
+    sl.append((sc, u, p1, p2, len(v), float(np.mean(v)), wo2, ownv(xs)))
+sl.sort(key=lambda z: z[0], reverse=True)
+print(f"\nthe slice search: each wallet's best slice (coin kind x buy size x exit, 72) picked on one half, scored blind on the other, "
+      f"both ways; ranked by the worse blind score, shrunk ({len(sl)} wallets, launch-slot buyers in; every copy's mean by exit: "
+      + ", ".join(f"{e} {v:+.1f}%" for e, v in pool_e.items()) + ")")
+print(f"  {'wallet':44s} {'picked on half 1 -> blind on 2':>40s}   {'picked on half 2 -> blind on 1':>40s}   whole tape (half-1 pick): copies, mean, w/o best 2%, own SOL")
+for sc, u, p1, p2, n, mv, wo2, o in sl[:20]:
+    print(f"  {u:44s} {p1[1]:>18s} {p1[2]:3d}/{p1[4]:3d} {p1[3]:+6.1f}% -> {p1[5]:+6.1f}%   {p2[1]:>18s} {p2[2]:3d}/{p2[4]:3d} {p2[3]:+6.1f}% -> {p2[5]:+6.1f}%   "
+          f"{n:4d} {mv:+6.1f}% {wo2:+6.1f}% {o:+8.2f}")
+rank_sl = {z[1]: i + 1 for i, z in enumerate(sl)}
+w4x = by.get(W4, [])
+if w4x:
+    a = [x for x in w4x if x[1] < mid]; b = [x for x in w4x if x[1] >= mid]
+    fa, fb = slice_of(a, "token", 1.3, "w4"), slice_of(b, "token", 1.3, "w4")
+    z = next((z for z in sl if z[1] == W4), None)
+    print(f"  the check, wallet 4: its live slice (token 1.3+, w4 exit) half 1 {np.mean(fa) if fa else float('nan'):+.1f}% ({len(fa)}), "
+          f"half 2 {np.mean(fb) if fb else float('nan'):+.1f}% ({len(fb)}); "
+          + (f"the search picked {z[2][1]} -> {z[2][5]:+.1f}% blind and {z[3][1]} -> {z[3][5]:+.1f}% blind: rank #{rank_sl[W4]} of {len(sl)}" if z else "not ranked (too few copies in a slice)"))
+for lab, w_, kind, mn in BENCH[1:]:
+    if w_ in rank_sl:
+        z = sl[rank_sl[w_] - 1]
+        print(f"  {lab:14s} rank #{rank_sl[w_]:4d}: {z[2][1]} -> {z[2][5]:+.1f}%, {z[3][1]} -> {z[3][5]:+.1f}%")
+print("TOPSLICE30: " + ",".join(f"{z[1]}:{z[2][6]}{z[2][7]}+{z[2][8]}" for z in sl[:30]))

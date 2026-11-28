@@ -22,7 +22,8 @@ show() {
   sed -n '/^by consistency/,+15p' $OUT; sed -n '/^launch-slot buyers/,+10p' $OUT; sed -n '/^fast traders/,+15p' $OUT
   sed -n '/^agreement:/,+3p' $OUT; sed -n '/^benchmark/,+10p' $OUT
   sed -n '/^method test/,+9p' $OUT; sed -n '/^the method whose picks/,+15p' $OUT
-  grep -E "^TOPMEAN|^TOPCONS|^TOPLAUNCH|^TOPFAST|^TOPBEST" $OUT
+  sed -n '/^the slice search/,/^  the check, wallet 4/p' $OUT; sed -n '/^  the check, wallet 4/,/^TOPSLICE/{/^  the check/d;/^TOPSLICE/d;p}' $OUT   # Nov 29
+  grep -E "^TOPMEAN|^TOPCONS|^TOPLAUNCH|^TOPFAST|^TOPBEST|^TOPSLICE" $OUT
 }
 
 if [ "$1" = show ]; then show; exit $?; fi
