@@ -30,9 +30,15 @@ if [ "$1" = show ]; then show; exit $?; fi
 # Nov 28: sss wallets W1,W2,...  the tape day by day for these wallets (copies, own result, our copy under each exit; one tape
 # load, about 20-25 minutes) as a background service (rugsnipe-screen-w) like the screen: a line a minute, and a closed window
 # loses nothing. A check already running is followed, not restarted. `sss wallets show` prints the last result again.
+# Nov 29: sss slices W:KIND:FLOOR:EXIT,...  each wallet's slice on the tape by day, and since the first slice search (the
+# forward test); the same service and show as wallets (`sss slices show`)
+MODEVAR=WALLET; MODEPAT='copies on the tape'
+if [ "$1" = slices ]; then set -- wallets "${@:2}"; MODEVAR=SLICES; MODEPAT='^slices on the tape'; fi
 if [ "$1" = wallets ]; then
   UW=rugsnipe-screen-w; WO=$D/wallets.txt
-  wshow() { if grep -q 'copies on the tape' $WO 2>/dev/null; then echo "wallets: $(cat $D/wallets.list 2>/dev/null)"; sed -n '/^[1-9A-HJ-NP-Za-km-z]\{32,44\}: [0-9]* copies on the tape/,$p' $WO; else echo "FAILED or not done:"; tail -n 12 $WO 2>/dev/null; fi; }
+  wshow() { if grep -q '^slices on the tape' $WO 2>/dev/null; then sed -n '/^slices on the tape/,$p' $WO;
+    elif grep -q 'copies on the tape' $WO 2>/dev/null; then echo "wallets: $(cat $D/wallets.list 2>/dev/null)"; sed -n '/^[1-9A-HJ-NP-Za-km-z]\{32,44\}: [0-9]* copies on the tape/,$p' $WO;
+    else echo "FAILED or not done:"; tail -n 12 $WO 2>/dev/null; fi; }
   if [ "$2" = show ]; then wshow; exit 0; fi
   [ -n "$2" ] || { echo "usage: sss wallets W1,W2,... | sss wallets show"; exit 64; }
   cd ~/rugsnipe || exit 1; git pull --ff-only -q && git log --oneline -1; sudo -v || exit 1
@@ -40,7 +46,7 @@ if [ "$1" = wallets ]; then
     echo "a wallets check is already running (for: $(cat $D/wallets.list 2>/dev/null)): following it, not restarted; run yours after it"
   else
     echo "$2" | sudo tee $D/wallets.list > /dev/null; date +%s | sudo tee $D/wallets.start > /dev/null
-    sudo systemd-run --unit=$UW --collect -q -p MemoryMax=8G -p Nice=19 --setenv=COST=0.0064 --setenv=MIN_HOLD=20 --setenv=WALLET="$2" \
+    sudo systemd-run --unit=$UW --collect -q -p MemoryMax=8G -p Nice=19 --setenv=COST=0.0064 --setenv=MIN_HOLD=20 --setenv=$MODEVAR="$2" \
       /bin/bash -c "/opt/rugsnipe/venv/bin/python -I ~ops/rugsnipe/analysis/research/2026-11-20/tape_screen/s1_screen.py /var/lib/rugsnipe-tape 0.5 20 > $WO 2>&1" || exit 1
     echo "wallets check started in the background (about 20-25 minutes)."
   fi

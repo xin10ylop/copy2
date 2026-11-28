@@ -219,6 +219,33 @@ if WALLET:
             ud = [np.mean([x[3]["std"] for x in okall if day(x[1]) == d]) for d in sorted(set(coin_day.values()))]
             print(f"std: {np.mean(v):+.1f}% a copy, without its best 2% {np.mean(v[:-k]):+.1f}%, up on {sum(1 for u in ud if u > 0)} of {len(ud)} days")
     sys.exit()
+SLICES = os.environ.get("SLICES")
+if SLICES:
+    # Nov 29 (Helius out of credits again; the owner: "cant this be made on the box since we have data?"): each wallet's
+    # SLICE on the tape alone, SLICES="WALLET:KIND:FLOOR:EXIT,..." (KIND all|SOL|token, EXIT w4|its|held|tp2|scalp|std, as
+    # the slice search names them), by UTC day, the whole tape, and SINCE (a unix time, default the first slice search, Nov 29
+    # 00:49 box time = 1795906140): the copies after it, which the search never saw (the forward test). The same rules as
+    # the deep test where the record allows: over +3% a copy, positive without the best 2%.
+    import datetime as dt_
+    SINCE = float(os.environ.get("SINCE", 1795906140)); day = lambda t: dt_.datetime.fromtimestamp(t, dt_.timezone.utc).strftime("%m-%d")
+    kinds = {"all": lambda x: True, "SOL": lambda x: x[5], "token": lambda x: not x[5]}
+    val = lambda x, e: (x[3][e] if x[3] != "refused" else -0.0004) / STAKE * 100
+    def line(v):
+        if not v: return "  0 copies"
+        v = sorted(v); k = max(1, round(0.02 * len(v))); wo = float(np.mean(v[:-k])) if len(v) > k else float("nan")
+        return f"{len(v):4d} copies {np.mean(v):+6.1f}% (w/o best 2% {wo:+6.1f}%)"
+    print(f"\nslices on the tape; 'since' = the copies after {dt_.datetime.fromtimestamp(SINCE, dt_.timezone.utc):%m-%d %H:%M} UTC (the forward test)")
+    for sp_ in SLICES.split(","):
+        W_, kn, fl, e = sp_.strip().split(":"); fl = float(fl)
+        xs = sorted((x for x in by.get(W_, []) if x[2] >= fl - 1e-9 and kinds[kn](x)), key=lambda x: x[1])
+        oc = [own[(W_, x[4])] for x in xs if (W_, x[4]) in own]; o_ = sum(o[1] - o[0] for o in oc if o[3] >= 0.99 * o[2])
+        days = collections.OrderedDict()
+        for x in xs: days.setdefault(day(x[1]), []).append(val(x, e))
+        dl = [(d, v) for d, v in days.items() if len(v) >= 2]; up = sum(1 for d, v in dl if np.mean(v) > 0)
+        print(f"{W_[:8]} {kn} {fl}+ {e}: all {line([val(x, e) for x in xs])}, up {up} of {len(dl)} days (2+ copies) | "
+              f"since {line([val(x, e) for x in xs if x[1] >= SINCE])} | own {o_:+.2f} SOL")
+        print("    by day: " + "  ".join(f"{d} {np.mean(v):+.0f}% ({len(v)})" for d, v in days.items()))
+    sys.exit()
 # each wallet tuned on half 1 (the owner: "each wallet can be tweaked"): its buy floor 0.5 / 1 / 1.5 / 2 SOL x the coins
 # all / SOL-quoted / token-quoted x the five exits = 60 choices, a choice needing 5+ copies in each half; scored on half 2
 FLOORS = [float(x) for x in os.environ.get("FLOORS", str(MIN_SOL)).split(",")]; KINDS = {"all": lambda x: True, "SOL": lambda x: x[5], "token": lambda x: not x[5]}
