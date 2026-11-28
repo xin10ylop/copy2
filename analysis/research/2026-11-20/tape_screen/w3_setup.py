@@ -8,6 +8,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(HERE, "w3_robust.py")).read().split("real = rolling(G)")[0]
 src += '''
 bands = ((f"{MINSOL}+", MINSOL, 1e9), ("0.5+ SOL", 0.5, 1e9), ("1.3+", 1.3, 1e9)) if MINSOL < 0.5 else (("0.5+ SOL", 0.5, 1e9), ("0.5-1.3", 0.5, 1.3), ("1.3+", 1.3, 1e9))
+# Nov 29 (the slice search): EXTRA_FLOORS=1.0,2.0 adds the bands "1.0+" and "2.0+", so a slice the screen picked is a row
+bands = bands + tuple((f"{float(f_)}+", float(f_), 1e9) for f_ in os.environ.get("EXTRA_FLOORS", "").split(",") if f_)
 print(f"\\n{'coins':6s} {'its buy':8s} {'exit':52s} {'block 1':>7s} {'2':>7s} {'3':>7s} {'4':>7s}  {'all (n)':>13s} {'w/o 2%':>7s} {'+blocks':>7s}")
 for kd in ("all", "SOL", "token"):
     for bn, lo, hi in bands:

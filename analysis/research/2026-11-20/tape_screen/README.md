@@ -705,3 +705,11 @@ exits w4, std, tp2, held, its, scalp; 5+ copies a half) picked on one half of th
 ranked by the worse blind score, shrunk toward every copy's mean (30 copies of weight). The check printed under the list: wallet
 4's own slice (token 1.3+ with the w4 exit) on each half, the slices the search picked for it and its rank; then our copied
 wallets' ranks. `TOPSLICE30` = wallet:slice, for the deep test.
+
+**The first slice search (Nov 29 00:49 box time, 177 h of tape, 4,143 wallets).** The check: wallet 4's own slice (token 1.3+, w4
+exit) was +9.8% a copy on half 1 (92) and -1.5% on half 2 (59); the search picked token 2.0+ w4 on half 1 (+2.3% blind) and all
+2.0+ tp2 on half 2 (-1.9% blind): rank #464. It finds the kind of slice; this week's second half did not hold it (wallet 4's weak
+stretch, as its live book and the Nov 28 deep test show). Our units: ooo #11, rrr #24, iii #58, uuu #97, ttt #650, yyy #1,822,
+eee #2,713. The top 20 hold several wallets of 11-19 copies at +60-99% (noise) and a group of five with nearly the same record
+(EqDxcwrZ, 9uVpS7Jo, 7MjNw27G, GsHPsBeD, EDa3yhvX: token 0.5+ with its sale, 32-38 copies, own -12 to -17 SOL: likely one trader).
+Their slices go to a 14-day verdict on the slice (`../../2026-11-27/deep_box/x7_slice.py`, `slice_job.sh`), not the all-coins one.
