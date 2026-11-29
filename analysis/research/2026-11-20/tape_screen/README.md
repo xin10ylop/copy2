@@ -840,3 +840,15 @@ values every exit on each (our buy at the end of its own slot, 0.5 SOL), and x2 
 w4 for 6HpWkb1D (its slice pick), std for 2AAyebZF. 8 days of curve trades, not Helius's 14. **Also found: 6HpWkb1D had a
 staged Helius test on Nov 22** (`out_s3_6HpWkb1D.txt`, Nov 8-21, the slot-after entry at 1 SOL): stopped after 29 of its 120
 older copies, wallet 4's exit -2.8% a copy on copies 11-20 (+16.6% on the first 10). A small sample on the old entry, but against it.
+
+**`sss grid`, the exit and rule search on the tape (Nov 29 21:54-22:26 box time, 8.3 days; the owner's paste):**
+- **6HpWkb1D, start exit w4:** 154 copies, +16.5% a copy, +10.3% without the best 2%, 4/4 blocks. x2 **C, keep wallet 4's exit**:
+  the walk-forward +13.6% blind (w/o 2% +6.5%) against live +14.9% (+9.0%), better in 1 of 3; the standard exit +14.9% 4/4;
+  following its sale +2.2%. x4 **B, floor 0.1 SOL** (+2.42 stakes on 4 more copies, 3 of 4 blocks); SOL coins dropped -21.88
+  stakes; limit 1.25x -2.60. **The unit: all its coins of 0.1+ SOL, wallet 4's exit.**
+- **2AAyebZF, start exit std:** 42 copies, +18.3%, +13.2% without the best 2%, 4/4. x2 **A, a new exit: tp 2.5x / 90 s / sell
+  pressure 8/60 / stall 60 / its sale never**: the walk-forward +25.7% blind (+21.0%) against live +13.3% (+6.5%), better in 2 of
+  3; tp 2.5x alone helps in 4 of 4 by the median. x4 **C, the rule stays** (all coins, 0.5+, limit 1.5x). **The unit: that exit.**
+- **CyfC2BYE (its twin), std:** 46 copies, +15.0%; x2 **A, the same exit** (tp 2.5x / 90 s / sp 8/60 / stall 60); x4 A with a 1.25x
+  limit. The twin's search agreeing is a check on the exit, not independent evidence (the same trader's coins).
+Both units at 0.25 SOL, daily stop 0.5, stopped at -1.0 SOL in all or if negative after 20 trades (`config/long-6hp`, `long-2aa`).
