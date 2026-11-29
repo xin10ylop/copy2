@@ -762,3 +762,14 @@ beat the model on 7 of 9 days, though not on the same buys. **`sss match`** (new
 model on the same buys: the model with our buy at the end of the slot after its buy (every screen's), the model with our buy
 right behind its buy (new: `w4_early`, `std_early`), our fill over its price both ways, create-slot buys apart, and the
 slice's copies the unit did not trade.
+
+**`sss match`, the first run (Nov 29 16:27-16:53 box time; the owner's paste), 12 units, 335 live trades found on the tape:**
+live +7.6% a copy against the model's +3.5% (our buy at the end of the slot after its buy, every screen's) and +14.0% (right
+behind its buy), weighted over the units. Live beats the screens' model on 277 of 335 trades. By unit (live / slot after /
+right behind): qqq 96: +14.7 / +5.4 / +17.5 (its 51 create-slot buys +18.5 / +7.8 / +21.5); uuu 51: +12.9 / +7.5 / +14.7;
+iii 21: +9.2 / +7.5 / +12.6; rrr 27: +17.1 / +15.6 / +36.3; eee 37: +0.2 / +4.5 / +17.3 (live under the model); ooo 58:
+-2.0 / -5.4 / +4.6; yyy 17: +4.5 / -0.8 / +5.4; kkk 10: -1.8 / -0.1 / +7.1. So the screens' model is about 4 points a copy
+too hard overall and about 9 too hard on qqq, whose live copies come near "right behind". The live fill column was empty
+(closed.jsonl keeps tokens = 0 after the sale); the second version reads our wallet's own buy from the tape instead (where it
+landed, its price) and adds the model at the end of its own slot. The slice's untraded copies: rrr 28 at +21.1% a copy (its
+SOL coins before Nov 27 and the unvalued skips), ttt 9 at +11.8%, qqq 66 at +1.8%.

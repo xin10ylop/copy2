@@ -130,6 +130,14 @@ def model(tr, k, rate, user):
     vqa = tr[k][6]; ni0 = Q * 1e4 / (1e4 + tr[k][7]); tk0 = vta - vta * vqa / (vqa + ni0); vqr0 = vq + ni0; vtr0 = vt * vq / vqr0
     v0 = (vqr0 - vtr0 * vqr0 / (vtr0 + tk0)) * (1 - bps / 1e4) * rate / 1e9 - STAKE - COST
     o["w4_early"] = float(v0[ex["w4"]]); o["std_early"] = float(v0[min(trig(first(px >= 3)), tm(420), st240, n - 1)])
+    # and our buy at the END OF ITS OWN SLOT (after the rest of its slot, before the next): between the two
+    j1 = k
+    while j1 + 1 < len(tr) and tr[j1 + 1][0] <= s0: j1 += 1
+    e1 = tr[j1]; ni1 = Q * 1e4 / (1e4 + e1[7]); tk1 = e1[5] - e1[5] * e1[6] / (e1[6] + ni1); vqr1 = vq + ni1; vtr1 = vt * vq / vqr1
+    v1 = (vqr1 - vtr1 * vqr1 / (vtr1 + tk1)) * (1 - bps / 1e4) * rate / 1e9 - STAKE - COST
+    o["w4_same"] = float(v1[ex["w4"]]); o["std_same"] = float(v1[min(trig(first(px >= 3)), tm(420), st240, n - 1)])
+    o["_fill1"] = float((ni1 / tk1) / (vqa / vta)) if tk1 > 0 else float("nan")
+    o["_slot"] = int(s0); o["_vpost"] = float(vqa / vta)   # its slot, and the price its buy left (quote per token)
     o["_fill"] = float((net_in / tok) / (vqa / vta)) if tok > 0 else float("nan")
     o["_fill0"] = float((ni0 / tk0) / (vqa / vta)) if tk0 > 0 else float("nan")
     w420 = age < 420; o["_pk"] = float(px[w420].max() / prem) if w420.any() else 1.0
@@ -158,6 +166,7 @@ own = {}   # (wallet, coin) -> [SOL in, SOL out, tokens in, tokens out]
 # wallets): a coin's create slot = its first slot on the tape when the curve was still untouched (virtual tokens before
 # that trade 1.0725e15+, pump's start is 1.073e15); a first buy in that slot is a create-slot buy, which a copy can't reach
 launch = {}; cslot = set()
+OURW = "Eao8T2Pk2aDzPWUFCA8si7oWd5ndFKfnX3HjYMpERst6"; ourbuys = {}   # Nov 29: the units' wallet's own buys (sss match: where we landed)
 n_rows = 0; wid = 0; t_first = None; t_last = 0
 for r in rows():
     n_rows += 1; m = r["mint"]; t = r["ts"]; t_first = t_first or t; t_last = max(t_last, t)
@@ -171,6 +180,7 @@ for r in rows():
         v = (r["quote_amount"] or 0) * o[4] / 1e9
         if r["is_buy"]: o[0] += v; o[2] += r["tok"] or 0
         else: o[1] += v; o[3] += r["tok"] or 0
+    if r["user"] == OURW and r["is_buy"] and r["tok"]: ourbuys.setdefault(m, []).append((r["slot"], r["quote_amount"] or 0, r["tok"]))
     if r["is_buy"] and r["user"] != "" and (r["user"], m) not in seen:
         seen.add((r["user"], m)); rate = RATE.get(r["quote_mint"])
         sol = (r["quote_amount"] or 0) * rate / 1e9 if rate else 0
@@ -338,6 +348,7 @@ if MATCH:
     def md_(v): return f"{np.median(v):5.2f}x" if len(v) else "   -  "
     first_of = {(x[0], x[4]): x for x in out}
     print("\nlive against the model, the same buys (% a copy; model = 0.5 SOL copies, live = the unit's stake)")
+    pooled = []
     for sp_ in MATCH.split(","):
         spec, path = sp_.split("=", 1); W_, kn, fl, e = spec.split(":"); fl = float(fl)
         live = []
@@ -354,28 +365,43 @@ if MATCH:
             if x is None or not (t_first <= q["seen_ms"] / 1000 <= t_last - WIN): nomatch += 1; continue
             if x[3] == "refused": refused += 1; continue
             lp = q["net_lamports"] / max(1, q["stake_lamports"]) * 100
-            lf = (q["quote_in"] / q["tokens"]) / (q["vq_ref"] / q["vt_ref"]) if q.get("quote_in") and q.get("tokens") and q.get("vq_ref") and q.get("vt_ref") else float("nan")
-            e0 = {"w4": "w4_early", "std": "std_early"}.get(e)
-            rows_.append((day(q["seen_ms"] / 1000), lp, pc(x[3][e]), pc(x[3][e0]) if e0 else float("nan"), lf, x[3]["_fill"], x[3]["_fill0"], (W_, q["mint"]) in cslot))
+            # our own buy of the coin on the tape (the units' wallet): the first at or after its slot
+            ob = next((b for b in sorted(ourbuys.get(q["mint"], [])) if b[0] >= x[3]["_slot"]), None)
+            lf = (ob[1] / ob[2]) / x[3]["_vpost"] if ob else float("nan"); dsl = ob[0] - x[3]["_slot"] if ob else None
+            e0 = {"w4": "w4_early", "std": "std_early"}.get(e); e1 = {"w4": "w4_same", "std": "std_same"}.get(e)
+            rows_.append((day(q["seen_ms"] / 1000), lp, pc(x[3][e]), pc(x[3][e0]) if e0 else float("nan"), lf, x[3]["_fill"], x[3]["_fill0"],
+                          (W_, q["mint"]) in cslot, pc(x[3][e1]) if e1 else float("nan"), x[3]["_fill1"], dsl))
         print(f"{W_[:8]} {kn} {fl}+ {e}: {len(live)} live trades, {len(rows_)} found on the tape ({nomatch} not on it: before the tape, "
               f"its last 31 min, a pool coin or a later buy; {refused} the model refuses over {PMAX}x)")
         if not rows_: continue
         col = lambda i, f=lambda r: True: [r[i] for r in rows_ if f(r) and r[i] == r[i]]
-        print(f"  all     {len(rows_):4d}:  live {mm_(col(1))}   model, a slot later {mm_(col(2))}   model, right behind it {mm_(col(3))}   "
-              f"fill over its price: live {md_(col(4))}  model {md_(col(5))} / {md_(col(6))}")
-        for lab, f in (("create-slot buys", lambda r: r[7]), ("later buys", lambda r: not r[7])):
+        print(f"  % a copy: live / model with our buy at the end of the slot after its buy (the screens') / at the end of its own slot / right behind its buy")
+        print(f"  fill over its price (median): live / the same three")
+        for lab, f in (("all", lambda r: True), ("create-slot buys", lambda r: r[7]), ("later buys", lambda r: not r[7])):
             c = [r for r in rows_ if f(r)]
-            if c: print(f"  {lab:16s} {len(c):4d}:  live {mm_(col(1, f))}   a slot later {mm_(col(2, f))}   right behind {mm_(col(3, f))}   fill live {md_(col(4, f))}  model {md_(col(5, f))} / {md_(col(6, f))}")
+            if c: print(f"  {lab:16s} {len(c):4d}:  {mm_(col(1, f))} / {mm_(col(2, f))} / {mm_(col(8, f))} / {mm_(col(3, f))}    fill {md_(col(4, f))} / {md_(col(5, f))} / {md_(col(9, f))} / {md_(col(6, f))}")
+        ds = [r[10] for r in rows_ if r[10] is not None]
+        if ds: print(f"  where our buy landed (our wallet's buy on the tape, {len(ds)} found): its own slot {sum(1 for d in ds if d == 0)}, "
+                     f"the next {sum(1 for d in ds if d == 1)}, 2 later {sum(1 for d in ds if d == 2)}, 3+ later {sum(1 for d in ds if d >= 3)}")
         k_ = max(1, round(0.02 * len(rows_))); srt = sorted(rows_, key=lambda r: r[1])
         print(f"  without the best 2% of live ({k_}): live {mm_([r[1] for r in srt[:-k_]])}, the model on those {mm_([r[2] for r in srt[:-k_]])}")
         print(f"  live beats the model (a slot later) on {sum(1 for r in rows_ if r[1] > r[2])} of {len(rows_)} trades")
         dd = collections.OrderedDict()
         for r in rows_: dd.setdefault(r[0], []).append(r)
-        print("  by day (live / a slot later / right behind): " + "  ".join(f"{d} {np.mean([r[1] for r in v]):+.0f}/{np.mean([r[2] for r in v]):+.0f}/{np.mean([r[3] for r in v]):+.0f} ({len(v)})" for d, v in dd.items()))
+        print("  by day (live / slot after / own slot / right behind): " + "  ".join(f"{d} {np.mean([r[1] for r in v]):+.0f}/{np.mean([r[2] for r in v]):+.0f}/{np.mean([r[8] for r in v]):+.0f}/{np.mean([r[3] for r in v]):+.0f} ({len(v)})" for d, v in dd.items()))
+        pooled += rows_
         traded = {q["mint"] for q in live}
         miss = [x for x in by.get(W_, []) if x[1] >= t_live0 and x[2] >= fl - 1e-9 and kinds[kn](x) and x[4] not in traded]
         mv = [pc(x[3][e]) if x[3] != "refused" else pc(-0.0004) for x in miss]
         print(f"  its slice's copies on the tape since the unit's first live trade that the unit did NOT trade: {len(miss)}, the model {mm_(mv)} a copy")
+    if pooled:
+        c_ = lambda i, f=lambda r: True: [r[i] for r in pooled if f(r) and r[i] == r[i]]
+        print(f"\nall units together, {len(pooled)} live trades (live / slot after / own slot / right behind; fill the same):")
+        for lab, f in (("all", lambda r: True), ("create-slot buys", lambda r: r[7]), ("later buys", lambda r: not r[7])):
+            print(f"  {lab:16s} {len(c_(1, f)):4d}:  {mm_(c_(1, f))} / {mm_(c_(2, f))} / {mm_(c_(8, f))} / {mm_(c_(3, f))}    fill {md_(c_(4, f))} / {md_(c_(5, f))} / {md_(c_(9, f))} / {md_(c_(6, f))}")
+        ds = [r[10] for r in pooled if r[10] is not None]
+        if ds: print(f"  where our buy landed ({len(ds)}): its own slot {sum(1 for d in ds if d == 0)}, the next {sum(1 for d in ds if d == 1)}, "
+                     f"2 later {sum(1 for d in ds if d == 2)}, 3+ later {sum(1 for d in ds if d >= 3)}")
     sys.exit()
 # each wallet tuned on half 1 (the owner: "each wallet can be tweaked"): its buy floor 0.5 / 1 / 1.5 / 2 SOL x the coins
 # all / SOL-quoted / token-quoted x the five exits = 60 choices, a choice needing 5+ copies in each half; scored on half 2
