@@ -123,6 +123,7 @@ def settle(now):
                 buf[m] = tr[cut:]
                 watches[m] = [(u, kk - cut, t, i, ra, so) for u, kk, t, i, ra, so in watches[m]]
         else: del buf[m]; del watches[m]
+QMINT = {}
 own = {}   # (wallet, coin) -> [SOL in, SOL out, tokens in, tokens out]
 # launch bundles (Nov 21, GYhRMtoD: +249.94 SOL itself in 5 days, every buy in the coin's create slot with the same ~10
 # wallets): a coin's create slot = its first slot on the tape when the curve was still untouched (virtual tokens before
@@ -147,6 +148,7 @@ for r in rows():
         if rate and sol >= MIN_SOL:
             if m not in buf: buf[m] = [tup(r)]
             wid += 1; watches[m].append((r["user"], len(buf[m]) - 1, t, wid, rate, sol)); heapq.heappush(due, (t + WIN, m, wid))
+            QMINT.setdefault(m, r["quote_mint"])   # Nov 29: the token the coin is priced in (the float check)
             vt_a = r["vtok"]; impact = ((vt_a + (r["tok"] or 0)) / vt_a) ** 2 - 1 if vt_a else 0   # how far its own buy moved the price
             own[(r["user"], m)] = [sol, 0.0, r["tok"] or 0, 0, rate, impact]
             if launch.get(m) == r["slot"]: cslot.add((r["user"], m))
@@ -218,6 +220,51 @@ if WALLET:
             v = sorted(x[3]["std"] / STAKE * 100 for x in okall); k = max(1, round(0.02 * len(v)))
             ud = [np.mean([x[3]["std"] for x in okall if day(x[1]) == d]) for d in sorted(set(coin_day.values()))]
             print(f"std: {np.mean(v):+.1f}% a copy, without its best 2% {np.mean(v[:-k]):+.1f}%, up on {sum(1 for u in ud if u > 0)} of {len(ud)} days")
+    sys.exit()
+if os.environ.get("FLOATCHECK"):
+    # Nov 29 (the owner: "do the float check, check what are we missing because of balances, and if any floats should be
+    # added, for all wallets"): each running unit's copies of coins priced in another token, grouped by that token: how
+    # many, and our copy's result (the unit's exit where the model has it: w4 for qqq and bbb, std for the rest; ttt's tp 5x
+    # and ooo's tp 5x are not in the model, std stands in). Tokens we hold as floats are marked; the rest reach us only through
+    # a pool route or not at all (the journal part of `sss floats` says which were skipped). Two halves of the tape apart.
+    FLOATS_HELD = {"3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh": "WBTC", "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn": "PUMP",
+                   "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb": "SPCX", "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo": "TTWO",
+                   "he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A": "hSOL", "98kfF7rmsg1QDUEoCqNE7g7M1FdrTt92TEp2CLzypump": "PAID",
+                   "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh": "NVDAx", "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": "USDC"}
+    FC_UNITS = [("qqq", W4, "token", 1.3, "w4"), ("eee", "CgyPomTGt9BFqnjBdRS38BCBUZvtMJDf3aKQy8sMTVKX", "all", 0.5, "std"),
+                ("rrr", "3XeFcZKSn8WzqoDAm5vvgbdfkU82rMmhJfp1q4LXtnX6", "all", 0.5, "std"), ("ttt", "6LwMLkCeEAqYp9Pv33ujrgd9uF987zPXdGKr9Z9sebh5", "token", 0.5, "std"),
+                ("yyy", "6nNzEg86rbY4J1Z6euDn9iQoih8uaSj6ZVZHZVvFxjJf", "token", 0.5, "std"), ("uuu", "GqWfqfG6Mt6RL8BKUWiBkirqzycUc15bgZVtFERQzxJ8", "all", 0.5, "std"),
+                ("iii", "Bing35WCqmhUwFBJ9xVNfMoNpECj8vdWEr5hD5wYyobc", "all", 0.5, "std"), ("ooo", "HtHkKxYN43BdJ8QJU1srMa3bqjpncLFcZgVCX8yU3AJS", "all", 0.5, "std"),
+                ("hhh", "2GJUPUrkxs6RZfJCgRncf1Xq9Xe6MbuDynVaoiiPKoJ4", "all", 0.5, "std"), ("jjj", "6K5GCZemzLjpn8GMZ9T5NaESnp3RpUUMR9Cvv1keVCgj", "all", 1.0, "std"),
+                ("kkk", "CNQQuavwL3WgXfvV51gGcT36dCVYAW7CuAhPgDgqKmKk", "all", 1.0, "std"), ("lll", "wik1TBPzmLRUNtx8Kx15UFxswJc799FokWMCS2JJKbj", "all", 0.5, "std"),
+                ("xxx", "HLZ3wicHLAAj9adoAZtwKpRZvjmCdwVRZddsdN2hDUs7", "all", 0.5, "std"), ("vvv", "45JhwE8FLmmDG2y437sjVsWVVJ3jmJuqF78XCCK4AVQH", "all", 0.5, "std")]
+    nm = lambda q: FLOATS_HELD.get(q, q[:8])
+    fv = lambda x, e: (x[3][e] if x[3] != "refused" else -0.0004) / STAKE * 100
+    def stat(v):
+        if not v: return "    0"
+        v = sorted(v); k = max(1, round(0.02 * len(v))); wo = np.mean(v[:-k]) if len(v) > k else float("nan")
+        return f"{len(v):5d} {np.mean(v):+6.1f}% (w/o 2% {wo:+6.1f}%)"
+    print(f"\nthe float check: each unit's copies of coins priced in another token, by that token (held floats marked *); "
+          f"tape {(t_last - t_first) / 3600:.0f} h; % a copy with the unit's exit; half 1 | half 2")
+    pooled = collections.defaultdict(list); pooled_u = collections.defaultdict(set)
+    for lab, w_, kind, fl, e in FC_UNITS:
+        xs = [x for x in by.get(w_, []) if not x[5] and x[2] >= fl - 1e-9]
+        if not xs: print(f"  {lab}: no token-priced copies"); continue
+        g = collections.defaultdict(list)
+        for x in xs: g[QMINT.get(x[4], "?")].append(x)
+        held = sum(len(v) for q, v in g.items() if q in FLOATS_HELD)
+        print(f"  {lab} {w_[:8]}: {len(xs)} token-priced copies, {held} in held floats ({100 * held / len(xs):.0f}%), {len(g)} tokens")
+        for q, v in sorted(g.items(), key=lambda kv: -len(kv[1]))[:8]:
+            h1 = [fv(x, e) for x in v if x[1] < mid]; h2 = [fv(x, e) for x in v if x[1] >= mid]
+            print(f"      {('*' if q in FLOATS_HELD else ' ')}{nm(q):9s} all {stat([fv(x, e) for x in v])}   half 1 {stat(h1)} | half 2 {stat(h2)}")
+        for q, v in g.items():
+            if q not in FLOATS_HELD:
+                pooled[q] += [(x[1], fv(x, e)) for x in v]; pooled_u[q].add(lab)
+    print("  not held, all units together (5+ copies), by copies:")
+    for q, v in sorted(pooled.items(), key=lambda kv: -len(kv[1]))[:15]:
+        if len(v) < 5: break
+        h1 = [y for t_, y in v if t_ < mid]; h2 = [y for t_, y in v if t_ >= mid]
+        print(f"      {q}  {stat([y for _, y in v])}   half 1 {stat(h1)} | half 2 {stat(h2)}   units {','.join(sorted(pooled_u[q]))}")
     sys.exit()
 SLICES = os.environ.get("SLICES")
 if SLICES:

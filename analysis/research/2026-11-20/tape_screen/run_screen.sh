@@ -34,9 +34,32 @@ if [ "$1" = show ]; then show; exit $?; fi
 # forward test); the same service and show as wallets (`sss slices show`)
 MODEVAR=WALLET; MODEPAT='copies on the tape'
 if [ "$1" = slices ]; then set -- wallets "${@:2}"; MODEVAR=SLICES; MODEPAT='^slices on the tape'; fi
+# Nov 29: sss floats  the float check (the owner: "check what are we missing because of balances, and if any floats should be
+# added, for all wallets"): first each running unit's journal over the last 7 days (buys, and skips by reason: a float under
+# the stake, SOL under the stake, no route to the coin's token, ...), then the tape: each unit's copies by the token the coin
+# is priced in, with our copy's result (s1_screen.py FLOATCHECK=1, the wallets service, about 20 minutes)
+NAMES='s/3NZ9JMVB/WBTC/g; s/pumpCmXq/PUMP/g; s/SPCXxcqX/SPCX/g; s/TTWofwAg/TTWO/g; s/he1iusmf/hSOL/g; s/98kfF7rm/PAID/g; s/Xsc9qvGR/NVDAx/g; s/EPjFWdd5/USDC/g'
+jsum() {
+  echo "the journal, each running unit since 7 days ago (as far as the journal reaches): buys sent, and skips by reason"
+  for u in long long-cgy long-3xe long-6lw long-6nn long-gqw long-bng long-htk long-2gj long-6k5 long-cnq long-wik long-hlz long-45j long-d9u; do
+    L=$(sudo journalctl -u rugsnipe-$u --since "7 days ago" -o cat --no-pager 2>/dev/null | grep -E "^long (buy #|skip )")
+    f0=$(sudo journalctl -u rugsnipe-$u --since "7 days ago" -o short-iso --no-pager 2>/dev/null | grep -m1 -E "^20" | cut -c1-10)
+    fs=$(echo "$L" | grep -o "float [A-Za-z0-9]\{8\} under the stake" | awk '{print $2}' | sort | uniq -c | sort -rn | awk '{printf "%s %s, ", $2, $1}')
+    na=$(echo "$L" | grep -o "no anchor reaches [A-Za-z0-9]\{8\}" | awk '{print $4}' | sort | uniq -c | sort -rn | head -6 | awk '{printf "%s %s, ", $2, $1}')
+    printf "  %-9s from %s: %4s buys | float short: %s | SOL short: %s | no route: %s (%s) | too long: %s | max_open: %s | daily stop: %s\n" \
+      "$u" "${f0:-?}" "$(echo "$L" | grep -c '^long buy #')" "${fs%, }" "$(echo "$L" | grep -c 'SOL balance')" \
+      "$(echo "$L" | grep -c 'no anchor reaches')" "${na%, }" "$(echo "$L" | grep -c 'route of [0-9] hops')" \
+      "$(echo "$L" | grep -c '(max_open)')" "$(echo "$L" | grep -c 'daily stop')" | sed "$NAMES"
+  done
+}
+if [ "$1" = floats ]; then
+  sudo -v || exit 1; jsum | sudo tee $D/floats_journal.txt
+  set -- wallets 1; MODEVAR=FLOATCHECK; MODEPAT='^the float check'
+fi
 if [ "$1" = wallets ]; then
   UW=rugsnipe-screen-w; WO=$D/wallets.txt
-  wshow() { if grep -q '^slices on the tape' $WO 2>/dev/null; then sed -n '/^slices on the tape/,$p' $WO;
+  wshow() { if grep -q '^the float check' $WO 2>/dev/null; then cat $D/floats_journal.txt 2>/dev/null; sed -n '/^the float check/,$p' $WO | sed "$NAMES";
+    elif grep -q '^slices on the tape' $WO 2>/dev/null; then sed -n '/^slices on the tape/,$p' $WO;
     elif grep -q 'copies on the tape' $WO 2>/dev/null; then echo "wallets: $(cat $D/wallets.list 2>/dev/null)"; sed -n '/^[1-9A-HJ-NP-Za-km-z]\{32,44\}: [0-9]* copies on the tape/,$p' $WO;
     else echo "FAILED or not done:"; tail -n 12 $WO 2>/dev/null; fi; }
   if [ "$2" = show ]; then wshow; exit 0; fi
