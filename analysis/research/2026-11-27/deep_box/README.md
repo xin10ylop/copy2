@@ -164,3 +164,9 @@ every live winner earns on a few big coins (without its 2x+ copies each goes neg
 - **One rule for every unit, the old ones too:** the 14-day test re-run weekly; a unit negative live after 40+ trades whose newest
   test block is negative goes to 0.25 SOL (daily stop 0.5). Applied Nov 29 to ooo (HtHkKxYN: 59 real, -0.1950 SOL; newest block
   -1.0%). Wallet 4's unit stays at 1.0 SOL on its live record (+7.11 SOL on 118) though its own-rule test is thin (2 of 4 blocks).
+
+**Nov 29: the deep test lands our buy at the end of the copied wallet's own slot** (`w2_grid.py` `LANDING=slot`, the default;
+`LANDING=slot+1` the old way; `hunt_lib.prep` takes "slot"). `sss match` on 338 live trades of the 12 running units: we landed
+in its own slot on 202, the next on 132; live +7.4% a copy, own slot +6.1%, slot after +3.3%. Verdicts before Nov 29 were on
+the slot after: about 3 points a copy harsher than now, so a wallet near a line (+3% a copy) may pass on a retest. The rules
+stay as they are.

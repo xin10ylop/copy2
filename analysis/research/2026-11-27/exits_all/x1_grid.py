@@ -3,6 +3,7 @@
 # really well without overfitting"). Until now every unit but wallet 4's got one deep check of 8 fixed exits and then the
 # standard exit (tp 3x / 420 s / stall 240). Here each unit gets the full grid wallet 4's exit came from, on its own copies:
 #   its first buys over the last 14 days at the unit's floor and coin kind (config/*.live.example.toml), the most recent CAP
+#   (Nov 29: w2_grid.py lands our buy at the end of its own slot now, LANDING=slot+1 for the old way, from `sss match`)
 #   (default 300); our copy replayed on each coin as w2_grid.py does it (../../2026-11-20/tape_screen/: we land in the slot
 #   after its buy, the unit's stake, COST 0.0064 a round trip, refused over 1.5x its price = max_premium 0.5, a trigger
 #   sells on the next trade, curve sales only, out at graduation), every exit setting of a coarser grid than w2's (fewer,

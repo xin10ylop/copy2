@@ -4,7 +4,11 @@ import numpy as np
 ME = "Eao8T2Pk2aDzPWUFCA8si7oWd5ndFKfnX3HjYMpERst6"
 def prep(tr, k, rate, n, pmax=1.25):
     its = tr[k]; L = tr[k]["user"]; vta = its["vt"]; t0 = its["t"]
-    j = k + len([e for e in tr[k + 1:] if e["slot"] <= its["slot"] + 1]) if n == "slot+1" else min(k + n, len(tr) - 1)
+    # Nov 29: "slot" = the end of its own slot (`sss match` on 338 live trades: we land in its own slot on 202, the next on
+    # 132; live +7.4% a copy, this +6.1%, "slot+1" +3.3%)
+    if n in ("slot+1", "slot"):
+        j = k + len([e for e in tr[k + 1:] if e["slot"] <= its["slot"] + (1 if n == "slot+1" else 0)])
+    else: j = min(k + n, len(tr) - 1)
     ent = tr[j]; rest = tr[j + 1:]
     other = np.array([e["user"] not in (L, ME) for e in rest], dtype=bool); sell = np.array([not e["buy"] for e in rest], dtype=bool)
     return dict(refused=(vta / ent["vt"]) ** 2 > pmax, rate=rate, ent=(ent["vt"], ent["vq"], ent["bps"]), hopf=1.0,

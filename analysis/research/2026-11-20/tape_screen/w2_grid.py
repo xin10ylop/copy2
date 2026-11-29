@@ -71,10 +71,12 @@ LIVE = (TP.index(4.0), HOLD.index(600), SPS.index((5, 60)), STALL.index(180), 2)
 def first(c):
     i = int(np.argmax(c)) if len(c) else 0
     return i if len(c) and c[i] else None
+# Nov 29: where our buy lands, "slot" (the end of its own slot, the default since `sss match`: nearest to live) or "slot+1"
+LANDING = os.environ.get("LANDING", "slot")
 def grid(c, tr):
     k = next((i for i, e in enumerate(tr) if e["user"] == W and e["buy"] and e["slot"] == c["slot"]), None)
     if k is None: return None
-    p = H.prep(tr, k, c["rate"], "slot+1", pmax=1e9)
+    p = H.prep(tr, k, c["rate"], LANDING, pmax=1e9)
     if not len(p["px"]): return None
     vt0, vq0, b0 = p["ent"]; prem = (tr[k]["vt"] / vt0) ** 2
     Q = STAKE * 1e9 / c["rate"]; net_in = Q * 1e4 / (1e4 + b0); tok = vt0 - vt0 * vq0 / (vq0 + net_in)
