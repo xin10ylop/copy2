@@ -1,0 +1,16 @@
+EDMURKVCCT1tiSFHVMEnR74dUjJHfsZcsgpELgZ1qiqu:all:0.5:std
+5W9K5iRWsJN8uv9gWsSEAeaopMASKGqeJTu6VuB6r1cA:all:0.5:std
+FSjFSJtthbXvXoQaZmc2UKZTbzaTdHnGc63PkoPDHEbW:all:0.5:std
+7ESujFztaHtJTqX5Pbv4xvNo3avZksoFEYLLc83wDTbN:all:0.5:std
+BD22y8ANmvjx3CUwyh2KvCyvpLD3Mvz1oatxGKCZMwAt:token:1.3:w4
+6WEhBp8XEWd8oxCyq6zraUyNT45YetuQ95ZvSePw6Ffj:all:1.0:held
+5iRNttewykzqwnbKATrCXwe7a2Pna574HTEBY5uANndz:all:0.5:held
+8Mdf76LGRi3bekxWkEdUpgze2MyCMUBnCAzc3jkxsZKN:SOL:0.5:held
+HbSmPSdLu6DU8otACiczeoVx6S9LWPm7XxacKdoJMniE:all:0.5:its
+BBYmAj5wNU9VCL6pqzeE1xzWmp5y2ANxWsEGbM83gZCF:token:1.3:held
+8nNZEuuAVEKDFkV6TE9onkAuEXdQ1FBvnnm96mj2Ccu1:all:2.0:its
+8cztdSB5pqxrNMGqRnHoPYP71qbeyLe6YeafCmYaBdT6:SOL:0.5:w4
+EDa3yhvXzQWxSUzMGzCafMowVSdo5wikdUBzfb2NLWzo:token:0.5:its
+3MvdJEq5vmCPemsufvg6yEGCNzFFs2Aypp4uWEY1bBW1:SOL:1.0:held
+HHJaweKns2RAgdyNfWM9X2bxn3zGVo7qQCeoseWnHSqS:token:0.5:w4
+DCgZR7U5ti6Y3UB2supWyy6msfmSNmT7pZsE9tkkJ6F8:token:1.3:held

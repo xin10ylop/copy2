@@ -34,6 +34,9 @@ if [ "$1" = show ]; then show; exit $?; fi
 # Nov 29: sss slices W:KIND:FLOOR:EXIT,...  each wallet's slice on the tape by day, and since the first slice search (the
 # forward test); the same service and show as wallets (`sss slices show`)
 MODEVAR=WALLET; MODEPAT='copies on the tape'
+# Nov 29: `sss slices watch` = the watch list in watch_slices.txt (WALLET:KIND:FLOOR:EXIT a line), the candidates of the Nov 29
+# screens waiting for their forward test
+if [ "$1" = slices ] && [ "$2" = watch ]; then set -- slices "$(grep -v '^#' ~/rugsnipe/analysis/research/2026-11-20/tape_screen/watch_slices.txt | paste -sd, -)"; fi
 if [ "$1" = slices ]; then set -- wallets "${@:2}"; MODEVAR=SLICES; MODEPAT='^slices on the tape'; fi
 # Nov 29: sss floats  the float check (the owner: "check what are we missing because of balances, and if any floats should be
 # added, for all wallets"): first each running unit's journal over the last 7 days (buys, and skips by reason: a float under

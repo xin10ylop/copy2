@@ -732,3 +732,10 @@ live = backtest on the same coins (fff -45.5% / -45.3%, www -1.6% / -0.5%): the 
 not continue. No filter from this; the guard is the forward test (`sss slices`, the copies after a pick), a wallet on the lists
 at two screens days apart, and 0.25 SOL trials with the stop rule. The method test again: every method's top 30 lost on the half
 it did not see (segment best, -4.7% / -9.1% a copy).
+
+**The watch list (Nov 29 afternoon; `watch_slices.txt`, `sss slices watch`).** No candidate from the Nov 29 12:47 screen is ready:
+the rule now is two screens days apart, positive on the copies after the pick (the forward test), still buying, then the 14-day
+test when Helius has credits. On the list: EDMURKVC (#1 by the mean, +54.7% a copy on 167, new), 5W9K5iRW (6 of 7 days, on two
+screens), FSjFSJtt (6 of 7, new), 7ESujFzt (still 4 of 4), the slice picks seen on both slice screens (BD22y8AN, 6WEhBp8X,
+5iRNttew, 8Mdf76LG, HbSmPSdL, BBYmAj5w, 8nNZEuuA, 8cztdSB5, EDa3yhvX for its group of five) and three new ones (3MvdJEq5,
+HHJaweKn, DCgZR7U5). Out by their 14-day test on Helius: 5JUCND3w, CvRhs2dG, 2z2q5gk8, ABvB7nat.
