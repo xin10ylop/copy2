@@ -5,6 +5,8 @@
 # out_w3/HtHkKxYN_sp_nov25.txt). Its SOL coins on the same exit. The ten units skip each other's coins (other_state_dirs).
 # Since Nov 29: tp 5x / 600 s, stall 240 kept (the exit search's A twice, Nov 27 and Nov 28: blind +9.8% a copy against +6.3%,
 # +3.6% against +2.7% without the best 2%, 2 of 3; analysis/research/2026-11-27/deep_box/ README; the owner: "if better lets do it").
+# Since Nov 29 afternoon: 0.25 SOL, daily stop 0.5, by the rule for every unit (the owner: "all of it go"): negative live after 40+
+# trades (59 real, -0.1950 SOL) and its newest 14-day block negative (-1.0%, Nov 28).
 # For a new box: sudo install -m 0640 -o root -g rugsnipe config/long-htk.live.example.toml /etc/rugsnipe/long-htk.toml.
 # /etc/rugsnipe/long.toml: the long copy (rugsnipe-long, docs/20).
 # Copy H9kuqGKN's 1.5-SOL buys of pump coins priced in other tokens; hold up to 30 minutes.
@@ -18,7 +20,7 @@ copy_wallet = "HtHkKxYN43BdJ8QJU1srMa3bqjpncLFcZgVCX8yU3AJS"
 # its buy valued in SOL: its 1.5-SOL tier (reads 1.45-1.51 by route)
 min_sol = 0.5
 # our buy, valued in SOL (1.0 tested: at 0.5 the fixed costs eat the edge)
-stake_sol = 0.5
+stake_sol = 0.25
 # the curve price against the price its buy left, without our own tokens
 take_profit = 5.0
 # 0 = no stop (the trip ends at the take profit or the hold). Since Nov 2026 wallet 4 sells most coins early and
@@ -34,7 +36,7 @@ max_open = 2
 # backtest's limit; our own impact is not part of it)
 max_premium = 0.5
 # no new buys once today's (UTC) realized result is at or below -daily_stop_sol
-daily_stop_sol = 1.0
+daily_stop_sol = 0.5
 
 # held as floats besides wrapped SOL: routes may start and end in them (WBTC carried Oct 23-27).
 # Buy one with: rugsnipe-long float buy 3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh 3.0

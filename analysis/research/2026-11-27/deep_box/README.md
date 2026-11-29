@@ -146,3 +146,21 @@ wik1TBPz (`lll`, started Nov 28) never bought: its last transaction on chain was
 2+ calendar days (QUIET: no unit) or none yet today. Stopped the same morning (the owner): `lll` (quiet), `bbb` (D9UiteKB, 7 real,
 -0.4501 SOL, 6 lost: it sold in 6-43 s, median 16; the bot followed its rules, mostly sell pressure; added before any 14-day
 test) and `jjj` (6K5GCZem, 10 real, -0.5369 SOL, 8 lost; the 4 since its new exit all lost, its wallet selling in 2-13 s).
+
+## Nov 29: rules fair to busy wallets, one rule for every unit (the owner: "qqq is so profitable, but it isnt appearing on the
+screens, maybe we should be more logical and smart", then "all of it go")
+
+Wallet 4's unit earns the most because it is busy (about 23 copies a day in its test) at 1 SOL with a modest edge (+6% a copy
+live, +5.7% in its test); its copies per copy are no better than uuu's (+7% live) or rrr's (+11%). Two rules worked against such
+a wallet: "positive without the best 2% of copies" removes more coins the busier it is (5 of its 232, 1 of 2GJUPUrk's 38), and
+every live winner earns on a few big coins (without its 2x+ copies each goes negative but kkk and 2GJUPUrk). So:
+- **R1 (x5_verdict.py) now:** over +3% a copy, positive without its single best coin, positive in 3+ of 4 blocks, and a 2x+ copy
+  on at least half its days (the big coins recur); printed with copies a day and stakes a day (the mean a copy x copies a day),
+  and the old R1 beside it. Re-scored: CgyPomTG, HtHkKxYN, HLZ3wicH, 45JhwE8F, 5AmLiWon, 8Mdf76LG pass as before; E2XwSeqe (ddd,
+  lost live) still fails (2 of 4 blocks). It would not have stopped 6K5GCZem (jjj): +15% without its best coin, lost live.
+- **The screen** gains "by stakes a day": the slice search's picks that won blind both ways, over +3% a copy, positive without the
+  best coin, 2x+ on half their days, ranked by what they would make a day (`TOPDAY30`).
+- **A busy wallet's trial** (15+ copies a day in its test) is judged at 40 trades, not 20: a lumpy edge needs more trades.
+- **One rule for every unit, the old ones too:** the 14-day test re-run weekly; a unit negative live after 40+ trades whose newest
+  test block is negative goes to 0.25 SOL (daily stop 0.5). Applied Nov 29 to ooo (HtHkKxYN: 59 real, -0.1950 SOL; newest block
+  -1.0%). Wallet 4's unit stays at 1.0 SOL on its live record (+7.11 SOL on 118) though its own-rule test is thin (2 of 4 blocks).

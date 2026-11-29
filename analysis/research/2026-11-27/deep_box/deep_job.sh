@@ -27,7 +27,7 @@ for W in ${WS//,/ }; do
   p "$W8: the exit and rule search"
   $PY -I $R/2026-11-27/exits_all/x2_analyze.py $SP cand_$W8 > $O/${W8}_x2.txt 2>&1
   $PY -I $R/2026-11-27/exits_all/x4_rules.py $SP cand_$W8 > $O/${W8}_x4.txt 2>&1
-  $PY -I $R/2026-11-27/deep_box/x5_verdict.py $O $W8 >> $D/summary.txt 2>&1
+  $PY -I $R/2026-11-27/deep_box/x5_verdict.py $O $W8 $SP/exits_all/cand_$W8.npz >> $D/summary.txt 2>&1
   p "$W8: done"
 done
 p "all done"; echo 0 > $D/rc

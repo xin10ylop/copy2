@@ -678,13 +678,20 @@ for u in ELIG:
     sc = (n_b * worst + 30 * float(np.mean(list(pool_e.values())))) / (n_b + 30)
     v = sorted(slice_of(xs, p1[6], p1[7], p1[8])); k = max(1, round(0.02 * len(v)))
     wo2 = float(np.mean(v[:-k])) if len(v) > k else float("nan")
-    sl.append((sc, u, p1, p2, len(v), float(np.mean(v)), wo2, ownv(xs)))
+    # Nov 29: what it makes a day (stakes a day = the mean a copy x copies a day), without its single best coin, and on how
+    # many of its days a copy went 2x+ (the big coins must recur): a busy wallet with a modest edge, as wallet 4's is
+    ys = [x for x in xs if x[2] >= p1[7] - 1e-9 and SL_KINDS[p1[6]](x)]
+    tys = [x[1] for x in ys]; span_ = max(1.0, (max(tys) - min(tys)) / 86400) if ys else 1.0
+    dy = lambda t_: __import__("datetime").datetime.fromtimestamp(t_, __import__("datetime").timezone.utc).strftime("%m-%d")
+    alld_ = {dy(x[1]) for x in ys}; bigd_ = {dy(x[1]) for x in ys if sv(x, p1[8]) >= 100}
+    wo1 = float(np.mean(v[:-1])) if len(v) > 1 else float("nan")
+    sl.append((sc, u, p1, p2, len(v), float(np.mean(v)), wo2, ownv(xs), len(v) / span_, wo1, len(bigd_), len(alld_)))
 sl.sort(key=lambda z: z[0], reverse=True)
 print(f"\nthe slice search: each wallet's best slice (coin kind x buy size x exit, 72) picked on one half, scored blind on the other, "
       f"both ways; ranked by the worse blind score, shrunk ({len(sl)} wallets, launch-slot buyers in; every copy's mean by exit: "
       + ", ".join(f"{e} {v:+.1f}%" for e, v in pool_e.items()) + ")")
 print(f"  {'wallet':44s} {'picked on half 1 -> blind on 2':>40s}   {'picked on half 2 -> blind on 1':>40s}   whole tape (half-1 pick): copies, mean, w/o best 2%, own SOL")
-for sc, u, p1, p2, n, mv, wo2, o in sl[:20]:
+for sc, u, p1, p2, n, mv, wo2, o, *_ in sl[:20]:
     print(f"  {u:44s} {p1[1]:>18s} {p1[2]:3d}/{p1[4]:3d} {p1[3]:+6.1f}% -> {p1[5]:+6.1f}%   {p2[1]:>18s} {p2[2]:3d}/{p2[4]:3d} {p2[3]:+6.1f}% -> {p2[5]:+6.1f}%   "
           f"{n:4d} {mv:+6.1f}% {wo2:+6.1f}% {o:+8.2f}")
 rank_sl = {z[1]: i + 1 for i, z in enumerate(sl)}
@@ -701,6 +708,25 @@ for lab, w_, kind, mn in BENCH[1:]:
         z = sl[rank_sl[w_] - 1]
         print(f"  {lab:14s} rank #{rank_sl[w_]:4d}: {z[2][1]} -> {z[2][5]:+.1f}%, {z[3][1]} -> {z[3][5]:+.1f}%")
 print("TOPSLICE30: " + ",".join(f"{z[1]}:{z[2][6]}{z[2][7]}+{z[2][8]}" for z in sl[:30]))
+# BY STAKES A DAY (Nov 29; the owner: "qqq is so profitable, but it isnt appearing on the screens, maybe we should be more
+# logical and smart"): wallet 4's unit earns most because it is busy (about 23 copies a day in its test) at 1 SOL with a
+# modest edge (+6% a copy live), and a ranking by % a copy never shows such a wallet. Each wallet's slice (the half-1 pick)
+# over the whole tape, kept when it won blind on both halves, makes over +3% a copy, stays positive without its single best
+# coin and had a 2x+ copy on at least half its days; ranked by stakes a day (the mean a copy x copies a day: at 0.5 SOL a copy,
+# +1.0 stakes a day = +0.5 SOL a day). A busy wallet's trial is judged over 40-50 trades, not 20: its edge is lumpy.
+sd = [z for z in sl if min(z[2][5], z[3][5]) > 0 and z[5] > 3 and z[9] > 0 and z[10] >= z[11] / 2]
+sd.sort(key=lambda z: z[5] / 100 * z[8], reverse=True)
+print(f"\nby stakes a day (the slice search's picks that won blind both ways, over +3% a copy, positive without the best coin, a 2x+ "
+      f"copy on half its days; {len(sd)} wallets):")
+print(f"  {'wallet':44s} {'slice':>18s} {'copies':>6s} {'a day':>6s} {'mean':>7s} {'w/o top1':>8s} {'2x+ days':>8s} {'stakes/day':>10s} {'own SOL':>8s}")
+for z in sd[:20]:
+    print(f"  {z[1]:44s} {z[2][1]:>18s} {z[4]:6d} {z[8]:6.1f} {z[5]:+6.1f}% {z[9]:+7.1f}% {z[10]:3d} of {z[11]:2d} {z[5] / 100 * z[8]:+10.2f} {z[7]:+8.2f}")
+rank_sd = {z[1]: i + 1 for i, z in enumerate(sd)}
+for lab, w_, kind, mn in BENCH:
+    z = next((z for z in sl if z[1] == w_), None)
+    if z: print(f"  {lab:14s} " + (f"rank #{rank_sd[w_]}" if w_ in rank_sd else "not on it") + f": {z[2][1]}, {z[4]} copies, {z[8]:.1f} a day, {z[5]:+.1f}% a copy, "
+                f"w/o top1 {z[9]:+.1f}%, 2x+ on {z[10]} of {z[11]} days, blind {z[2][5]:+.1f}% / {z[3][5]:+.1f}% -> {z[5] / 100 * z[8]:+.2f} stakes a day")
+print("TOPDAY30: " + ",".join(f"{z[1]}:{z[2][6]}{z[2][7]}+{z[2][8]}" for z in sd[:30]))
 
 # THE FAST-FLIP CHECK (Nov 29; the owner: "can we prevent these in sss?"). Our stopped wallets lost live where the wallet sold
 # within seconds and the price fell under our copy (bbb D9UiteKB: sold in 6-43 s; jjj 6K5GCZem 2-13 s; fff E5CLHHz6, www

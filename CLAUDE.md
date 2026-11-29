@@ -100,6 +100,11 @@ Wallet 4's strategies:
   **Since Nov 26: CqCAzte8's unit `rugsnipe-long-cq` (`www`) is stopped and disabled** (the owner's call: 83 real, -0.6648 SOL;
   the weakest of ours in every screen since Nov 25, up 2 of 5 days and negative without its best 2%; its float use
   goes to the other units). `pnl` keeps its record under `www`.
+  **Since Nov 29 afternoon: ooo (HtHkKxYN) at 0.25 SOL, daily stop 0.5, by one rule for every unit** (the owner: "all of it go":
+  a unit negative live after 40+ trades whose newest 14-day block is negative goes to 0.25; ooo 59 real -0.1950 SOL, newest block -1.0%).
+  The deep test's R1 is now fair to busy wallets (positive without its single best coin instead of its best 2%, 2x+ on half its
+  days), `sss` ranks the slice picks by stakes a day, and a busy wallet's trial is judged at 40 trades
+  (`analysis/research/2026-11-27/deep_box/` README, Nov 29).
   **Since Nov 29 morning: lll (wik1TBPz), bbb (D9UiteKB) and jjj (6K5GCZem) are stopped and disabled** (the owner, after the
   check: wik1TBPz's last transaction was Nov 26 19:04 UTC, it never bought for lll; bbb 7 real -0.4501 SOL, 6 lost, its wallet selling
   in 6-43 s; jjj 10 real -0.5369 SOL, 8 lost, all 4 since its new exit; `analysis/research/2026-11-27/deep_box/` README). The deep
