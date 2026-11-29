@@ -94,7 +94,7 @@ if [ "$1" = wallets ]; then
   wshow() { if grep -q '^the float check' $WO 2>/dev/null; then cat $D/floats_journal.txt 2>/dev/null; sed -n '/^the float check/,$p' $WO | sed "$NAMES";
     elif grep -q '^slices on the tape' $WO 2>/dev/null; then sed -n '/^slices on the tape/,$p' $WO;
     elif grep -q '^live against the model' $WO 2>/dev/null; then sed -n '/^live against the model/,$p' $WO;
-    elif grep -q 'copies on the tape' $WO 2>/dev/null; then echo "wallets: $(cat $D/wallets.list 2>/dev/null)"; sed -n '/^[1-9A-HJ-NP-Za-km-z]\{32,44\}: [0-9]* copies on the tape/,$p' $WO;
+    elif grep -q 'copies on the tape' $WO 2>/dev/null; then echo "wallets: $(cat $D/wallets.list 2>/dev/null)"; sed -n '/^[1-9A-HJ-NP-Za-km-z]\{32,44\}: [0-9]* copies on the tape/,$p' $WO; echo; echo "the verdicts together:"; grep "^TAPE VERDICT" $WO;
     else echo "FAILED or not done:"; tail -n 12 $WO 2>/dev/null; fi; }
   if [ "$2" = show ]; then wshow; exit 0; fi
   [ -n "$2" ] || { echo "usage: sss wallets W1,W2,... | sss wallets show"; exit 64; }

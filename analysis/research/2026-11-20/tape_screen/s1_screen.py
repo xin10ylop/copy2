@@ -265,6 +265,34 @@ if WALLET:
             v = sorted(x[3]["std"] / STAKE * 100 for x in okall); k = max(1, round(0.02 * len(v)))
             ud = [np.mean([x[3]["std"] for x in okall if day(x[1]) == d]) for d in sorted(set(coin_day.values()))]
             print(f"std: {np.mean(v):+.1f}% a copy, without its best 2% {np.mean(v[:-k]):+.1f}%, up on {sum(1 for u in ud if u > 0)} of {len(ud)} days")
+            # Nov 29 (the owner: "but why arent you studying candidates after all the fixes? because of helius?"): the deep
+            # test's verdict on the tape alone (no Helius): the same rules, written Nov 27-29 before these wallets were seen,
+            # on the copies with the fair entry (ENTRY), each of the exits: R1 over +3% a copy, positive without its single
+            # best coin, positive in 3+ of 4 time blocks, a 2x+ copy on at least half its days; R3 40+ copies. Beside it: the
+            # same exit a slot later (std only), its own result, the share it sold within 15 s, and its last day with a buy.
+            okt = sorted(okall, key=lambda x: x[1]); tt = np.array([x[1] for x in okt]); q_ = np.quantile(tt, [.25, .5, .75])
+            bk = np.clip(np.searchsorted(q_, tt, side="right"), 0, 3); dys = [day(x[1]) for x in okt]
+            vd = {}
+            for e in EXW:
+                vv_ = np.array([x[3][e] / STAKE * 100 for x in okt]); o_ = np.sort(vv_)
+                wo1 = o_[:-1].mean() if len(o_) > 1 else float("nan")
+                bp = sum(1 for i in range(4) if (bk == i).any() and vv_[bk == i].mean() > 0)
+                big = len({d for d, y in zip(dys, vv_) if y >= 100}); nd = len(set(dys))
+                r1 = vv_.mean() > 3 and wo1 > 0 and bp >= 3 and big >= nd / 2; vd[e] = (r1, vv_.mean(), wo1, bp, big, nd)
+            r3 = len(okt) >= 40
+            lt = [x[3]["std_late"] / STAKE * 100 for x in okt if x[3].get("std_late") is not None]
+            oc_ = [own[(W_, x[4])] for x in okt if (W_, x[4]) in own]; osold = sum(o[1] - o[0] for o in oc_ if o[3] >= 0.99 * o[2])
+            fast_ = np.mean([x[3]["_its_hold"] < 15 for x in okt]); last_d = max(dys)
+            gap = (dt_.datetime.fromtimestamp(t_last, dt_.timezone.utc).date() - dt_.datetime.strptime(f"{dt_.datetime.now().year}-{last_d}", "%Y-%m-%d").date()).days
+            passes = [e for e in EXW if vd[e][0]]
+            # PASS on the standard exit, as the deep test's R1 names it; the other exits are shown, not used (six tries would pass more by luck)
+            print(f"TAPE VERDICT {W_[:8]}: {'PASS' if vd['std'][0] and r3 else 'FAIL'} (R1 on the standard exit {'yes' if vd['std'][0] else 'NO'}; other exits passing: {', '.join(e for e in passes if e != 'std') or 'none'}; R3 40+ copies "
+                  f"{'yes' if r3 else 'NO'}, {len(okt)}) | std {vd['std'][1]:+.1f}% a copy, w/o its best coin {vd['std'][2]:+.1f}%, {vd['std'][3]}/4 blocks, "
+                  f"2x+ on {vd['std'][4]} of {vd['std'][5]} days; a slot later {np.mean(lt) if lt else float('nan'):+.1f}% | own sold-out {osold:+.2f} SOL | "
+                  f"sold within 15 s {100 * fast_:.0f}% | last buy {last_d}" + ("  QUIET" if gap >= 2 else ""))
+            for e in EXW:
+                r1, m_, w1, bp, big, nd = vd[e]
+                print(f"    {e:5s} R1 {'yes' if r1 else 'no ':3s}  {m_:+6.1f}% a copy, w/o its best coin {w1:+6.1f}%, {bp}/4 blocks, 2x+ on {big} of {nd} days")
     sys.exit()
 if os.environ.get("FLOATCHECK"):
     # Nov 29 (the owner: "do the float check, check what are we missing because of balances, and if any floats should be

@@ -811,3 +811,10 @@ D4CSsDUs, 9omZBh9v, 2yHv3gsg; 7ESujFzt is on it since Nov 28.
 -2.0% a copy, model -3.6%). eee (CgyPomTG): live +0.1743 SOL on 40, #616, slice blind -16.0% / +1.4%, live -0.5% against the
 own-slot model's +5.3%; its Nov 13-27 Helius test was good, so cut, not stopped. rrr: #1 by consistency, live +3.1925 SOL on 29
 at 0.5. The benchmark, the agreement line and `sss match` follow the eleven running units.
+
+**Nov 29 evening: the deep test's verdict on the tape (`sss wallets`, no Helius).** The owner: "but why arent you studying
+candidates after all the fixes? because of helius?". Each wallet in `sss wallets W1,...` now ends with `TAPE VERDICT`: the
+deep test's rules (R1 over +3% a copy, positive without its single best coin, 3+ of 4 time blocks, a 2x+ copy on half its
+days; R3 40+ copies) on the standard exit with the fair entry, the other exits shown but not used, the same exit a slot
+later, its own result, the share it sold within 15 s, and its last day with a buy (QUIET at 2+ days). The tape holds 8 days
+(Nov 21 on) where Helius gave 14, and curve trades only (no pool trades). `sss wallets show` ends with all the verdicts.
