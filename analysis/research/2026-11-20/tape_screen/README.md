@@ -752,3 +752,13 @@ judge the unit, which copies a slice (yyy's token coins, qqq's token 1.3+). By "
 history never fetched); iii #36, uuu #85, qqq not on it. The unvalued skips in 6 days, before learned prices went live:
 qqq 138, rrr 26, ttt 23, uuu 13, yyy 5, eee 2. The benchmark table and the agreement line now follow the twelve running
 units (they still listed www and ppp and missed hhh, kkk, xxx and vvv).
+
+**qqq live against the model, by day (Nov 29, the owner's paste; live = `closed.jsonl` of the qqq unit, model = `sss slices
+H9kuqGKN:token:1.3:w4`).** Live: 118 real trades, +7.1064 SOL, about +9.1% a copy, up 7 of 9 days (11-21 -2.0% (6), 11-22
++4.9% (13), 11-23 +8.6% (19), 11-24 +30.6% (14), 11-25 +12.0% (16), 11-26 +18.2% (10), 11-27 -2.3% (13), 11-28 +2.6% (21),
+11-29 +4.7% (6)). The model: 154 copies, +3.5% a copy (-1.8% without the best 2%), up 4 of 9 (11-21 +40% (6), 11-22 +17%
+(24), 11-23 -4% (33), 11-24 +10% (21), 11-25 -0% (18), 11-26 -1% (15), 11-27 -9% (15), 11-28 -3% (14), 11-29 +4% (8)). Live
+beat the model on 7 of 9 days, though not on the same buys. **`sss match`** (new) puts each unit's live trades against the
+model on the same buys: the model with our buy at the end of the slot after its buy (every screen's), the model with our buy
+right behind its buy (new: `w4_early`, `std_early`), our fill over its price both ways, create-slot buys apart, and the
+slice's copies the unit did not trade.

@@ -124,6 +124,14 @@ def model(tr, k, rate, user):
             o["std_late"] = -0.0004   # refused a slot later: the send's fee
     else:
         o["std_late"] = float(o["std"])
+    # Nov 29 (qqq live +9.1% a copy on 118 against the model's +3.5% on 154 over the same days, up 7 of 9 days against 4):
+    # the same exits with our buy RIGHT BEHIND its buy (the curve as its buy left it: what a buy landing in its own slot
+    # gets), and both fills over its price, for `sss match` (live trades against the model on the same buys)
+    vqa = tr[k][6]; ni0 = Q * 1e4 / (1e4 + tr[k][7]); tk0 = vta - vta * vqa / (vqa + ni0); vqr0 = vq + ni0; vtr0 = vt * vq / vqr0
+    v0 = (vqr0 - vtr0 * vqr0 / (vtr0 + tk0)) * (1 - bps / 1e4) * rate / 1e9 - STAKE - COST
+    o["w4_early"] = float(v0[ex["w4"]]); o["std_early"] = float(v0[min(trig(first(px >= 3)), tm(420), st240, n - 1)])
+    o["_fill"] = float((net_in / tok) / (vqa / vta)) if tok > 0 else float("nan")
+    o["_fill0"] = float((ni0 / tk0) / (vqa / vta)) if tk0 > 0 else float("nan")
     w420 = age < 420; o["_pk"] = float(px[w420].max() / prem) if w420.any() else 1.0
     return o
 EX = ["w4", "its", "tp2", "held", "scalp"]
@@ -313,6 +321,61 @@ if SLICES:
         print(f"{W_[:8]} {kn} {fl}+ {e}: all {line([val(x, e) for x in xs])}, up {up} of {len(dl)} days (2+ copies) | "
               f"since {line([val(x, e) for x in xs if x[1] >= SINCE])} | own {o_:+.2f} SOL")
         print("    by day: " + "  ".join(f"{d} {np.mean(v):+.0f}% ({len(v)})" for d, v in days.items()))
+    sys.exit()
+MATCH = os.environ.get("MATCH")
+if MATCH:
+    # Nov 29 (the owner: "but it still makes us money...", qqq dropped as a launch bundle while it earns most live; its live
+    # +9.1% a copy against the model's +3.5% over Nov 21-29): each live REAL trade of a unit (its closed.jsonl) against the
+    # model on the SAME buy (the wallet's first buy of that coin on the tape): our live result, the model's with our buy at
+    # the end of the slot after its buy (as every screen counts), and right behind its buy; our fill over its price live and
+    # in the model; split by buys in the coin's create slot. Then the tape's copies of the unit's slice over the same days
+    # that the unit did NOT trade (skipped: unpriced, max_open, a float short, ...). MATCH="WALLET:KIND:FLOOR:EXIT=PATH,..."
+    import datetime as dt_
+    day = lambda t: dt_.datetime.fromtimestamp(t, dt_.timezone.utc).strftime("%m-%d")
+    kinds = {"all": lambda x: True, "SOL": lambda x: x[5], "token": lambda x: not x[5]}
+    pc = lambda v: v / STAKE * 100
+    def mm_(v): return f"{np.mean(v):+6.1f}%" if len(v) else "     - "
+    def md_(v): return f"{np.median(v):5.2f}x" if len(v) else "   -  "
+    first_of = {(x[0], x[4]): x for x in out}
+    print("\nlive against the model, the same buys (% a copy; model = 0.5 SOL copies, live = the unit's stake)")
+    for sp_ in MATCH.split(","):
+        spec, path = sp_.split("=", 1); W_, kn, fl, e = spec.split(":"); fl = float(fl)
+        live = []
+        for l in open(path):
+            try: q = json.loads(l)
+            except Exception: continue
+            if q.get("paper"): continue
+            live.append(q)
+        live.sort(key=lambda q: q["seen_ms"])
+        t_live0 = live[0]["seen_ms"] / 1000 if live else 0
+        rows_ = []; nomatch = 0; refused = 0
+        for q in live:
+            x = first_of.get((W_, q["mint"]))
+            if x is None or not (t_first <= q["seen_ms"] / 1000 <= t_last - WIN): nomatch += 1; continue
+            if x[3] == "refused": refused += 1; continue
+            lp = q["net_lamports"] / max(1, q["stake_lamports"]) * 100
+            lf = (q["quote_in"] / q["tokens"]) / (q["vq_ref"] / q["vt_ref"]) if q.get("quote_in") and q.get("tokens") and q.get("vq_ref") and q.get("vt_ref") else float("nan")
+            e0 = {"w4": "w4_early", "std": "std_early"}.get(e)
+            rows_.append((day(q["seen_ms"] / 1000), lp, pc(x[3][e]), pc(x[3][e0]) if e0 else float("nan"), lf, x[3]["_fill"], x[3]["_fill0"], (W_, q["mint"]) in cslot))
+        print(f"{W_[:8]} {kn} {fl}+ {e}: {len(live)} live trades, {len(rows_)} found on the tape ({nomatch} not on it: before the tape, "
+              f"its last 31 min, a pool coin or a later buy; {refused} the model refuses over {PMAX}x)")
+        if not rows_: continue
+        col = lambda i, f=lambda r: True: [r[i] for r in rows_ if f(r) and r[i] == r[i]]
+        print(f"  all     {len(rows_):4d}:  live {mm_(col(1))}   model, a slot later {mm_(col(2))}   model, right behind it {mm_(col(3))}   "
+              f"fill over its price: live {md_(col(4))}  model {md_(col(5))} / {md_(col(6))}")
+        for lab, f in (("create-slot buys", lambda r: r[7]), ("later buys", lambda r: not r[7])):
+            c = [r for r in rows_ if f(r)]
+            if c: print(f"  {lab:16s} {len(c):4d}:  live {mm_(col(1, f))}   a slot later {mm_(col(2, f))}   right behind {mm_(col(3, f))}   fill live {md_(col(4, f))}  model {md_(col(5, f))} / {md_(col(6, f))}")
+        k_ = max(1, round(0.02 * len(rows_))); srt = sorted(rows_, key=lambda r: r[1])
+        print(f"  without the best 2% of live ({k_}): live {mm_([r[1] for r in srt[:-k_]])}, the model on those {mm_([r[2] for r in srt[:-k_]])}")
+        print(f"  live beats the model (a slot later) on {sum(1 for r in rows_ if r[1] > r[2])} of {len(rows_)} trades")
+        dd = collections.OrderedDict()
+        for r in rows_: dd.setdefault(r[0], []).append(r)
+        print("  by day (live / a slot later / right behind): " + "  ".join(f"{d} {np.mean([r[1] for r in v]):+.0f}/{np.mean([r[2] for r in v]):+.0f}/{np.mean([r[3] for r in v]):+.0f} ({len(v)})" for d, v in dd.items()))
+        traded = {q["mint"] for q in live}
+        miss = [x for x in by.get(W_, []) if x[1] >= t_live0 and x[2] >= fl - 1e-9 and kinds[kn](x) and x[4] not in traded]
+        mv = [pc(x[3][e]) if x[3] != "refused" else pc(-0.0004) for x in miss]
+        print(f"  its slice's copies on the tape since the unit's first live trade that the unit did NOT trade: {len(miss)}, the model {mm_(mv)} a copy")
     sys.exit()
 # each wallet tuned on half 1 (the owner: "each wallet can be tweaked"): its buy floor 0.5 / 1 / 1.5 / 2 SOL x the coins
 # all / SOL-quoted / token-quoted x the five exits = 60 choices, a choice needing 5+ copies in each half; scored on half 2

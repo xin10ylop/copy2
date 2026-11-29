@@ -60,10 +60,37 @@ if [ "$1" = floats ]; then
   sudo -v || exit 1; jsum | sudo tee $D/floats_journal.txt
   set -- wallets 1; MODEVAR=FLOATCHECK; MODEPAT='^the float check'
 fi
+# Nov 29: sss match [qqq,rrr,...]  each unit's live REAL trades against the model on the same buys (the owner: "but it still
+# makes us money...": qqq live +9.1% a copy against the model's +3.5% over the same days): is the model fair to a wallet,
+# or too hard on it (our buy a slot late)? Every running unit by default; the wallets service, about 25 minutes.
+if [ "$1" = match ]; then
+  sudo -v || exit 1; spec=""
+  for c in $(echo "${2:-qqq,eee,rrr,ttt,yyy,uuu,iii,ooo,hhh,kkk,xxx,vvv}" | tr , ' '); do
+    case $c in
+      qqq) u=long;     s=H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg:token:1.3:w4;;
+      eee) u=long-cgy; s=CgyPomTGt9BFqnjBdRS38BCBUZvtMJDf3aKQy8sMTVKX:all:0.5:std;;
+      rrr) u=long-3xe; s=3XeFcZKSn8WzqoDAm5vvgbdfkU82rMmhJfp1q4LXtnX6:all:0.5:std;;
+      ttt) u=long-6lw; s=6LwMLkCeEAqYp9Pv33ujrgd9uF987zPXdGKr9Z9sebh5:token:0.5:std;;
+      yyy) u=long-6nn; s=6nNzEg86rbY4J1Z6euDn9iQoih8uaSj6ZVZHZVvFxjJf:token:0.5:std;;
+      uuu) u=long-gqw; s=GqWfqfG6Mt6RL8BKUWiBkirqzycUc15bgZVtFERQzxJ8:all:0.5:std;;
+      iii) u=long-bng; s=Bing35WCqmhUwFBJ9xVNfMoNpECj8vdWEr5hD5wYyobc:all:0.5:std;;
+      ooo) u=long-htk; s=HtHkKxYN43BdJ8QJU1srMa3bqjpncLFcZgVCX8yU3AJS:all:0.5:std;;
+      hhh) u=long-2gj; s=2GJUPUrkxs6RZfJCgRncf1Xq9Xe6MbuDynVaoiiPKoJ4:all:0.5:std;;
+      kkk) u=long-cnq; s=CNQQuavwL3WgXfvV51gGcT36dCVYAW7CuAhPgDgqKmKk:all:1.0:std;;
+      xxx) u=long-hlz; s=HLZ3wicHLAAj9adoAZtwKpRZvjmCdwVRZddsdN2hDUs7:all:0.5:std;;
+      vvv) u=long-45j; s=45JhwE8FLmmDG2y437sjVsWVVJ3jmJuqF78XCCK4AVQH:all:0.5:std;;
+      *) echo "unknown unit $c"; exit 64;;
+    esac
+    sudo cat /var/lib/rugsnipe-$u/closed.jsonl 2>/dev/null | sudo tee $D/match_$c.jsonl > /dev/null
+    spec="$spec,$s=$D/match_$c.jsonl"
+  done
+  set -- wallets "${spec#,}"; MODEVAR=MATCH; MODEPAT='^live against the model'
+fi
 if [ "$1" = wallets ]; then
   UW=rugsnipe-screen-w; WO=$D/wallets.txt
   wshow() { if grep -q '^the float check' $WO 2>/dev/null; then cat $D/floats_journal.txt 2>/dev/null; sed -n '/^the float check/,$p' $WO | sed "$NAMES";
     elif grep -q '^slices on the tape' $WO 2>/dev/null; then sed -n '/^slices on the tape/,$p' $WO;
+    elif grep -q '^live against the model' $WO 2>/dev/null; then sed -n '/^live against the model/,$p' $WO;
     elif grep -q 'copies on the tape' $WO 2>/dev/null; then echo "wallets: $(cat $D/wallets.list 2>/dev/null)"; sed -n '/^[1-9A-HJ-NP-Za-km-z]\{32,44\}: [0-9]* copies on the tape/,$p' $WO;
     else echo "FAILED or not done:"; tail -n 12 $WO 2>/dev/null; fi; }
   if [ "$2" = show ]; then wshow; exit 0; fi
