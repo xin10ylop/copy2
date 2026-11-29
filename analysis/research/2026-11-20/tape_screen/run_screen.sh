@@ -40,6 +40,10 @@ MODEVAR=WALLET; MODEPAT='copies on the tape'
 # screens waiting for their forward test
 if [ "$1" = slices ] && [ "$2" = watch ]; then set -- slices "$(grep -v '^#' ~/rugsnipe/analysis/research/2026-11-20/tape_screen/watch_slices.txt | paste -sd, -)"; fi
 if [ "$1" = slices ]; then set -- wallets "${@:2}"; MODEVAR=SLICES; MODEPAT='^slices on the tape'; fi
+# Nov 29: sss grid W:EXIT,...  the exit and rule search (12,960 exits, the walk-forward pick, floors, coin kinds, a SOL-coin
+# exit; ../../2026-11-27/exits_all/x2_analyze.py and x4_rules.py) on the tape's coin paths, EXIT = the exit the unit would start
+# with (w4 or std); the same service and show as wallets (`sss grid show`)
+if [ "$1" = grid ]; then set -- wallets "${@:2}"; MODEVAR=GRID; MODEPAT='^the exit and rule search on the tape'; fi
 # Nov 29: sss floats  the float check (the owner: "check what are we missing because of balances, and if any floats should be
 # added, for all wallets"): first each running unit's journal over the last 7 days (buys, and skips by reason: a float under
 # the stake, SOL under the stake, no route to the coin's token, ...), then the tape: each unit's copies by the token the coin
@@ -94,6 +98,7 @@ if [ "$1" = wallets ]; then
   wshow() { if grep -q '^the float check' $WO 2>/dev/null; then cat $D/floats_journal.txt 2>/dev/null; sed -n '/^the float check/,$p' $WO | sed "$NAMES";
     elif grep -q '^slices on the tape' $WO 2>/dev/null; then sed -n '/^slices on the tape/,$p' $WO;
     elif grep -q '^live against the model' $WO 2>/dev/null; then sed -n '/^live against the model/,$p' $WO;
+    elif grep -q '^the exit and rule search on the tape' $WO 2>/dev/null; then sed -n '/^the exit and rule search on the tape/,$p' $WO;
     elif grep -q 'copies on the tape' $WO 2>/dev/null; then echo "wallets: $(cat $D/wallets.list 2>/dev/null)"; sed -n '/^[1-9A-HJ-NP-Za-km-z]\{32,44\}: [0-9]* copies on the tape/,$p' $WO; echo; echo "the verdicts together:"; grep "^TAPE VERDICT" $WO;
     else echo "FAILED or not done:"; tail -n 12 $WO 2>/dev/null; fi; }
   if [ "$2" = show ]; then wshow; exit 0; fi
@@ -103,7 +108,7 @@ if [ "$1" = wallets ]; then
     echo "a wallets check is already running (for: $(cat $D/wallets.list 2>/dev/null)): following it, not restarted; run yours after it"
   else
     echo "$2" | sudo tee $D/wallets.list > /dev/null; date +%s | sudo tee $D/wallets.start > /dev/null
-    sudo systemd-run --unit=$UW --collect -q -p MemoryMax=8G -p Nice=19 --setenv=COST=0.0064 --setenv=MIN_HOLD=20 --setenv=ENTRY="${ENTRY:-own}" --setenv=$MODEVAR="$2" \
+    sudo systemd-run --unit=$UW --collect -q -p MemoryMax=8G -p Nice=19 --setenv=COST=0.0064 --setenv=MIN_HOLD=20 --setenv=ENTRY="${ENTRY:-own}" --setenv=GRID_OUT=$D/grid --setenv=$MODEVAR="$2" \
       /bin/bash -c "/opt/rugsnipe/venv/bin/python -I ~ops/rugsnipe/analysis/research/2026-11-20/tape_screen/s1_screen.py /var/lib/rugsnipe-tape 0.5 20 > $WO 2>&1" || exit 1
     echo "wallets check started in the background (about 20-25 minutes)."
   fi

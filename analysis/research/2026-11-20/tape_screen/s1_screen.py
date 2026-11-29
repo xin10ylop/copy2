@@ -15,7 +15,10 @@ import sys, os, json, gzip, glob, heapq, collections, urllib.request, numpy as n
 MIN_HOLD = float(os.environ.get("MIN_HOLD", 20))   # wallets whose median holding (buy to its first sale) is shorter: speed traders, left out
 D = sys.argv[1]; MIN_SOL = float(sys.argv[2]) if len(sys.argv) > 2 else 0.5; MINN = int(sys.argv[3]) if len(sys.argv) > 3 else 10
 STAKE, PMAX, WIN = 0.5, 1.5, 1860
-COST = float(os.environ.get("COST", 0.0345))   # the convention; the live bot pays ~0.0064 a round trip (journal: paid -0.0032 a buy)
+COST = float(os.environ.get("COST", 0.0345))
+# Nov 29 (the owner: "still, do the full engineering for both"): GRID="WALLET:EXIT,..." keeps each listed wallet's coin paths
+# (its first buys of 0.1+ SOL) for the exit and rule search on the tape (below)
+GRIDW = {sp_.split(":")[0] for sp_ in os.environ.get("GRID", "").split(",") if sp_}; gpaths = {}   # the convention; the live bot pays ~0.0064 a round trip (journal: paid -0.0032 a buy)
 W4 = "H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg"; SOLQ = "11111111111111111111111111111111"; WSOL = "So11111111111111111111111111111111111111112"
 files = sorted((f for f in glob.glob(f"{D}/tape_*.jsonl*") if "broken" not in f), key=lambda f: (os.path.basename(f).split("_")[1], f))
 def rows():
@@ -159,7 +162,8 @@ def settle(now):
             w = ws.pop(idx)
         user, k, t0, _, rate, sol = w; tr = buf[m]
         r = model(tr, k, rate, user)
-        if r is not None: out.append((user, t0, sol, r, m, rate == 1.0))
+        if user in GRIDW: gpaths.setdefault(user, []).append((t0, sol, rate, rate == 1.0, m, tr[k:]))
+        if r is not None and sol >= MIN_SOL - 1e-9: out.append((user, t0, sol, r, m, rate == 1.0))
         if watches[m]:   # trim the coin's buffer to its oldest open watch
             cut = min(x[1] for x in watches[m])
             if cut > 0:
@@ -190,7 +194,7 @@ for r in rows():
     if r["is_buy"] and r["user"] != "" and (r["user"], m) not in seen:
         seen.add((r["user"], m)); rate = RATE.get(r["quote_mint"])
         sol = (r["quote_amount"] or 0) * rate / 1e9 if rate else 0
-        if rate and sol >= MIN_SOL:
+        if rate and (sol >= MIN_SOL or (r["user"] in GRIDW and sol >= 0.1 - 1e-9)):
             if m not in buf: buf[m] = [tup(r)]
             wid += 1; watches[m].append((r["user"], len(buf[m]) - 1, t, wid, rate, sol)); heapq.heappush(due, (t + WIN, m, wid))
             QMINT.setdefault(m, r["quote_mint"])   # Nov 29: the token the coin is priced in (the float check)
@@ -368,6 +372,50 @@ if SLICES:
         print(f"{W_[:8]} {kn} {fl}+ {e}: all {line([val(x, e) for x in xs])}, up {up} of {len(dl)} days (2+ copies) | "
               f"since {day(since_)} {line([val(x, e) for x in xs if x[1] >= since_])} | own {o_:+.2f} SOL")
         print("    by day: " + "  ".join(f"{d} {np.mean(v):+.0f}% ({len(v)})" for d, v in days.items()))
+    sys.exit()
+GRID = os.environ.get("GRID")
+if GRID:
+    # Nov 29 (the owner: "still, do the full engineering for both", after the tape verdicts of 6HpWkb1D and 2AAyebZF): the exit
+    # and rule search every running unit got (../../2026-11-27/exits_all/: x1_grid.py's 12,960 exits on each copy, x2_analyze.py's
+    # walk-forward pick and one-axis changes, x4_rules.py's floor x coin kind x limit x a SOL-coin exit, the same verdict rules
+    # A / B / C), on the tape's coin paths instead of Helius's: w2_grid.py's grid() on each copy (our buy at the end of its own
+    # slot, 0.5 SOL, COST a round trip), its first buys of 0.5+ SOL as the copies the unit takes and those of 0.1-0.5 SOL as the
+    # ones it does not (each for itself, w = 1). The "live" exit is the one the unit would start with (EXIT w4 or std).
+    # Curve trades only: a coin that completes ends its path at its last curve trade.
+    import subprocess
+    HERE_ = os.path.dirname(os.path.abspath(__file__)); EXD = os.path.join(HERE_, "../../2026-11-27/exits_all")
+    sys.path.insert(0, os.path.join(HERE_, "../../2026-11-17/wallet_hunt")); import hunt_lib as HL
+    GO = os.environ.get("GRID_OUT", "/tmp/tape_grid"); os.makedirs(f"{GO}/exits_all", exist_ok=True)
+    src = open(os.path.join(HERE_, "w2_grid.py")).read(); seg = src[src.index("TP = [None] + "):src.index("def fetch(cs):")]
+    for a, b in [("TP = [None] + [round(1.2 + 0.1 * i, 1) for i in range(39)]; HOLD = list(range(60, 601, 30))",
+                  "TP = [None, 1.3, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0, 5.0]; HOLD = [60, 90, 120, 180, 240, 300, 420, 600]"),
+                 ("SPS = [None] + [(n, w) for n in (3, 5, 8, 10, 15) for w in (30, 60, 120)]; STALL = [0, 60, 90, 120, 180, 240, 300]",
+                  "SPS = [None, (3, 30), (5, 30), (5, 60), (8, 60), (10, 120)]; STALL = [0, 60, 120, 180, 240]")]:
+        assert a in seg, a
+        seg = seg.replace(a, b)
+    LIVEX = {"w4": (4.0, 600, (5, 60), 180, ("early", 30, 290, 1.5)), "std": (3.0, 420, None, 240, ("never",))}
+    print(f"\nthe exit and rule search on the tape ({(t_last - t_first) / 86400:.1f} days, our buy at the end of its own slot, {STAKE} SOL a copy)")
+    for sp_ in GRID.split(","):
+        W_, ex_ = sp_.split(":"); g = dict(np=np, os=os, H=HL, W=W_, STAKE=STAKE, COST=COST); exec(compile(seg, "w2_grid", "exec"), g)
+        rows = []
+        for t0, sol, rate, issol, m, path in gpaths.get(W_, []):
+            tr = [dict(slot=e[0], t=e[1], user=e[2], buy=e[3], vt=e[5], vq=e[6], bps=e[7]) for e in path]
+            r_ = g["grid"](dict(slot=path[0][0], rate=rate, sol=sol, tok=not issol, t=t0), tr)
+            if r_: rows.append(r_)
+        TP_, HOLD_, SPS_, STALL_, ITS_, SH_ = (g[k_] for k_ in ("TP", "HOLD", "SPS", "STALL", "ITS", "SH")); lx = LIVEX[ex_]
+        live = np.ravel_multi_index((TP_.index(lx[0]), HOLD_.index(lx[1]), SPS_.index(lx[2]), STALL_.index(lx[3]), ITS_.index(lx[4])), SH_)
+        lab = f"cand_{W_[:8]}"
+        for part, keep in (("", lambda r_: r_["sol"] >= 0.5 - 1e-9), ("_out", lambda r_: r_["sol"] < 0.5 - 1e-9)):
+            rr = [r_ for r_ in rows if keep(r_)]
+            G_ = np.stack([r_["g"] for r_ in rr]) / STAKE if rr else np.zeros((0, int(np.prod(SH_))), np.float32)
+            pm = np.array([r_["prem"] for r_ in rr]); G_[pm > 1.5] = -0.0004 / STAKE if rr else 0
+            np.savez_compressed(f"{GO}/exits_all/{lab}{part}.npz", w=1.0, G=G_.astype(np.float32), t=np.array([r_["t"] for r_ in rr]),
+                                sol=np.array([r_["sol"] for r_ in rr]), tok=np.array([r_["tok"] for r_ in rr]), prem=pm, live=live, SH=np.array(SH_),
+                                axes=json.dumps(dict(TP=TP_, HOLD=HOLD_, SPS=SPS_, STALL=STALL_, ITS=ITS_)))
+            print(f"{W_[:8]}{' (0.1-0.5 SOL, not taken)' if part else ''}: {len(rr)} copies; the start exit ({ex_}) {100 * G_[:, live].mean() if rr else float('nan'):+.1f}% a copy")
+        for scr in ("x2_analyze.py", "x4_rules.py"):
+            o_ = subprocess.run([sys.executable, "-I", os.path.join(EXD, scr), GO, lab], capture_output=True, text=True)
+            print(f"--- {W_[:8]} {scr}\n" + o_.stdout + (o_.stderr[-1500:] if o_.returncode else ""))
     sys.exit()
 MATCH = os.environ.get("MATCH")
 if MATCH:

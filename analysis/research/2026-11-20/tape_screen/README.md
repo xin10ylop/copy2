@@ -831,3 +831,12 @@ PASS** (+18.6% a copy, +16.3% without its best coin, 4/4 blocks, 2x+ on 6 of 9 d
 - Too few copies (R1 yes, R3 no): 7ESujFzt 27, 9omZBh9v 22. QUIET (last buy 11-26): 2yHv3gsg, 5YtS3aPd.
 - FAIL: D4CSsDUs (std -3.3%; w4 +5.5% on 424, 4/4), 8Mdf76LG (+3.0%, +0.8% without its best coin), B3iNwRBD (+2.0% without its
   best coin, 2 burst days), F6rhzZiQ (-3.1% without its best coin).
+
+**Nov 29 night: the exit and rule search on the tape (`sss grid W:EXIT,...`).** The owner: "still, do the full engineering
+for both" (6HpWkb1D, 2AAyebZF). Helius is spent, so the search every running unit got (`../../2026-11-27/exits_all/`: x1's
+12,960 exits, x2's walk-forward pick and one-axis changes, x4's floor x coin kind x limit x a SOL-coin exit, verdicts A / B / C)
+runs on the tape's coin paths: s1_screen.py keeps each listed wallet's paths (its first buys of 0.1+ SOL), w2_grid.py's grid()
+values every exit on each (our buy at the end of its own slot, 0.5 SOL), and x2 / x4 read the npz unchanged. The start exit:
+w4 for 6HpWkb1D (its slice pick), std for 2AAyebZF. 8 days of curve trades, not Helius's 14. **Also found: 6HpWkb1D had a
+staged Helius test on Nov 22** (`out_s3_6HpWkb1D.txt`, Nov 8-21, the slot-after entry at 1 SOL): stopped after 29 of its 120
+older copies, wallet 4's exit -2.8% a copy on copies 11-20 (+16.6% on the first 10). A small sample on the old entry, but against it.
