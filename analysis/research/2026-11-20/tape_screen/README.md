@@ -787,3 +787,21 @@ in the coin's create slot; 477 on the 14:39 run, wallet 4 among them) stay in th
 being dropped (`BUNDLE_OUT=1` for the old way): a bundle whose own buys fill the slot before ours loses in the model on its
 own. The launch list stays as a list of its own. To check: the method test (ranks on one half, scores the other) and the
 benchmark on the next `sss`, against the 14:39 run.
+
+**`sss` with the fair entry (Nov 29 17:45 box time, 194 h of tape; the owner's paste), against the 14:39 run (slot after,
+launch buyers dropped).** 1,938,278 copies against 1,488,706 (copies of coins with no other trade in the next slot count now),
+8,393 wallets ranked by the mean against 5,551, 625 launch buyers kept. **The method test (rank on one half, score the top
+30 on the other, standard exit), consistency, the method used:** half 1 -> 2 +0.3% a copy (-3.8% without the best 2%), 13 of
+30 positive, against -8.4% (-12.3%), 6 of 30; half 2 -> 1 -0.6% (-5.1%), 14 of 30, against -3.6% (-7.9%), 12 of 30. Random
+picks moved less: -11.1% / -10.8% against -12.5% / -12.4%. So the picks beat random by +11.4 and +10.2 points against +4.1
+and +8.8 before: the fair entry ranks better, not just higher. **Our wallets on the consistency list (of 2,501):** rrr #1
+(up 9 of 9 days, +10.6% a copy, +7.6% without the best 2%), HLZ3wicH (xxx) #9, uuu #26, kkk #27, iii #101, ttt #138, ooo
+#452, eee #616, yyy #672, qqq #1125 (on all its coins -3.1%; its token 1.3+ slice +3.9%, the slice search #477: half 1 +10.9%,
+half 2 +1.8%; live +14.7% on those coins, so the screen still undercounts it: live beats the own-slot model by 4 points on
+qqq). New on top: 8Mdf76LG (launch buyer, 7 of 7 days but +1.3% without the best 2%), 9omZBh9v (22 copies, 5 of 5,
++23.1%), 8oH3mqcW (launch, price 1.15x, a slot later +3.1%: fragile), 7ESujFzt (zzz, removed before trading: 5 of 5,
++12.9% without the best 2%, its fast-flip line +29.5% / +27.9% a slot later). The slice search: 6HpWkb1D (all 0.5+, wallet
+4's exit, 153 copies, blind +15.1% / +16.0%, +10.5% without the best 2%, 2x+ on 8 of 9 days, own +20.02 SOL, std +13.6% /
++11.0% a slot later), D4CSsDUs (SOL 1.0+, w4, 230, +10.1%, 8 of 9, own +167.55; all its coins -3.5%). Added to the watch
+list with their own start (Nov 29 16:00 UTC, the end of this tape; `watch_slices.txt` takes a 5th field): 6HpWkb1D,
+D4CSsDUs, 9omZBh9v, 2yHv3gsg; 7ESujFzt is on it since Nov 28.

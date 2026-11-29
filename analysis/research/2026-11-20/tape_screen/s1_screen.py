@@ -328,14 +328,15 @@ if SLICES:
         return f"{len(v):4d} copies {np.mean(v):+6.1f}% (w/o best 2% {wo:+6.1f}%)"
     print(f"\nslices on the tape; 'since' = the copies after {dt_.datetime.fromtimestamp(SINCE, dt_.timezone.utc):%m-%d %H:%M} UTC (the forward test)")
     for sp_ in SLICES.split(","):
-        W_, kn, fl, e = sp_.strip().split(":"); fl = float(fl)
+        pt = sp_.strip().split(":"); W_, kn, fl, e = pt[:4]; fl = float(fl)
+        since_ = float(pt[4]) if len(pt) > 4 else SINCE   # Nov 29: a line's own start (unix), for wallets added later
         xs = sorted((x for x in by.get(W_, []) if x[2] >= fl - 1e-9 and kinds[kn](x)), key=lambda x: x[1])
         oc = [own[(W_, x[4])] for x in xs if (W_, x[4]) in own]; o_ = sum(o[1] - o[0] for o in oc if o[3] >= 0.99 * o[2])
         days = collections.OrderedDict()
         for x in xs: days.setdefault(day(x[1]), []).append(val(x, e))
         dl = [(d, v) for d, v in days.items() if len(v) >= 2]; up = sum(1 for d, v in dl if np.mean(v) > 0)
         print(f"{W_[:8]} {kn} {fl}+ {e}: all {line([val(x, e) for x in xs])}, up {up} of {len(dl)} days (2+ copies) | "
-              f"since {line([val(x, e) for x in xs if x[1] >= SINCE])} | own {o_:+.2f} SOL")
+              f"since {day(since_)} {line([val(x, e) for x in xs if x[1] >= since_])} | own {o_:+.2f} SOL")
         print("    by day: " + "  ".join(f"{d} {np.mean(v):+.0f}% ({len(v)})" for d, v in days.items()))
     sys.exit()
 MATCH = os.environ.get("MATCH")
@@ -532,7 +533,7 @@ for o, u, n, pr in launch_elig:
     na, nu, mean_, w = cons(by[u])
     if na >= 3: lr.append((nu / (na + 2), w, u, n, na, nu, mean_, o, pr))
 lr.sort(reverse=True)
-print(f"\nlaunch-slot buyers (half+ of their buys in the coin's create slot, as wallet 4's often are; our copy lands a slot later), "
+print(f"\nlaunch-slot buyers (half+ of their buys in the coin's create slot, as wallet 4's often are; our copy priced at ENTRY {ENTRY}), "
       f"by consistency, own result positive, price under {MAX_PREM}x ({len(lr)} wallets):")
 for sh, w, u, n, na, nu, mean_, o, pr in lr[:10]:
     print(f"  {u:44s} {n:4d} copies  up {nu:2d} of {na:2d} days  mean {mean_:+6.1f}%  w/o best 2% {w:+6.1f}%  own {o:+7.2f} SOL  price {pr:.2f}x")

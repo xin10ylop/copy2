@@ -14,3 +14,7 @@ EDa3yhvXzQWxSUzMGzCafMowVSdo5wikdUBzfb2NLWzo:token:0.5:its
 3MvdJEq5vmCPemsufvg6yEGCNzFFs2Aypp4uWEY1bBW1:SOL:1.0:held
 HHJaweKns2RAgdyNfWM9X2bxn3zGVo7qQCeoseWnHSqS:token:0.5:w4
 DCgZR7U5ti6Y3UB2supWyy6msfmSNmT7pZsE9tkkJ6F8:token:1.3:held
+6HpWkb1DEyTFsn8rQvPWWgV2bDP3mkJjAtozmwRbP72Q:all:0.5:w4:1795968000
+D4CSsDUsaDXYmsn2kjds9mvdy6yP9B8tQ4Ns5NNRnXkv:SOL:1.0:w4:1795968000
+9omZBh9vR218vPzMqMEiwieq9LoZWKbMrNDrWmER5Vak:all:0.5:std:1795968000
+2yHv3gsg66zPjmPk3A3da9A16JY1TRCEzbafwbUEWsiC:all:0.5:held:1795968000
