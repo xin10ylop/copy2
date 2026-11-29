@@ -138,3 +138,11 @@ and 6-hour block, each split into the first and the second week: **every weekday
 Weekdays: Mon +8.9%, Tue +3.7%, Wed +10.6%, Thu +8.6%, Fri +3.6%, Sat +4.3%, Sun +17.3% a copy (the weeks: Fri +4.1 / +3.1, Sat
 +1.6 / +7.0). Hours UTC: 00-06 +12.5%, 06-12 +2.8% (+3.1 / +2.5: the weakest, steady), 12-18 +11.3%, 18-24 +6.8%. No day or hours
 lose; leaving any out would only give up copies that make money. Two weeks are two samples a weekday: recheck when the tape is longer.
+
+## Nov 29: the live check of the newer units, and a gap in the test
+
+wik1TBPz (`lll`, started Nov 28) never bought: its last transaction on chain was Nov 26 19:04 UTC, before it was tested (its
+14 days ended Nov 27) and before its unit started. The verdict now prints the last day with a buy and flags a wallet with none in
+2+ calendar days (QUIET: no unit) or none yet today. Stopped the same morning (the owner): `lll` (quiet), `bbb` (D9UiteKB, 7 real,
+-0.4501 SOL, 6 lost: it sold in 6-43 s, median 16; the bot followed its rules, mostly sell pressure; added before any 14-day
+test) and `jjj` (6K5GCZem, 10 real, -0.5369 SOL, 8 lost; the 4 since its new exit all lost, its wallet selling in 2-13 s).

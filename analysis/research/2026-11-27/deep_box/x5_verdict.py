@@ -27,6 +27,15 @@ ok = r1 and r3
 print(f"{W8}: {'PASS' if ok else 'FAIL'}  standard exit {allp:+.1f}% a copy on {n}, blocks " + " / ".join("-" if b is None else f"{b:+.1f}" for b in blocks)
       + f", w/o best 2% {wo2:+.2f} SOL at 1 SOL, {nplus}/4 positive")
 print(f"    R1 (>+3%, w/o 2% > 0, 3+ blocks) {'yes' if r1 else 'NO'} | R3 (40+ copies) {'yes' if r3 else 'NO'} | worst block {worst:+.1f}%")
+# Nov 29: wik1TBPz passed on Nov 27 and got a unit on Nov 28, but its last transaction was Nov 26 19:04 UTC: it never bought
+# again. The last day with a buy, from the history's day list; a wallet quiet for 2+ days is flagged (QUIET), not passed.
+import datetime as _dt
+days = re.findall(r"(\d\d-\d\d) [+-][\d.]+", (re.search(r"by day:(.*)", setup or robust) or [None, ""])[1] if (setup or robust) else "")
+if days:
+    y = _dt.datetime.now(_dt.timezone.utc).year; last = _dt.datetime.strptime(f"{y}-{days[-1]}", "%Y-%m-%d").replace(tzinfo=_dt.timezone.utc)
+    gap = (_dt.datetime.now(_dt.timezone.utc).date() - last.date()).days   # calendar days (UTC) since its last buy
+    print(f"    last day with a buy: {days[-1]}" + ("  QUIET: no buy in 2+ days, do not start a unit" if gap >= 2 else
+                                                     "  (none today yet: check it is still buying before a unit starts)" if gap == 1 else ""))
 print(f"    own {own.group(1)} SOL over {own.group(2)} days, up on {own.group(3)} | blind rolling pick: {res.group(1) if res else '?'}")
 print(f"    exit search: {v2.group(1).strip() if v2 else '?'}")
 print(f"    rule search: {v4.group(1).strip() if v4 else '?'}")

@@ -18,6 +18,7 @@ branch `claude/magical-einstein-k78idp`.
 
 ## Live again (Nov 12)
 
+**Nov 29 morning: lll, bbb and jjj stopped** (lll's wallet quiet since Nov 26; bbb and jjj lost on 6 of 7 and 8 of 10).
 **Nov 29: unit 21, D9UiteKB (`bbb`), 0.25 SOL, its SOL coins only with wallet 4's exit** (the slice search's first find; `analysis/research/2026-11-20/tape_screen/`).
 **Nov 29: a trailing stop for qqq (1.5x / 40%) and eee (2x / 40%)** (new code; docs/20 §3).
 **Nov 29: units 19 and 20, HLZ3wicH (`xxx`, 0.5 SOL) and 45JhwE8F (`vvv`, 0.25 SOL); ooo at tp 5x / 600 s** (the deep test on a fresh Helius key, `analysis/research/2026-11-27/deep_box/`).

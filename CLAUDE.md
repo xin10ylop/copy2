@@ -100,6 +100,10 @@ Wallet 4's strategies:
   **Since Nov 26: CqCAzte8's unit `rugsnipe-long-cq` (`www`) is stopped and disabled** (the owner's call: 83 real, -0.6648 SOL;
   the weakest of ours in every screen since Nov 25, up 2 of 5 days and negative without its best 2%; its float use
   goes to the other units). `pnl` keeps its record under `www`.
+  **Since Nov 29 morning: lll (wik1TBPz), bbb (D9UiteKB) and jjj (6K5GCZem) are stopped and disabled** (the owner, after the
+  check: wik1TBPz's last transaction was Nov 26 19:04 UTC, it never bought for lll; bbb 7 real -0.4501 SOL, 6 lost, its wallet selling
+  in 6-43 s; jjj 10 real -0.5369 SOL, 8 lost, all 4 since its new exit; `analysis/research/2026-11-27/deep_box/` README). The deep
+  test's verdict now prints the wallet's last day with a buy and flags one quiet 2+ days. `pnl` keeps their records.
   **Since Nov 29: unit 21, `rugsnipe-long-d9u` (D9UiteKB, `bbb`), 0.25 SOL, its SOL-priced coins only (`copy_token_coins = false`,
   new code) of 0.5+ SOL, wallet 4's exit (tp 4x / 600 s / sell pressure 5/60 / stall 180 / its early sale under 1.5x), daily stop 0.5,
   the usual stop rule** (the first find of the slice search in `sss`, Nov 29: +11.5% a copy on 129 on the tape, +4.6% without the best
