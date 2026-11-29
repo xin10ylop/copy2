@@ -68,10 +68,16 @@ def tup(r):
     return (r["slot"], r["ts"], r["user"], bool(r["is_buy"]), q, r["vtok"], r["vquote"], b + 1e4 * (r["creator_fee"] or 0) / max(1, q))
 def first(m):
     i = np.flatnonzero(m); return int(i[0]) if len(i) else None
+# Nov 29, the entry (`sss match` on 338 live trades of the 12 running units: we landed in its own slot on 202, the next on
+# 132, later on 4; live +7.4% a copy against +3.3% with our buy at the end of the slot after its buy, +6.1% at the end of
+# its own slot, +13.8% right behind it; our fill 1.05x its price against 1.10x / 1.07x / 1.01x): ENTRY = "own" (default)
+# puts our buy at the end of its own slot, the nearest to live and still a little under it; "next" = the end of the slot
+# after (every screen before Nov 29, ENTRY=next to compare)
+ENTRY = os.environ.get("ENTRY", "own")
 def model(tr, k, rate, user):
-    s0 = tr[k][0]; j = k
-    while j + 1 < len(tr) and tr[j + 1][0] <= s0 + 1: j += 1
-    if j == k or j >= len(tr) - 1: return None
+    s0 = tr[k][0]; j = k; lim = s0 + (1 if ENTRY == "next" else 0)
+    while j + 1 < len(tr) and tr[j + 1][0] <= lim: j += 1
+    if (ENTRY == "next" and j == k) or j >= len(tr) - 1: return None
     vta = tr[k][5]; ent = tr[j]; prem = (vta / ent[5]) ** 2
     if prem > PMAX: return "refused"
     rest = tr[j + 1:]; t0 = tr[k][1]
@@ -108,7 +114,7 @@ def model(tr, k, rate, user):
     # +2): a wallet whose edge is gone a slot later is fragile, as a crowd of copiers lands in its block. None when the
     # coin has no trade after that slot.
     j2 = j
-    while j2 + 1 < len(tr) and tr[j2 + 1][0] <= s0 + 2: j2 += 1
+    while j2 + 1 < len(tr) and tr[j2 + 1][0] <= lim + 1: j2 += 1
     o["std_late"] = None
     if j2 > j and j2 < len(tr) - 1:
         e2 = tr[j2]; prem2 = (vta / e2[5]) ** 2; r2 = tr[j2 + 1:]
@@ -434,12 +440,16 @@ for u, xs in by.items():
     if len(xs) < MINN: why[u] = f"under {MINN} copies"; continue
     if hold_of(xs) < MIN_HOLD: fast += 1; why[u] = f"speed trader (median hold {hold_of(xs):.0f} s)"; fast_w.append(u); continue
     if np.mean([(u, x[4]) in cslot for x in xs]) >= BUNDLE:
-        bundle += 1; why[u] = "launch bundle"
+        bundle += 1
         # Nov 25: wallet 4 buys in the create slot too, and our copies of it (a slot later) work: these wallets get a list of
         # their own (TOPLAUNCH, below) rather than none
         ob = [own[(u, x[4])] for x in xs if (u, x[4]) in own]; db = [o for o in ob if o[3] >= 0.99 * o[2]]
         launch_elig.append((sum(o[1] - o[0] for o in db), u, len(xs), prem_of(xs)))
-        continue
+        # Nov 29: no longer left out of the main lists (BUNDLE_OUT=1 for the old way). `sss match`: our live copies of
+        # create-slot buys made +11.6% a copy on 75 against the model's +7.9% (own slot) and +2.8% (slot after): the model
+        # prices them fairly, a bundle's own buys in its slot included (our buy lands after them), so a bundle we can't
+        # copy loses in the model instead of being dropped by a rule that also dropped wallet 4
+        if os.environ.get("BUNDLE_OUT"): why[u] = "launch bundle"; continue
     oc = [own[(u, x[4])] for x in xs if (u, x[4]) in own]; done_ = [o for o in oc if o[3] >= 0.99 * o[2]]
     own_sol = sum(o[1] - o[0] for o in done_); own_of[u] = (own_sol, len(done_), float(np.median([o[5] for o in oc])) if oc else 0)
     # Nov 22, the owner: rank also by what the wallets MADE, with only the can't-copy filters (speed, bundles, flat, and
@@ -460,7 +470,7 @@ for u, xs in by.items():
     res.append((shrunk, u, n1, n2, f"{fl}+ {kn} {e}", v1, np.median([x[2] for x in xs]), {e_: vv(xs, e_) for e_ in EX}, v2))
 res.sort(reverse=True)
 print(f"\n{fast} wallets with {MINN}+ copies left out as speed traders (median holding under {MIN_HOLD:.0f} s), {flat} as flat (their coins never move: bundles)")
-print(f"{bundle} left out as launch bundles ({BUNDLE:.0%}+ of their copies bought in the coin's create slot)")
+print(f"{bundle} launch buyers ({BUNDLE:.0%}+ of their copies bought in the coin's create slot): " + ("left out (BUNDLE_OUT)" if os.environ.get("BUNDLE_OUT") else "kept in the lists, priced at our fill (ENTRY " + ENTRY + ")"))
 print(f"{loser} left out as losing money themselves on their sold-out coins of the tape (own result under {OWN_MIN} SOL)")
 print(f"token coins priced: {len(RATE) - 1} quote tokens")
 print(f"{len(res)} wallets with {MINN}+ copies, each tuned on half 1 (buy floor x coin kind x exit, 5+ copies a half), scored on half 2:")

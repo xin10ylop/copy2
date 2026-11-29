@@ -3,6 +3,8 @@
 # (free: no credits), keeps the whole output in /var/lib/rugsnipe-screen/screen.txt and prints the part to paste back.
 #   sss          run the screen (MIN_COPIES 20, buys of 0.5+ SOL); `sss 30` with MIN_COPIES 30; `sss 20 0.25` the buys of 0.25+ SOL
 #                (Nov 26: the 0.5 SOL floor hid wallets whose edge is in smaller buys, as 3SiQo8MJ's 0.1-0.25 SOL ones)
+#   Nov 29: our copy is priced with our buy at the end of its own slot (ENTRY=own, from `sss match` on 338 live trades) and
+#                launch buyers stay in the lists; `ENTRY=next sss` prices it a slot later, as every screen did before
 #   sss show     print the last result again, without rerunning
 # Nov 25: the screen runs as a background service (`rugsnipe-screen`), not tied to the SSH session: before, it printed
 # nothing for ~25 minutes, the SSH session froze or dropped, and the result only showed in another window. Now it prints
@@ -18,7 +20,7 @@ show() {
     echo "and the system's word on it:"; sudo journalctl -u $U -n 40 --no-pager | grep -iE "oom|memory|killed" | tail -n 4
     return 1
   fi
-  grep -E "^tape|bundles|jumpy|left out as late|median price" $OUT; sed -n '/by the mean over/,+15p' $OUT
+  grep -E "^tape|bundles|launch buyers|jumpy|left out as late|median price" $OUT; sed -n '/by the mean over/,+15p' $OUT
   sed -n '/^by consistency/,+15p' $OUT; sed -n '/^launch-slot buyers/,+10p' $OUT; sed -n '/^fast traders/,+15p' $OUT
   sed -n '/^agreement:/,+3p' $OUT; sed -n '/^benchmark/,+10p' $OUT
   sed -n '/^method test/,+9p' $OUT; sed -n '/^the method whose picks/,+15p' $OUT
@@ -84,6 +86,7 @@ if [ "$1" = match ]; then
     sudo cat /var/lib/rugsnipe-$u/closed.jsonl 2>/dev/null | sudo tee $D/match_$c.jsonl > /dev/null
     spec="$spec,$s=$D/match_$c.jsonl"
   done
+  ENTRY=next   # match compares the entries itself; its second column is the slot after
   set -- wallets "${spec#,}"; MODEVAR=MATCH; MODEPAT='^live against the model'
 fi
 if [ "$1" = wallets ]; then
@@ -100,7 +103,7 @@ if [ "$1" = wallets ]; then
     echo "a wallets check is already running (for: $(cat $D/wallets.list 2>/dev/null)): following it, not restarted; run yours after it"
   else
     echo "$2" | sudo tee $D/wallets.list > /dev/null; date +%s | sudo tee $D/wallets.start > /dev/null
-    sudo systemd-run --unit=$UW --collect -q -p MemoryMax=8G -p Nice=19 --setenv=COST=0.0064 --setenv=MIN_HOLD=20 --setenv=$MODEVAR="$2" \
+    sudo systemd-run --unit=$UW --collect -q -p MemoryMax=8G -p Nice=19 --setenv=COST=0.0064 --setenv=MIN_HOLD=20 --setenv=ENTRY="${ENTRY:-own}" --setenv=$MODEVAR="$2" \
       /bin/bash -c "/opt/rugsnipe/venv/bin/python -I ~ops/rugsnipe/analysis/research/2026-11-20/tape_screen/s1_screen.py /var/lib/rugsnipe-tape 0.5 20 > $WO 2>&1" || exit 1
     echo "wallets check started in the background (about 20-25 minutes)."
   fi
@@ -119,7 +122,7 @@ if systemctl is-active --quiet $U; then
 else
   sudo install -d -m 755 $D
   sudo systemd-run --unit=$U --collect -q -p MemoryMax=8G -p Nice=19 \
-    --setenv=COST=0.0064 --setenv=MIN_HOLD=20 --setenv=TOPN=60 --setenv=TOP_JSON=$D/screen_top.json \
+    --setenv=COST=0.0064 --setenv=MIN_HOLD=20 --setenv=ENTRY="${ENTRY:-own}" --setenv=TOPN=60 --setenv=TOP_JSON=$D/screen_top.json \
     /bin/bash ~/rugsnipe/analysis/research/2026-11-20/tape_screen/screen_job.sh $D "${1:-20}" ~/rugsnipe/analysis/research/2026-11-20/tape_screen/s1_screen.py "${2:-0.5}" || exit 1
   echo "screen started in the background (about 10-30 minutes)."
 fi

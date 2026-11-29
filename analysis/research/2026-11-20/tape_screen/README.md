@@ -773,3 +773,17 @@ too hard overall and about 9 too hard on qqq, whose live copies come near "right
 (closed.jsonl keeps tokens = 0 after the sale); the second version reads our wallet's own buy from the tape instead (where it
 landed, its price) and adds the model at the end of its own slot. The slice's untraded copies: rrr 28 at +21.1% a copy (its
 SOL coins before Nov 27 and the unvalued skips), ttt 9 at +11.8%, qqq 66 at +1.8%.
+
+**`sss match`, the second run (Nov 29 17:07-17:33 box time; the owner's paste), and the change it decided.** 338 live trades of
+the 12 units found on the tape. **Where our buy landed (our wallet's own buy on the tape): its own slot 202, the next 132, 2
+later 2, 3+ later 2.** % a copy, live / slot after (every screen's) / end of its own slot / right behind: all +7.4 / +3.3 /
++6.1 / +13.8; create-slot buys (75) +11.6 / +2.8 / +7.9 / +16.4; later buys (263) +6.2 / +3.4 / +5.7 / +13.0. Fill over its
+price (median): live 1.05x / 1.10x / 1.07x / 1.01x. By unit (live / slot after / own slot): qqq +14.7 / +5.4 / +10.4, uuu
++11.8 / +6.5 / +9.5, iii +9.2 / +7.5 / +5.4, rrr +17.1 / +15.6 / +20.5, yyy +4.5 / -0.8 / +1.7, ooo -2.0 / -5.4 / -3.6, kkk
+-1.8 / -0.1 / +0.3, eee -0.5 / +3.4 / +5.3 (the one unit live under every model). **So, for every wallet, not for qqq:**
+the screens price our buy at the end of ITS OWN slot now (`ENTRY=own`, the default; `ENTRY=next sss` for the old way): the
+nearest to live and still a little under it, on all buys and on create-slot buys. And launch buyers (50%+ of their copies
+in the coin's create slot; 477 on the 14:39 run, wallet 4 among them) stay in the lists, priced at that fill, instead of
+being dropped (`BUNDLE_OUT=1` for the old way): a bundle whose own buys fill the slot before ours loses in the model on its
+own. The launch list stays as a list of its own. To check: the method test (ranks on one half, scores the other) and the
+benchmark on the next `sss`, against the 14:39 run.
