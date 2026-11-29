@@ -63,7 +63,7 @@ Wallet 4's strategies:
   the SAME exit, `sol_exits = false`; `config/long-cgy.live.example.toml`; the test in
   `analysis/research/2026-11-20/tape_screen/` README: it fails the 48-setting pick, passes the pick on all coins, and the
   fixed exit is +12.1% a copy blind; the three units skip each other's coins; check command `eee`, `ggg` still works). **On the Frankfurt box: `qqq` =
-  wallet 4, `www` = CqCAzte8, `eee` = CgyPomTG, `rrr` = 3XeFcZKS, `ttt` = 6LwMLkCe, `yyy` = 6nNzEg86, `uuu` = GqWfqfG6, `iii` = Bing35WC (since Nov 25 night; `aaa` before, still works), `ooo` = HtHkKxYN, `ppp` = 3SiQo8MJ, `ddd` = E2XwSeqe, `fff` = E5CLHHz6, `hhh` = 2GJUPUrk, `jjj` = 6K5GCZem, `kkk` = CNQQuavw, `lll` = wik1TBPz, `zzz` = 7ESujFzt, `xxx` = HLZ3wicH, `vvv` = 45JhwE8F, `bbb` = D9UiteKB, `pnl` = every unit's result in
+  wallet 4, `www` = CqCAzte8, `eee` = CgyPomTG, `rrr` = 3XeFcZKS, `ttt` = 6LwMLkCe, `yyy` = 6nNzEg86, `uuu` = GqWfqfG6, `iii` = Bing35WC (since Nov 25 night; `aaa` before, still works), `ooo` = HtHkKxYN, `ppp` = 3SiQo8MJ, `ddd` = E2XwSeqe, `fff` = E5CLHHz6, `hhh` = 2GJUPUrk, `jjj` = 6K5GCZem, `kkk` = CNQQuavw, `lll` = wik1TBPz, `zzz` = 7ESujFzt, `xxx` = HLZ3wicH, `vvv` = 45JhwE8F, `bbb` = D9UiteKB, `nnn` = 6HpWkb1D, `mmm` = 2AAyebZF, `pnl` = every unit's result in
   one line each and the total (`deploy/bin/rugsnipe-pnl`), `sss` = the weekly wallet screen; on the Chicago box `www` is still
   the Robinhood copier.**
   **Since Nov 23 (the owner's call, 0.5 SOL, no paper phase): units 4 and 5, `rugsnipe-long-3xe` (3XeFcZKS, `rrr`) and
@@ -176,6 +176,14 @@ Wallet 4's strategies:
   `analysis/research/2026-11-26/small_buys/`): `ppp` (3SiQo8MJ) `min_sol = 0.1` (its 0.1-0.25 SOL buys +10.6% a copy on 168,
   both halves positive), `yyy` (6nNzEg86) `min_sol = 0.25` (its 0.25-0.5 SOL buys +23.2% on 51, one block carrying it). Every
   other unit's smaller buys replayed flat or negative: their floors stay.
+  **Since Nov 29 night (the owner: "still, do the full engineering for both"): units 22 and 23, `rugsnipe-long-6hp` (6HpWkb1D, `nnn`)
+  and `rugsnipe-long-2aa` (2AAyebZF, `mmm`), 0.25 SOL trials, daily stop 0.5, stopped at -1.0 SOL in all or if negative after 20
+  trades** (Helius out: the tests ran on the box's tape, `sss wallets` TAPE VERDICT and `sss grid`, the exits_all search on the tape's
+  coin paths; `analysis/research/2026-11-20/tape_screen/` README, Nov 29). 6HpWkb1D: all its coins of 0.1+ SOL (the rule search's B),
+  wallet 4's exit (the exit search's C; +16.6% a copy on 153, +14.3% without its best coin, 4 of 4 blocks, 2x+ on 8 of 9 days; its
+  Nov 22 Helius test stopped at -2.8% on 19). 2AAyebZF: all its coins of 0.5+, tp 2.5x / 90 s / sell pressure 8/60 / stall 60 / its
+  sale never (the exit search's A, walk-forward +25.7% blind against +13.3%, its twin CyfC2BYE's search picked the same; 42 copies
+  in 8 days). The 23 units skip each other's coins (config.rs test: every config lists the other 22).
   **Since Nov 29 evening: HtHkKxYN's unit (`ooo`, `rugsnipe-long-htk`) is stopped and disabled, and CgyPomTG's (`eee`) is at 0.25 SOL,
   daily stop 0.5** (the owner, after the fair-entry screen: ooo 59 real -0.1950 SOL, consistency #452, its slice blind -4.8% / -6.3%,
   live -2.0% a copy against the model's -3.6%; eee 40 real +0.1743 SOL, #616, blind -16.0% / +1.4%, live -0.5% against the model's

@@ -20,6 +20,7 @@ branch `claude/magical-einstein-k78idp`.
 
 **Nov 29 afternoon: ooo at 0.25 SOL (one rule for every unit); the tests made fair to busy wallets like wallet 4's** (`analysis/research/2026-11-27/deep_box/`).
 **Nov 29 morning: lll, bbb and jjj stopped** (lll's wallet quiet since Nov 26; bbb and jjj lost on 6 of 7 and 8 of 10).
+**Nov 29 night: units 22 and 23, 6HpWkb1D (`nnn`, all coins of 0.1+ SOL, wallet 4's exit) and 2AAyebZF (`mmm`, all coins of 0.5+ SOL, tp 2.5x / 90 s / sell pressure 8/60 / stall 60), 0.25 SOL trials** (the tape verdict and the exit and rule search on the tape, `sss grid`; `analysis/research/2026-11-20/tape_screen/`).
 **Nov 29: unit 21, D9UiteKB (`bbb`), 0.25 SOL, its SOL coins only with wallet 4's exit** (the slice search's first find; `analysis/research/2026-11-20/tape_screen/`).
 **Nov 29: a trailing stop for qqq (1.5x / 40%) and eee (2x / 40%)** (new code; docs/20 §3).
 **Nov 29: units 19 and 20, HLZ3wicH (`xxx`, 0.5 SOL) and 45JhwE8F (`vvv`, 0.25 SOL); ooo at tp 5x / 600 s** (the deep test on a fresh Helius key, `analysis/research/2026-11-27/deep_box/`).
