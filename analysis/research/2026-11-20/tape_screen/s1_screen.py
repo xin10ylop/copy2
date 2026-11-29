@@ -397,7 +397,10 @@ if GRID:
              "kkk": (3.0, 180, None, 240, ("never",)), "ttt": (5.0, 600, (10, 120), 180, ("never",))}   # Nov 30: the live exits of kkk and ttt
     print(f"\nthe exit and rule search on the tape ({(t_last - t_first) / 86400:.1f} days, our buy at the end of its own slot, {STAKE} SOL a copy)")
     for sp_ in GRID.split(","):
-        W_, ex_ = sp_.split(":"); g = dict(np=np, os=os, H=HL, W=W_, STAKE=STAKE, COST=COST); exec(compile(seg, "w2_grid", "exec"), g)
+        # Nov 30: W:EXIT[:FLOOR[:LAB]]: the unit's floor (its copies; those of 0.1+ under it are the ones it does not take) and a
+        # running unit's name as LAB, so x4_rules.py starts from that unit's own rule (kkk: all coins of 1.0+)
+        pt = sp_.split(":"); W_, ex_ = pt[0], pt[1]; FL_ = float(pt[2]) if len(pt) > 2 else 0.5; lab = pt[3] if len(pt) > 3 else f"cand_{W_[:8]}"
+        g = dict(np=np, os=os, H=HL, W=W_, STAKE=STAKE, COST=COST); exec(compile(seg, "w2_grid", "exec"), g)
         rows = []
         for t0, sol, rate, issol, m, path in gpaths.get(W_, []):
             tr = [dict(slot=e[0], t=e[1], user=e[2], buy=e[3], vt=e[5], vq=e[6], bps=e[7]) for e in path]
@@ -405,15 +408,14 @@ if GRID:
             if r_: rows.append(r_)
         TP_, HOLD_, SPS_, STALL_, ITS_, SH_ = (g[k_] for k_ in ("TP", "HOLD", "SPS", "STALL", "ITS", "SH")); lx = LIVEX[ex_]
         live = np.ravel_multi_index((TP_.index(lx[0]), HOLD_.index(lx[1]), SPS_.index(lx[2]), STALL_.index(lx[3]), ITS_.index(lx[4])), SH_)
-        lab = f"cand_{W_[:8]}"
-        for part, keep in (("", lambda r_: r_["sol"] >= 0.5 - 1e-9), ("_out", lambda r_: r_["sol"] < 0.5 - 1e-9)):
+        for part, keep in (("", lambda r_: r_["sol"] >= FL_ - 1e-9), ("_out", lambda r_: r_["sol"] < FL_ - 1e-9)):
             rr = [r_ for r_ in rows if keep(r_)]
             G_ = np.stack([r_["g"] for r_ in rr]) / STAKE if rr else np.zeros((0, int(np.prod(SH_))), np.float32)
             pm = np.array([r_["prem"] for r_ in rr]); G_[pm > 1.5] = -0.0004 / STAKE if rr else 0
             np.savez_compressed(f"{GO}/exits_all/{lab}{part}.npz", w=1.0, G=G_.astype(np.float32), t=np.array([r_["t"] for r_ in rr]),
                                 sol=np.array([r_["sol"] for r_ in rr]), tok=np.array([r_["tok"] for r_ in rr]), prem=pm, live=live, SH=np.array(SH_),
                                 axes=json.dumps(dict(TP=TP_, HOLD=HOLD_, SPS=SPS_, STALL=STALL_, ITS=ITS_)))
-            print(f"{W_[:8]}{' (0.1-0.5 SOL, not taken)' if part else ''}: {len(rr)} copies; the start exit ({ex_}) {100 * G_[:, live].mean() if rr else float('nan'):+.1f}% a copy")
+            print(f"{W_[:8]}{f' (0.1-{FL_} SOL, not taken)' if part else f' ({FL_}+ SOL)'}: {len(rr)} copies; the start exit ({ex_}) {100 * G_[:, live].mean() if rr else float('nan'):+.1f}% a copy")
         for scr in ("x2_analyze.py", "x4_rules.py"):
             o_ = subprocess.run([sys.executable, "-I", os.path.join(EXD, scr), GO, lab], capture_output=True, text=True)
             print(f"--- {W_[:8]} {scr}\n" + o_.stdout + (o_.stderr[-1500:] if o_.returncode else ""))
