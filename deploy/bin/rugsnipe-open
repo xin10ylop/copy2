@@ -1,0 +1,20 @@
+#!/bin/bash
+# rugsnipe-open: every running long-copy unit's open positions, one line each, then how many (Nov 29; the alias `opn` on the
+# Frankfurt box; the owner: "is there a command to see which wallet has an open position, short and simple?"). Reads each
+# unit's book with `rugsnipe-long status` (no chain reads: fast), the units and their check commands as rugsnipe-pnl lists them.
+B=${RUGSNIPE_LONG:-/opt/rugsnipe/bin/rugsnipe-long}
+UNITS=$(sed -n 's/^UNITS="\(.*\)"$/\1/p' "$(dirname "$(readlink -f "$0")")/rugsnipe-pnl" 2>/dev/null)
+[ -n "$UNITS" ] || UNITS=$(sed -n 's/^UNITS="\(.*\)"$/\1/p' /usr/local/bin/rugsnipe-pnl)
+n=0
+hdr=""
+for u in $UNITS; do
+  IFS=: read -r c cmd w <<< "$u"
+  [ "$(systemctl is-enabled "rugsnipe-$c" 2>/dev/null)" = enabled ] || continue
+  out=$(sudo "$B" status --config "/etc/rugsnipe/$c.toml" 2>/dev/null)
+  rows=$(echo "$out" | awk '/^   open now:/{f=1; getline; next} f && /^ +[0-9]/{print; next} f{exit}')
+  [ -n "$rows" ] || continue
+  # the column names once, from the first unit with an open position (the route column can hold a space: "sol curve")
+  [ -n "$hdr" ] || { hdr=$(echo "$out" | awk '/^   open now:/{getline; print; exit}'); printf "%-4s %-9s%s\n" "bot" "wallet" "${hdr#   }"; }
+  while IFS= read -r r; do printf "%-4s %-9s%s\n" "$cmd" "$w" "${r#   }"; n=$((n + 1)); done <<< "$rows"
+done
+echo "$n open (times UTC; price and peak against the price its buy left; held since its buy)"
