@@ -722,3 +722,13 @@ BD22y8AN (token 1.3+, w4) +34.7% on 30, +26.1%, 6 of 7; 6WEhBp8X (all 1.0+, held
 trader's two wallets; 4S5L64Va loses -297.98 SOL itself): +3.7% / +4.0% without the best 2%, up 6-7 of 8. EqDxcwrZ, 9uVpS7Jo,
 7MjNw27G, GsHPsBeD, EDa3yhvX: the same days to within a few points, one trader (+8.5% to +19.8% without the best 2%, 4 of 5).
 Weaker: 8cztdSB5 (4 of 8), 85jmgEf6 (+1.4%), HbSmPSdL (2 of 5). Re-run in 2-3 days for the copies after the pick.
+
+**The fast-flip check (Nov 29 12:47 box time, 189 h of tape): it does not separate our losers from our winners.** The share of
+copies a wallet sold within 15 s: losers www 30%, fff 22%, ddd 29%, ppp 0%, jjj 23%, bbb 39%, fat 41%; winners qqq 16%, iii 25%,
+uuu 15%, rrr 21%, yyy 16% (overlapping). Our copy landing one slot later changes the standard exit by about a point at most for
+every wallet (www +6.0% / +5.8%, jjj +8.0% / +7.7%, iii +16.7% / +16.9%): latency as modeled is not what lost. And on the tape the
+losers' copies were positive (www +6.0%, fff +6.1%, ddd +9.8%, jjj +8.0% a copy), as their tests were, while earlier checks found
+live = backtest on the same coins (fff -45.5% / -45.3%, www -1.6% / -0.5%): the bots copied as modeled, and those wallets' edge did
+not continue. No filter from this; the guard is the forward test (`sss slices`, the copies after a pick), a wallet on the lists
+at two screens days apart, and 0.25 SOL trials with the stop rule. The method test again: every method's top 30 lost on the half
+it did not see (segment best, -4.7% / -9.1% a copy).
