@@ -176,6 +176,9 @@ Wallet 4's strategies:
   `analysis/research/2026-11-26/small_buys/`): `ppp` (3SiQo8MJ) `min_sol = 0.1` (its 0.1-0.25 SOL buys +10.6% a copy on 168,
   both halves positive), `yyy` (6nNzEg86) `min_sol = 0.25` (its 0.25-0.5 SOL buys +23.2% on 51, one block carrying it). Every
   other unit's smaller buys replayed flat or negative: their floors stay.
+  **Since Nov 30 (UTC, late): CgyPomTG's unit (`eee`, `rugsnipe-long-cgy`) is stopped and disabled** (the owner: "do you think we should
+  remove eee?": 42 real +0.0344 SOL, its last 15 two won and -1.20 SOL, 11 of them out on the stall rule at peaks of 1.07-1.6x while
+  the wallet itself sold in 2-11 s; the tape verdict FAIL, -0.2% a copy, 2 of 4 blocks). `pnl` keeps its record.
   **Since Nov 29 night (the owner: "still, do the full engineering for both"): units 22 and 23, `rugsnipe-long-6hp` (6HpWkb1D, `nnn`)
   and `rugsnipe-long-2aa` (2AAyebZF, `mmm`), 0.25 SOL trials, daily stop 0.5, stopped at -1.0 SOL in all or if negative after 20
   trades** (Helius out: the tests ran on the box's tape, `sss wallets` TAPE VERDICT and `sss grid`, the exits_all search on the tape's

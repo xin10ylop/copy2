@@ -71,7 +71,7 @@ fi
 # or too hard on it (our buy a slot late)? Every running unit by default; the wallets service, about 25 minutes.
 if [ "$1" = match ]; then
   sudo -v || exit 1; spec=""
-  for c in $(echo "${2:-qqq,eee,rrr,ttt,yyy,uuu,iii,hhh,kkk,xxx,vvv}" | tr , ' '); do
+  for c in $(echo "${2:-qqq,rrr,ttt,yyy,uuu,iii,hhh,kkk,xxx,vvv,nnn,mmm}" | tr , ' '); do
     case $c in
       qqq) u=long;     s=H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg:token:1.3:w4;;
       eee) u=long-cgy; s=CgyPomTGt9BFqnjBdRS38BCBUZvtMJDf3aKQy8sMTVKX:all:0.5:std;;
@@ -85,6 +85,8 @@ if [ "$1" = match ]; then
       kkk) u=long-cnq; s=CNQQuavwL3WgXfvV51gGcT36dCVYAW7CuAhPgDgqKmKk:all:1.0:std;;
       xxx) u=long-hlz; s=HLZ3wicHLAAj9adoAZtwKpRZvjmCdwVRZddsdN2hDUs7:all:0.5:std;;
       vvv) u=long-45j; s=45JhwE8FLmmDG2y437sjVsWVVJ3jmJuqF78XCCK4AVQH:all:0.5:std;;
+      nnn) u=long-6hp; s=6HpWkb1DEyTFsn8rQvPWWgV2bDP3mkJjAtozmwRbP72Q:all:0.5:w4;;
+      mmm) u=long-2aa; s=2AAyebZFZDG4FowehKQwcofQaZ8dWD7KhEuS1QsyoymZ:all:0.5:std;;
       *) echo "unknown unit $c"; exit 64;;
     esac
     sudo cat /var/lib/rugsnipe-$u/closed.jsonl 2>/dev/null | sudo tee $D/match_$c.jsonl > /dev/null
