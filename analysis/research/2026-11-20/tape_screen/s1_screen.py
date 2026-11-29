@@ -103,6 +103,27 @@ def model(tr, k, rate, user):
     # analysis/research/2026-11-27/exits_all/), and the highest price over our fill within 420 s
     st240 = trig(first((pk >= prem) & (age - lasthi >= 240)))
     o["std"] = float(val[min(trig(first(px >= 3)), tm(420), st240, n - 1)])
+    # Nov 29 (the owner: "can we prevent these in sss?", after bbb and jjj lost on copies of wallets that sell within
+    # seconds, jjj paying 20% over its price): the same standard exit with our buy landing ONE SLOT LATER (end of its slot
+    # +2): a wallet whose edge is gone a slot later is fragile, as a crowd of copiers lands in its block. None when the
+    # coin has no trade after that slot.
+    j2 = j
+    while j2 + 1 < len(tr) and tr[j2 + 1][0] <= s0 + 2: j2 += 1
+    o["std_late"] = None
+    if j2 > j and j2 < len(tr) - 1:
+        e2 = tr[j2]; prem2 = (vta / e2[5]) ** 2; r2 = tr[j2 + 1:]
+        if prem2 <= PMAX:
+            vt2 = np.array([e[5] for e in r2], float); vq2 = np.array([e[6] for e in r2], float); bp2 = np.array([e[7] for e in r2], float)
+            ag2 = np.array([e[1] - t0 for e in r2], float); px2 = (vta / vt2) ** 2; n2 = len(r2)
+            ni2 = Q * 1e4 / (1e4 + e2[7]); tk2 = e2[5] - e2[5] * e2[6] / (e2[6] + ni2); vqr2 = vq2 + ni2; vtr2 = vt2 * vq2 / vqr2
+            vl2 = (vqr2 - vtr2 * vqr2 / (vtr2 + tk2)) * (1 - bp2 / 1e4) * rate / 1e9 - STAKE - COST
+            pk2 = np.maximum.accumulate(px2); nh2 = np.concatenate([[True], pk2[1:] > pk2[:-1]]); lh2 = np.maximum.accumulate(np.where(nh2, ag2, -1e9))
+            tg2 = lambda i: BIG if i is None else min(i + 1, n2 - 1); at2 = lambda i: BIG if i is None else i
+            o["std_late"] = float(vl2[min(tg2(first(px2 >= 3)), at2(first(ag2 >= 420)), tg2(first((pk2 >= prem2) & (ag2 - lh2 >= 240))), n2 - 1)])
+        else:
+            o["std_late"] = -0.0004   # refused a slot later: the send's fee
+    else:
+        o["std_late"] = float(o["std"])
     w420 = age < 420; o["_pk"] = float(px[w420].max() / prem) if w420.any() else 1.0
     return o
 EX = ["w4", "its", "tp2", "held", "scalp"]
@@ -680,3 +701,38 @@ for lab, w_, kind, mn in BENCH[1:]:
         z = sl[rank_sl[w_] - 1]
         print(f"  {lab:14s} rank #{rank_sl[w_]:4d}: {z[2][1]} -> {z[2][5]:+.1f}%, {z[3][1]} -> {z[3][5]:+.1f}%")
 print("TOPSLICE30: " + ",".join(f"{z[1]}:{z[2][6]}{z[2][7]}+{z[2][8]}" for z in sl[:30]))
+
+# THE FAST-FLIP CHECK (Nov 29; the owner: "can we prevent these in sss?"). Our stopped wallets lost live where the wallet sold
+# within seconds and the price fell under our copy (bbb D9UiteKB: sold in 6-43 s; jjj 6K5GCZem 2-13 s; fff E5CLHHz6, www
+# CqCAzte8 too), but iii's Bing35WC also sells in 1-2 s and wins. Two measures, checked here on the wallets we know before
+# either becomes a filter: FAST = the share of its copies it sold within 15 s; LATE = our copy with the standard exit landing
+# one slot later than the model's (std_late), against the model's (std).
+def ff(xs):
+    ok_ = [x for x in xs if x[3] != "refused"]
+    if not ok_: return None
+    fast = np.mean([x[3]["_its_hold"] < 15 for x in ok_]); a = np.mean([x[3]["std"] for x in ok_]) / STAKE * 100
+    l = np.mean([x[3]["std_late"] for x in ok_]) / STAKE * 100
+    fs = [x[3]["std"] for x in ok_ if x[3]["_its_hold"] < 15]; fl = [x[3]["std_late"] for x in ok_ if x[3]["_its_hold"] < 15]
+    return len(ok_), fast, a, l, (np.mean(fs) / STAKE * 100 if fs else float("nan")), (np.mean(fl) / STAKE * 100 if fl else float("nan"))
+KNOWN = [("loser", "www CqCAzte8", "CqCAzte8TwCDbCBrhjUpsfG6Au9pZPdrTXrVDidKHGAn"), ("loser", "fff E5CLHHz6", "E5CLHHz6"),
+         ("loser", "ddd E2XwSeqe", "E2XwSeqewRHqBZQZAnSn6NyC9pF17E9KWcFQzquUwZMi"), ("loser", "ppp 3SiQo8MJ", "3SiQo8MJMzXaZcJexMivmk5CRgrNxDUh4bDbgb3wFAmW"),
+         ("loser", "jjj 6K5GCZem", "6K5GCZemzLjpn8GMZ9T5NaESnp3RpUUMR9Cvv1keVCgj"), ("loser", "bbb D9UiteKB", "D9UiteKBjbVp8UYGRSKi4fJRsXYp8Csk7zcrnaCvq6LS"),
+         ("loser", "fat FatoU1bj", "FatoU1bj"),
+         ("winner", "qqq wallet 4", W4), ("winner", "iii Bing35WC", "Bing35WCqmhUwFBJ9xVNfMoNpECj8vdWEr5hD5wYyobc"),
+         ("winner", "uuu GqWfqfG6", "GqWfqfG6Mt6RL8BKUWiBkirqzycUc15bgZVtFERQzxJ8"), ("winner", "rrr 3XeFcZKS", "3XeFcZKSn8WzqoDAm5vvgbdfkU82rMmhJfp1q4LXtnX6"),
+         ("winner", "yyy 6nNzEg86", "6nNzEg86rbY4J1Z6euDn9iQoih8uaSj6ZVZHZVvFxjJf"), ("live", "kkk CNQQuavw", "CNQQuavwL3WgXfvV51gGcT36dCVYAW7CuAhPgDgqKmKk"),
+         ("live", "xxx HLZ3wicH", "HLZ3wicHLAAj9adoAZtwKpRZvjmCdwVRZddsdN2hDUs7"), ("live", "vvv 45JhwE8F", "45JhwE8FLmmDG2y437sjVsWVVJ3jmJuqF78XCCK4AVQH"),
+         ("live", "eee CgyPomTG", "CgyPomTGt9BFqnjBdRS38BCBUZvtMJDf3aKQy8sMTVKX"), ("live", "ooo HtHkKxYN", "HtHkKxYN43BdJ8QJU1srMa3bqjpncLFcZgVCX8yU3AJS")]
+full = {u[:8]: u for u in by}
+print("\nthe fast-flip check on the wallets we know (all their copies of 0.5+ SOL; std = the standard exit as modeled, late = landing a slot later):")
+print(f"  {'':7s} {'wallet':14s} {'copies':>6s} {'fast':>5s} {'std':>7s} {'late':>7s}   on its fast-sold copies: std / late")
+for kind_, lab, w_ in KNOWN:
+    r_ = ff(by.get(full.get(w_[:8], w_), []))
+    if r_ is None: print(f"  {kind_:7s} {lab:14s} no copies on the tape"); continue
+    n, fast, a, l, fa, fl = r_
+    print(f"  {kind_:7s} {lab:14s} {n:6d} {100 * fast:4.0f}% {a:+6.1f}% {l:+6.1f}%   {fa:+6.1f}% / {fl:+6.1f}%")
+for lab, src in (("the slice list's top 20", [z[1] for z in sl[:20]]), ("the consistency list's top 15", [r_[2] for r_ in cr[:15]])):
+    print(f"  {lab}:")
+    for u in src:
+        r_ = ff(by.get(u, []))
+        if r_: n, fast, a, l, fa, fl = r_; print(f"          {u[:8]:14s} {n:6d} {100 * fast:4.0f}% {a:+6.1f}% {l:+6.1f}%   {fa:+6.1f}% / {fl:+6.1f}%")
