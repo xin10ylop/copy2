@@ -456,6 +456,10 @@ impl Engine {
                 .its_bought
                 .insert(t.mint, now)
                 .is_some_and(|at| now.saturating_sub(at) < 3_600_000);
+        if !t.sol_coin && !self.cfg.copy_token_coins {
+            // a unit of its SOL-priced coins only (copy_token_coins = false): its token coins are not copied
+            return;
+        }
         let Some(v) = t.sol_value else {
             return self.skip(&t, "its buy has no SOL value (paid in an unpriced token)");
         };

@@ -173,6 +173,9 @@ within a slot** (`exits_pess.py`):
   1,238 buys at 0.5 SOL: `[5, 60, 30]` +6.5 SOL, `180` +6.5, together with `take_profit = 4.0` +75.3 against +56.6,
   3 losing days of 24 against 6, worst day −1.23 against −2.41; picked on two blocks, ahead on the third each time
   (`analysis/research/2026-11-16/signals/`). Trailing stops and "a top holder sells" were tested too and do not help.
+- **`copy_token_coins` (Nov 29):** on by default; off with `copy_sol_coins` makes a unit of the wallet's SOL-priced coins
+  only (D9UiteKB, the first wallet of the slice search). Both off is refused. Engine test
+  `a_sol_coins_only_unit_skips_token_coins`.
 - **A trailing stop, `trail = [arm, drop]` (Nov 29):** once the high since our fill passed `arm` times its price, out when the
   price is `drop` under that high; [] = off, the default. On for wallet 4's unit ([1.5, 0.4]) and CgyPomTG's ([2.0, 0.4]) only:
   their 14 days, Nov 13-27, +2.50 and +1.97 SOL at 1 SOL, 3 of 4 blocks each; 0.25 drops lose, and the other units gain

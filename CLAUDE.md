@@ -63,7 +63,7 @@ Wallet 4's strategies:
   the SAME exit, `sol_exits = false`; `config/long-cgy.live.example.toml`; the test in
   `analysis/research/2026-11-20/tape_screen/` README: it fails the 48-setting pick, passes the pick on all coins, and the
   fixed exit is +12.1% a copy blind; the three units skip each other's coins; check command `eee`, `ggg` still works). **On the Frankfurt box: `qqq` =
-  wallet 4, `www` = CqCAzte8, `eee` = CgyPomTG, `rrr` = 3XeFcZKS, `ttt` = 6LwMLkCe, `yyy` = 6nNzEg86, `uuu` = GqWfqfG6, `iii` = Bing35WC (since Nov 25 night; `aaa` before, still works), `ooo` = HtHkKxYN, `ppp` = 3SiQo8MJ, `ddd` = E2XwSeqe, `fff` = E5CLHHz6, `hhh` = 2GJUPUrk, `jjj` = 6K5GCZem, `kkk` = CNQQuavw, `lll` = wik1TBPz, `zzz` = 7ESujFzt, `xxx` = HLZ3wicH, `vvv` = 45JhwE8F, `pnl` = every unit's result in
+  wallet 4, `www` = CqCAzte8, `eee` = CgyPomTG, `rrr` = 3XeFcZKS, `ttt` = 6LwMLkCe, `yyy` = 6nNzEg86, `uuu` = GqWfqfG6, `iii` = Bing35WC (since Nov 25 night; `aaa` before, still works), `ooo` = HtHkKxYN, `ppp` = 3SiQo8MJ, `ddd` = E2XwSeqe, `fff` = E5CLHHz6, `hhh` = 2GJUPUrk, `jjj` = 6K5GCZem, `kkk` = CNQQuavw, `lll` = wik1TBPz, `zzz` = 7ESujFzt, `xxx` = HLZ3wicH, `vvv` = 45JhwE8F, `bbb` = D9UiteKB, `pnl` = every unit's result in
   one line each and the total (`deploy/bin/rugsnipe-pnl`), `sss` = the weekly wallet screen; on the Chicago box `www` is still
   the Robinhood copier.**
   **Since Nov 23 (the owner's call, 0.5 SOL, no paper phase): units 4 and 5, `rugsnipe-long-3xe` (3XeFcZKS, `rrr`) and
@@ -100,6 +100,11 @@ Wallet 4's strategies:
   **Since Nov 26: CqCAzte8's unit `rugsnipe-long-cq` (`www`) is stopped and disabled** (the owner's call: 83 real, -0.6648 SOL;
   the weakest of ours in every screen since Nov 25, up 2 of 5 days and negative without its best 2%; its float use
   goes to the other units). `pnl` keeps its record under `www`.
+  **Since Nov 29: unit 21, `rugsnipe-long-d9u` (D9UiteKB, `bbb`), 0.25 SOL, its SOL-priced coins only (`copy_token_coins = false`,
+  new code) of 0.5+ SOL, wallet 4's exit (tp 4x / 600 s / sell pressure 5/60 / stall 180 / its early sale under 1.5x), daily stop 0.5,
+  the usual stop rule** (the first find of the slice search in `sss`, Nov 29: +11.5% a copy on 129 on the tape, +4.6% without the best
+  2%, up 7 of 8 days, blind both ways; no 14-day check, Helius out of credits again; the owner: "add it at 0.25 sol"). `sss slices`
+  shows the slices on the tape and since the search (the forward test). The 21 units skip each other's coins.
   **Since Nov 29: a trailing stop (`trail = [arm, drop]`, new code) on qqq ([1.5, 0.4]) and eee ([2.0, 0.4]) only** (the owner, after
   GB27rt2S rose to 1.77x and fell to 1.11x within a second of wallet 4's sale; their 14 days +2.50 / +1.97 SOL at 1 SOL, 3 of 4
   blocks; every other unit neutral or worse; docs/20 §3). Needs the new binary before the config key (deny_unknown_fields).

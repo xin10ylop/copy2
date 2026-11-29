@@ -170,6 +170,10 @@ pub struct LongCfg {
     /// Copy its buys of SOL-priced coins too (Nov 22, the CqCAzte8 unit), with SOL on their curve; off: only coins
     /// priced in another token, as wallet 4's unit has always copied.
     pub copy_sol_coins: bool,
+    /// Copy its buys of coins priced in another token (on by default: every unit before Nov 29 copied them); off with
+    /// `copy_sol_coins` = a unit of its SOL-priced coins only (Nov 29, D9UiteKB: the slice search found its edge in them,
+    /// analysis/research/2026-11-20/tape_screen/README.md).
+    pub copy_token_coins: bool,
     /// Separate exits for the SOL-coin copies (Nov 22, the CqCAzte8 unit: its SOL coins made the most with tp 2x / 120 s,
     /// its token coins with tp 3x / 420 s / stall 240): with `sol_exits`, a `sol_curve` position takes profit at
     /// `sol_take_profit`, sells at `sol_max_hold_s`, and has its own `sol_sell_pressure` and `sol_stall_s` (0 / [] off);
@@ -240,6 +244,7 @@ impl Default for LongCfg {
             other_state_dirs: vec![],
             join_others: false,
             copy_sol_coins: false,
+            copy_token_coins: true,
             sol_exits: false,
             sol_take_profit: 2.0,
             sol_max_hold_s: 120,
@@ -342,6 +347,9 @@ impl LongCfg {
             || (self.sell_pressure.len() == 3 && self.sell_pressure[0] > 0 && self.sell_pressure[1] > 0))
         {
             return bad("sell_pressure must be [] or [n, w, from] with n > 0 and w > 0 seconds");
+        }
+        if !self.copy_token_coins && !self.copy_sol_coins {
+            return bad("copy_token_coins and copy_sol_coins both off: nothing to copy");
         }
         if !(self.trail.is_empty() || (self.trail.len() == 2 && self.trail[0] > 1.0 && self.trail[1] > 0.0 && self.trail[1] < 1.0)) {
             return bad("trail must be [] or [arm, drop] with arm > 1 and 0 < drop < 1");
@@ -463,10 +471,11 @@ mod tests {
             include_str!("../../../config/long-7es.live.example.toml"),
             include_str!("../../../config/long-hlz.live.example.toml"),
             include_str!("../../../config/long-45j.live.example.toml"),
+            include_str!("../../../config/long-d9u.live.example.toml"),
         ] {
             let u = LongCfg::from_toml_str(src).unwrap();
             assert!(u.validate().is_ok(), "{}: {:?}", u.state_dir, u.validate());
-            assert_eq!(u.other_state_dirs.len(), 19, "{}", u.state_dir);
+            assert_eq!(u.other_state_dirs.len(), 20, "{}", u.state_dir);
             assert!(!u.other_state_dirs.contains(&u.state_dir), "{}", u.state_dir);
         }
     }

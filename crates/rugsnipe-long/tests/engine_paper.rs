@@ -1055,6 +1055,36 @@ fn a_sol_coin_buy_is_copied_only_with_copy_sol_coins() {
     }
 }
 
+/// Nov 29: `copy_token_coins = false` with `copy_sol_coins` = a unit of its SOL-priced coins only (D9UiteKB): its SOL-coin
+/// buy is copied, a token-priced coin's buy is not.
+#[test]
+fn a_sol_coins_only_unit_skips_token_coins() {
+    let mk = |tag: &str, wallet: &str| {
+        let dir = std::env::temp_dir().join(format!("long-engine-solonly-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let cfg = LongCfg {
+            mode: Mode::Log,
+            state_dir: dir.to_string_lossy().into(),
+            copy_wallet: wallet.into(),
+            min_sol: 0.5,
+            copy_sol_coins: true,
+            copy_token_coins: false,
+            ..Default::default()
+        };
+        assert!(cfg.validate().is_ok());
+        Engine::new(cfg, Default::default(), None, Rpc::new("http://127.0.0.1:9"), Oracle::default(), None, None).unwrap()
+    };
+    let mut e = mk("sol", "CqCAzte8TwCDbCBrhjUpsfG6Au9pZPdrTXrVDidKHGAn");
+    e.on_tx(Src::Copied, &fx("cq_buy_sol_4p3FHV"));
+    assert_eq!(e.book.positions.len(), 1, "its SOL-coin buy is copied");
+    assert!(e.book.positions[0].sol_curve);
+    let mut e = mk("tok", "H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg");
+    e.on_tx(Src::Copied, &fx("w4_buy_wsol_multihop"));
+    assert!(e.book.positions.is_empty(), "a token coin is not copied by a SOL-coins-only unit");
+    let both_off = LongCfg { copy_sol_coins: false, copy_token_coins: false, ..Default::default() };
+    assert!(both_off.validate().is_err(), "nothing to copy");
+}
+
 /// Nov 22: `sol_exits` gives the SOL-coin copies their own exits (CqCAzte8: tp 2x / 120 s on SOL coins, tp 3x /
 /// 420 s / stall 240 on the rest). At 2.1x a SOL-coin copy is sold with them and held without them; at 121 s the
 /// same, by its timer.
