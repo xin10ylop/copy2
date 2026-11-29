@@ -100,6 +100,8 @@ Wallet 4's strategies:
   **Since Nov 26: CqCAzte8's unit `rugsnipe-long-cq` (`www`) is stopped and disabled** (the owner's call: 83 real, -0.6648 SOL;
   the weakest of ours in every screen since Nov 25, up 2 of 5 days and negative without its best 2%; its float use
   goes to the other units). `pnl` keeps its record under `www`.
+  **Since Nov 29 afternoon: learned prices (new code)**: a buy paid with a token no float covers was skipped as unvalued (ttt:
+  23 skipped in 6 days, 5 bought); the oracle now asks for that token's price from then on (`wanted.json`; docs/20 §3).
   **Since Nov 29 afternoon: ooo (HtHkKxYN) at 0.25 SOL, daily stop 0.5, by one rule for every unit** (the owner: "all of it go":
   a unit negative live after 40+ trades whose newest 14-day block is negative goes to 0.25; ooo 59 real -0.1950 SOL, newest block -1.0%).
   The deep test's R1 is now fair to busy wallets (positive without its single best coin instead of its best 2%, 2x+ on half its

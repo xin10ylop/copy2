@@ -461,7 +461,9 @@ impl Engine {
             return;
         }
         let Some(v) = t.sol_value else {
-            return self.skip(&t, "its buy has no SOL value (paid in an unpriced token)");
+            // Nov 29: priced from the next refresh on (6LwMLkCe's unit skipped 23 such buys in 6 days, for 5 bought)
+            let learned = if self.oracle.want(t.input_mint) { "; its price is asked for from now on" } else { "" };
+            return self.skip(&t, &format!("its buy has no SOL value (paid in {}, unpriced){learned}", m8(&t.input_mint)));
         };
         if (v as f64) < self.cfg.min_sol * 1e9 {
             // its smaller tiers: not copied, not journaled

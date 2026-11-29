@@ -173,6 +173,10 @@ within a slot** (`exits_pess.py`):
   1,238 buys at 0.5 SOL: `[5, 60, 30]` +6.5 SOL, `180` +6.5, together with `take_profit = 4.0` +75.3 against +56.6,
   3 losing days of 24 against 6, worst day −1.23 against −2.41; picked on two blocks, ahead on the third each time
   (`analysis/research/2026-11-16/signals/`). Trailing stops and "a top holder sells" were tested too and do not help.
+- **Learned prices (Nov 29):** a buy paid with a token no float covers has no SOL value and is skipped; the oracle now asks
+  for that token's price from the next refresh on (at most 30 such tokens a unit, kept in `wanted.json` beside `prices.json`),
+  so the wallet's later buys paid with it are valued. 6LwMLkCe's unit had skipped 23 of its buys in 6 days this way, for 5
+  bought. The skip line now names the token. Engine test `an_unpriced_token_a_wallet_pays_with_is_priced_from_then_on`.
 - **`copy_token_coins` (Nov 29):** on by default; off with `copy_sol_coins` makes a unit of the wallet's SOL-priced coins
   only (D9UiteKB, the first wallet of the slice search). Both off is refused. Engine test
   `a_sol_coins_only_unit_skips_token_coins`.

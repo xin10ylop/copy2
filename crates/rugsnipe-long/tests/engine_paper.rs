@@ -1055,6 +1055,29 @@ fn a_sol_coin_buy_is_copied_only_with_copy_sol_coins() {
     }
 }
 
+/// Nov 29: a buy paid with a token no float covers has no SOL value and is skipped, and the oracle asks for that token's
+/// price from then on (6LwMLkCe's unit skipped 23 such buys in 6 days, for 5 bought); once priced, the same buy is copied.
+#[test]
+fn an_unpriced_token_a_wallet_pays_with_is_priced_from_then_on() {
+    let dir = std::env::temp_dir().join(format!("long-engine-wanted-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let cfg = LongCfg { mode: Mode::Log, state_dir: dir.to_string_lossy().into(), ..Default::default() };
+    let oracle = Oracle::default();
+    let mut e = Engine::new(cfg, Default::default(), None, Rpc::new("http://127.0.0.1:9"), oracle.clone(), None, None).unwrap();
+    let tx = fx("w4_buy_float_direct");
+    e.on_tx(Src::Copied, &tx);
+    assert!(e.book.positions.is_empty(), "unvalued: skipped");
+    let w = oracle.wanted();
+    assert_eq!(w.len(), 1, "its token is asked for: {w:?}");
+    // the next refresh prices it (here by hand, at a rate that values its buy well over min_sol): its buy is copied
+    oracle.set(w[0], 1.0);
+    let mut e = Engine::new(
+        LongCfg { mode: Mode::Log, state_dir: dir.join("b").to_string_lossy().into(), floats: vec![w[0].to_string()], ..Default::default() },
+        Default::default(), None, Rpc::new("http://127.0.0.1:9"), oracle.clone(), None, None).unwrap();
+    e.on_tx(Src::Copied, &tx);
+    assert_eq!(e.book.positions.len(), 1, "valued now: copied");
+}
+
 /// Nov 29: `copy_token_coins = false` with `copy_sol_coins` = a unit of its SOL-priced coins only (D9UiteKB): its SOL-coin
 /// buy is copied, a token-priced coin's buy is not.
 #[test]

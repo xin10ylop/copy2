@@ -35,7 +35,16 @@ struct Px {
 #[derive(Debug, Clone, Default)]
 pub struct Oracle {
     inner: Arc<Mutex<HashMap<Pubkey, Px>>>,
+    /// Tokens a copied wallet paid with that no float covers (Nov 29: 6LwMLkCe's unit skipped 23 of its buys in 6 days,
+    /// "its buy has no SOL value", for 5 bought): asked for with the floats from the next refresh on, so its later buys
+    /// paid with them are valued. Kept in [`WANTED_FILE`] beside the shared answer, so a restart keeps them.
+    wanted: Arc<Mutex<Vec<Pubkey>>>,
 }
+
+/// The tokens a unit learned to price ([`Oracle::want`]), in its state dir.
+pub const WANTED_FILE: &str = "wanted.json";
+/// At most this many learned tokens (the price API takes 50 ids a request, with the floats and SOL).
+pub const MAX_WANTED: usize = 30;
 
 pub fn now_ms() -> u64 {
     std::time::SystemTime::now()
@@ -79,6 +88,28 @@ impl Oracle {
             return Some(1.0);
         }
         self.inner.lock().ok()?.get(mint).map(|p| p.lamports)
+    }
+
+    /// Ask for `mint`'s price from the next refresh on (a token a copied buy was paid with, unpriced). True when it is new.
+    /// The oldest learned token is dropped past [`MAX_WANTED`].
+    pub fn want(&self, mint: Pubkey) -> bool {
+        if mint == c::WSOL_MINT {
+            return false;
+        }
+        let Ok(mut w) = self.wanted.lock() else { return false };
+        if w.contains(&mint) {
+            return false;
+        }
+        w.push(mint);
+        if w.len() > MAX_WANTED {
+            w.remove(0);
+        }
+        true
+    }
+
+    /// The learned tokens.
+    pub fn wanted(&self) -> Vec<Pubkey> {
+        self.wanted.lock().map(|w| w.clone()).unwrap_or_default()
     }
 
     /// Set a price (tests, or a fill's own rate).
@@ -150,9 +181,18 @@ impl Oracle {
             .name("long-oracle".into())
             .spawn(move || {
                 let http = HttpGet::new(Duration::from_secs(10), 1 << 20);
-                let mut ids: Vec<String> = mints.iter().map(|m| m.to_string()).collect();
-                ids.push(c::WSOL_MINT.to_string());
-                let url = format!("{api}?ids={}", ids.join(","));
+                // the tokens learned before a restart
+                let wanted_file = own.as_ref().map(|p| p.with_file_name(WANTED_FILE));
+                if let Some(f) = &wanted_file {
+                    if let Ok(v) = std::fs::read_to_string(f) {
+                        for m in serde_json::from_str::<Vec<String>>(&v).unwrap_or_default() {
+                            if let Ok(m) = m.parse::<Pubkey>() {
+                                me.want(m);
+                            }
+                        }
+                    }
+                }
+                let mut saved = me.wanted();
                 let every_ms = every.as_millis().max(1) as u64;
                 // the units restart together: each asks at a phase of its own
                 if let Some(p) = &own {
@@ -161,6 +201,21 @@ impl Oracle {
                 let (mut last_log, mut refused) = (0u64, 0u32);
                 loop {
                     let now = now_ms();
+                    // the floats, SOL, and the learned tokens (saved when they change)
+                    let wanted = me.wanted();
+                    if wanted != saved {
+                        if let Some(f) = &wanted_file {
+                            let l: Vec<String> = wanted.iter().map(|m| m.to_string()).collect();
+                            if let Err(e) = std::fs::write(f, serde_json::to_string(&l).unwrap_or_default()) {
+                                eprintln!("long oracle: writing {}: {e}", f.display());
+                            }
+                        }
+                        saved = wanted.clone();
+                    }
+                    let mut ids: Vec<String> = mints.iter().map(|m| m.to_string()).collect();
+                    ids.extend(wanted.iter().filter(|m| !mints.contains(m)).map(|m| m.to_string()));
+                    ids.push(c::WSOL_MINT.to_string());
+                    let url = format!("{api}?ids={}", ids.join(","));
                     if let Some((at, body)) = fresh_shared(&others, &ids, now, every_ms) {
                         me.apply_at(&body, at);
                     } else {
@@ -243,6 +298,20 @@ pub fn write_shared(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_wanted_token_is_asked_for_once_and_the_oldest_drops_past_the_cap() {
+        let o = super::Oracle::default();
+        let m = |i: u8| super::Pubkey::new_from_array([i; 32]);
+        assert!(o.want(m(1)) && !o.want(m(1)), "once");
+        assert!(!o.want(super::c::WSOL_MINT), "SOL is always priced");
+        for i in 2..=(super::MAX_WANTED as u8 + 1) {
+            o.want(m(i));
+        }
+        let w = o.wanted();
+        assert_eq!(w.len(), super::MAX_WANTED);
+        assert!(!w.contains(&m(1)) && w.contains(&m(super::MAX_WANTED as u8 + 1)), "the oldest dropped");
+    }
+
     use super::*;
 
     #[test]
