@@ -739,3 +739,16 @@ test when Helius has credits. On the list: EDMURKVC (#1 by the mean, +54.7% a co
 screens), FSjFSJtt (6 of 7, new), 7ESujFzt (still 4 of 4), the slice picks seen on both slice screens (BD22y8AN, 6WEhBp8X,
 5iRNttew, 8Mdf76LG, HbSmPSdL, BBYmAj5w, 8nNZEuuA, 8cztdSB5, EDa3yhvX for its group of five) and three new ones (3MvdJEq5,
 HHJaweKn, DCgZR7U5). Out by their 14-day test on Helius: 5JUCND3w, CvRhs2dG, 2z2q5gk8, ABvB7nat.
+
+**`sss` on the box, Nov 29 ~14:39 box time (the owner's paste; 9 days of tape).** Where the running units' wallets stand
+on the regular lists (consistency rank among 1,844, on all their copies of 0.5+ SOL):
+iii Bing35WC #7 (+9.2% a copy, +7.4% without the best 2%, up 6 of 7 days), kkk CNQQuavw #13 (+9.6%, 7 of 9; #2 of the
+best-coin list), uuu GqWfqfG6 #14 (+7.1%, 7 of 9), rrr 3XeFcZKS #17 (+5.3%, 7 of 9), xxx HLZ3wicH in the "consistency std"
+top 15 (+25.9% std on 47) and #4 of the best-coin list; low or out: eee #169 (-3.1%, 5 of 9), ooo #305, ttt #584, yyy #863
+(+1.3% on all, its token coins +4.4% on 41), qqq out as a launch bundle (its token 1.3+ coins +0.8%, 6 of 9). Live at the
+same time (`pnl`): uuu +5.25, yyy +3.65, rrr +3.19, iii +0.76, eee +0.24 SOL. A wallet's rank on all its coins does not
+judge the unit, which copies a slice (yyy's token coins, qqq's token 1.3+). By "stakes a day" (TOPDAY30) #1 and #2 are
+8nNZEuuA and 4S5L64Va (one trader; its own history checked Nov 21: new on Nov 19, -37.47 SOL itself in 3 days; 8nNZEuuA's
+history never fetched); iii #36, uuu #85, qqq not on it. The unvalued skips in 6 days, before learned prices went live:
+qqq 138, rrr 26, ttt 23, uuu 13, yyy 5, eee 2. The benchmark table and the agreement line now follow the twelve running
+units (they still listed www and ppp and missed hhh, kkk, xxx and vvv).
