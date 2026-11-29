@@ -279,15 +279,17 @@ if WALLET:
                 bp = sum(1 for i in range(4) if (bk == i).any() and vv_[bk == i].mean() > 0)
                 big = len({d for d, y in zip(dys, vv_) if y >= 100}); nd = len(set(dys))
                 r1 = vv_.mean() > 3 and wo1 > 0 and bp >= 3 and big >= nd / 2; vd[e] = (r1, vv_.mean(), wo1, bp, big, nd)
-            r3 = len(okt) >= 40
+            # Nov 29: R3 also asks for copies on 4+ days: EDMURKVC "passed" on 326 copies of ONE day (11-29), where "3 of 4 blocks"
+            # and "2x+ on half its days" mean nothing (without its best 2% -13.6%), as the owner said of it on Nov 29
+            r3 = len(okt) >= 40 and len(set(dys)) >= 4
             lt = [x[3]["std_late"] / STAKE * 100 for x in okt if x[3].get("std_late") is not None]
             oc_ = [own[(W_, x[4])] for x in okt if (W_, x[4]) in own]; osold = sum(o[1] - o[0] for o in oc_ if o[3] >= 0.99 * o[2])
             fast_ = np.mean([x[3]["_its_hold"] < 15 for x in okt]); last_d = max(dys)
             gap = (dt_.datetime.fromtimestamp(t_last, dt_.timezone.utc).date() - dt_.datetime.strptime(f"{dt_.datetime.now().year}-{last_d}", "%Y-%m-%d").date()).days
             passes = [e for e in EXW if vd[e][0]]
             # PASS on the standard exit, as the deep test's R1 names it; the other exits are shown, not used (six tries would pass more by luck)
-            print(f"TAPE VERDICT {W_[:8]}: {'PASS' if vd['std'][0] and r3 else 'FAIL'} (R1 on the standard exit {'yes' if vd['std'][0] else 'NO'}; other exits passing: {', '.join(e for e in passes if e != 'std') or 'none'}; R3 40+ copies "
-                  f"{'yes' if r3 else 'NO'}, {len(okt)}) | std {vd['std'][1]:+.1f}% a copy, w/o its best coin {vd['std'][2]:+.1f}%, {vd['std'][3]}/4 blocks, "
+            print(f"TAPE VERDICT {W_[:8]}: {'PASS' if vd['std'][0] and r3 else 'FAIL'} (R1 on the standard exit {'yes' if vd['std'][0] else 'NO'}; other exits passing: {', '.join(e for e in passes if e != 'std') or 'none'}; R3 40+ copies on 4+ days "
+                  f"{'yes' if r3 else 'NO'}, {len(okt)} on {len(set(dys))} days) | std {vd['std'][1]:+.1f}% a copy, w/o its best coin {vd['std'][2]:+.1f}%, {vd['std'][3]}/4 blocks, "
                   f"2x+ on {vd['std'][4]} of {vd['std'][5]} days; a slot later {np.mean(lt) if lt else float('nan'):+.1f}% | own sold-out {osold:+.2f} SOL | "
                   f"sold within 15 s {100 * fast_:.0f}% | last buy {last_d}" + ("  QUIET" if gap >= 2 else ""))
             for e in EXW:

@@ -818,3 +818,16 @@ deep test's rules (R1 over +3% a copy, positive without its single best coin, 3+
 days; R3 40+ copies) on the standard exit with the fair entry, the other exits shown but not used, the same exit a slot
 later, its own result, the share it sold within 15 s, and its last day with a buy (QUIET at 2+ days). The tape holds 8 days
 (Nov 21 on) where Helius gave 14, and curve trades only (no pool trades). `sss wallets show` ends with all the verdicts.
+
+**The tape verdicts, Nov 29 20:52-21:23 box time (the owner's paste; 15 wallets, fair entry).** The check on our own: **rrr
+PASS** (+18.6% a copy, +16.3% without its best coin, 4/4 blocks, 2x+ on 6 of 9 days, a slot later +14.4%) and **eee FAIL**
+(-0.2%, 2/4 blocks, 3 of 9 days): the verdict agrees with live. Candidates:
+- **PASS: CyfC2BYE** (44 copies, +15.7%, +11.8% without its best coin, 4/4, 2x+ on 6 of 9 days, a slot later +11.0%, own
+  +11.40 SOL, sold within 15 s 34%) and **2AAyebZF** (40, +19.2%, +14.2%, 4/4, 6 of 9, a slot later +14.4%, own +10.12, 35%):
+  the same days and nearly the same results (held -25.3 / +36.9 / +70.8 on 11-24 / 26 / 27 for both): one trader, launch buyers.
+- **6HpWkb1D: FAIL on the standard exit** (2/4 blocks) **but R1 on wallet 4's exit**, the exit its slice search picked blind
+  (all 0.5+ w4: +15.1% / +16.0% blind): +16.6% a copy on 153, +14.3% without its best coin, 4/4, 2x+ on 8 of 9 days, own +19.39.
+- **EDMURKVC "PASS" on 326 copies of one day (11-29)**: not a pass; R3 now asks for copies on 4+ days (9fp59R9w: 218 on one day).
+- Too few copies (R1 yes, R3 no): 7ESujFzt 27, 9omZBh9v 22. QUIET (last buy 11-26): 2yHv3gsg, 5YtS3aPd.
+- FAIL: D4CSsDUs (std -3.3%; w4 +5.5% on 424, 4/4), 8Mdf76LG (+3.0%, +0.8% without its best coin), B3iNwRBD (+2.0% without its
+  best coin, 2 burst days), F6rhzZiQ (-3.1% without its best coin).
