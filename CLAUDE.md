@@ -176,6 +176,10 @@ Wallet 4's strategies:
   `analysis/research/2026-11-26/small_buys/`): `ppp` (3SiQo8MJ) `min_sol = 0.1` (its 0.1-0.25 SOL buys +10.6% a copy on 168,
   both halves positive), `yyy` (6nNzEg86) `min_sol = 0.25` (its 0.25-0.5 SOL buys +23.2% on 51, one block carrying it). Every
   other unit's smaller buys replayed flat or negative: their floors stay.
+  **Since Nov 29 evening: HtHkKxYN's unit (`ooo`, `rugsnipe-long-htk`) is stopped and disabled, and CgyPomTG's (`eee`) is at 0.25 SOL,
+  daily stop 0.5** (the owner, after the fair-entry screen: ooo 59 real -0.1950 SOL, consistency #452, its slice blind -4.8% / -6.3%,
+  live -2.0% a copy against the model's -3.6%; eee 40 real +0.1743 SOL, #616, blind -16.0% / +1.4%, live -0.5% against the model's
+  +5.3%, the one unit under every model; judge it again at ~60 trades). `pnl` keeps ooo's record.
   **Since Nov 29 evening: 3XeFcZKS's unit (`rrr`) at 1.0 SOL a copy, daily stop 2.0** (the owner: "shouldnt we put rrr at 1 sol?": 29 real,
   +3.1925 SOL at 0.5; `sss match` live +17.1% a copy on 27 against the model's +20.5%; #1 by consistency on the fair-entry screen, up 9
   of 9 days; `analysis/research/2026-11-20/tape_screen/` README, Nov 29).

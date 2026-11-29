@@ -805,3 +805,9 @@ qqq). New on top: 8Mdf76LG (launch buyer, 7 of 7 days but +1.3% without the best
 +11.0% a slot later), D4CSsDUs (SOL 1.0+, w4, 230, +10.1%, 8 of 9, own +167.55; all its coins -3.5%). Added to the watch
 list with their own start (Nov 29 16:00 UTC, the end of this tape; `watch_slices.txt` takes a 5th field): 6HpWkb1D,
 D4CSsDUs, 9omZBh9v, 2yHv3gsg; 7ESujFzt is on it since Nov 28.
+
+**Nov 29 evening, after the fair-entry screen: ooo stopped, eee to 0.25 SOL, rrr to 1.0 SOL** (the owner ran all three). ooo
+(HtHkKxYN): negative on every measure (live 59 real -0.1950 SOL; consistency #452; slice blind -4.8% / -6.3%; `sss match` live
+-2.0% a copy, model -3.6%). eee (CgyPomTG): live +0.1743 SOL on 40, #616, slice blind -16.0% / +1.4%, live -0.5% against the
+own-slot model's +5.3%; its Nov 13-27 Helius test was good, so cut, not stopped. rrr: #1 by consistency, live +3.1925 SOL on 29
+at 0.5. The benchmark, the agreement line and `sss match` follow the eleven running units.

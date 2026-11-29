@@ -594,8 +594,8 @@ def agree(G, lo, hi):
 t_lo, t_mid, t_hi = t_first, mid, t_last + 1
 OURS = [W4, "CgyPomTGt9BFqnjBdRS38BCBUZvtMJDf3aKQy8sMTVKX", "3XeFcZKSn8WzqoDAm5vvgbdfkU82rMmhJfp1q4LXtnX6", "6LwMLkCeEAqYp9Pv33ujrgd9uF987zPXdGKr9Z9sebh5",
         "6nNzEg86rbY4J1Z6euDn9iQoih8uaSj6ZVZHZVvFxjJf", "GqWfqfG6Mt6RL8BKUWiBkirqzycUc15bgZVtFERQzxJ8", "Bing35WCqmhUwFBJ9xVNfMoNpECj8vdWEr5hD5wYyobc",
-        "HtHkKxYN43BdJ8QJU1srMa3bqjpncLFcZgVCX8yU3AJS", "2GJUPUrkxs6RZfJCgRncf1Xq9Xe6MbuDynVaoiiPKoJ4", "CNQQuavwL3WgXfvV51gGcT36dCVYAW7CuAhPgDgqKmKk",
-        "HLZ3wicHLAAj9adoAZtwKpRZvjmCdwVRZddsdN2hDUs7", "45JhwE8FLmmDG2y437sjVsWVVJ3jmJuqF78XCCK4AVQH"]   # Nov 29: the twelve running units
+        "2GJUPUrkxs6RZfJCgRncf1Xq9Xe6MbuDynVaoiiPKoJ4", "CNQQuavwL3WgXfvV51gGcT36dCVYAW7CuAhPgDgqKmKk",
+        "HLZ3wicHLAAj9adoAZtwKpRZvjmCdwVRZddsdN2hDUs7", "45JhwE8FLmmDG2y437sjVsWVVJ3jmJuqF78XCCK4AVQH"]   # Nov 29: the running units (ooo stopped Nov 29 evening)
 print(f"\nagreement: copies of a good wallet's buy by how many OTHER good wallets bought the coin in the hour before (5-exit mean, % a copy):")
 for lab, G, lo, hi in (("top %d by consistency on half 1, scored on half 2" % AN, half_rank(t_lo, t_mid), t_mid, t_hi),
                        ("top %d by consistency on half 2, scored on half 1" % AN, half_rank(t_mid, t_hi), t_lo, t_mid),
@@ -606,10 +606,10 @@ for lab, G, lo, hi in (("top %d by consistency on half 1, scored on half 2" % AN
 BENCH = [("qqq wallet 4", W4, "token", 1.3), ("eee CgyPomTG", "CgyPomTGt9BFqnjBdRS38BCBUZvtMJDf3aKQy8sMTVKX", "all", 0.5),
          ("rrr 3XeFcZKS", "3XeFcZKSn8WzqoDAm5vvgbdfkU82rMmhJfp1q4LXtnX6", "all", 0.5), ("ttt 6LwMLkCe", "6LwMLkCeEAqYp9Pv33ujrgd9uF987zPXdGKr9Z9sebh5", "token", 0.5),
          ("yyy 6nNzEg86", "6nNzEg86rbY4J1Z6euDn9iQoih8uaSj6ZVZHZVvFxjJf", "token", 0.5), ("uuu GqWfqfG6", "GqWfqfG6Mt6RL8BKUWiBkirqzycUc15bgZVtFERQzxJ8", "all", 0.5),
-         ("iii Bing35WC", "Bing35WCqmhUwFBJ9xVNfMoNpECj8vdWEr5hD5wYyobc", "all", 0.5), ("ooo HtHkKxYN", "HtHkKxYN43BdJ8QJU1srMa3bqjpncLFcZgVCX8yU3AJS", "all", 0.5),
+         ("iii Bing35WC", "Bing35WCqmhUwFBJ9xVNfMoNpECj8vdWEr5hD5wYyobc", "all", 0.5),
          ("hhh 2GJUPUrk", "2GJUPUrkxs6RZfJCgRncf1Xq9Xe6MbuDynVaoiiPKoJ4", "all", 0.5), ("kkk CNQQuavw", "CNQQuavwL3WgXfvV51gGcT36dCVYAW7CuAhPgDgqKmKk", "all", 1.0),
          ("xxx HLZ3wicH", "HLZ3wicHLAAj9adoAZtwKpRZvjmCdwVRZddsdN2hDUs7", "all", 0.5), ("vvv 45JhwE8F", "45JhwE8FLmmDG2y437sjVsWVVJ3jmJuqF78XCCK4AVQH", "all", 0.5)]
-# Nov 29: the twelve running units (www and ppp stopped; hhh, kkk, xxx, vvv added; rrr all coins since Nov 27). The tape
+# Nov 29: the running units (ooo stopped Nov 29 evening) (www and ppp stopped; hhh, kkk, xxx, vvv added; rrr all coins since Nov 27). The tape
 # holds buys of MIN_SOL+ only, so xxx's and vvv's 0.1+ and yyy's 0.25+ show here from 0.5.
 rank_mean = {r_[1]: i + 1 for i, r_ in enumerate(rk)}; rank_cons = {r_[2]: i + 1 for i, r_ in enumerate(cr)}
 print(f"\nbenchmark, our copied wallets (rank among {len(rk)} by TOPMEAN, among {len(cr)} by consistency; all copies | the coins its unit copies):")
@@ -852,7 +852,7 @@ KNOWN = [("loser", "www CqCAzte8", "CqCAzte8TwCDbCBrhjUpsfG6Au9pZPdrTXrVDidKHGAn
          ("winner", "uuu GqWfqfG6", "GqWfqfG6Mt6RL8BKUWiBkirqzycUc15bgZVtFERQzxJ8"), ("winner", "rrr 3XeFcZKS", "3XeFcZKSn8WzqoDAm5vvgbdfkU82rMmhJfp1q4LXtnX6"),
          ("winner", "yyy 6nNzEg86", "6nNzEg86rbY4J1Z6euDn9iQoih8uaSj6ZVZHZVvFxjJf"), ("live", "kkk CNQQuavw", "CNQQuavwL3WgXfvV51gGcT36dCVYAW7CuAhPgDgqKmKk"),
          ("live", "xxx HLZ3wicH", "HLZ3wicHLAAj9adoAZtwKpRZvjmCdwVRZddsdN2hDUs7"), ("live", "vvv 45JhwE8F", "45JhwE8FLmmDG2y437sjVsWVVJ3jmJuqF78XCCK4AVQH"),
-         ("live", "eee CgyPomTG", "CgyPomTGt9BFqnjBdRS38BCBUZvtMJDf3aKQy8sMTVKX"), ("live", "ooo HtHkKxYN", "HtHkKxYN43BdJ8QJU1srMa3bqjpncLFcZgVCX8yU3AJS")]
+         ("live", "eee CgyPomTG", "CgyPomTGt9BFqnjBdRS38BCBUZvtMJDf3aKQy8sMTVKX"), ("loser", "ooo HtHkKxYN", "HtHkKxYN43BdJ8QJU1srMa3bqjpncLFcZgVCX8yU3AJS")]
 full = {u[:8]: u for u in by}
 print("\nthe fast-flip check on the wallets we know (all their copies of 0.5+ SOL; std = the standard exit as modeled, late = landing a slot later):")
 print(f"  {'':7s} {'wallet':14s} {'copies':>6s} {'fast':>5s} {'std':>7s} {'late':>7s}   on its fast-sold copies: std / late")
