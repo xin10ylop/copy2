@@ -56,6 +56,38 @@ NF = len(NAMES)
 WID = {}
 KNOWN = set()
 TOPS = {}                                # (wallet, coin) -> its 5 biggest other holders at the buy (the exits' copies only)
+# v3 (the owner: "maybe it can discover stuff we never ever thought of"): ~85 automatic measurements over 6 windows, the
+# creator's earlier coins and the trade rhythm, for the copies of our units and screened wallets and a fixed 25% of the
+# other coins, saved with every other measurement and the exits' results to FEAT_OUT for a model (d2_learn.py) to search
+CRE = {}                                 # creator -> its coins on the tape (to 50)
+RECENTW = {}                             # wallet -> its last trade on the tape, within 2 h ("fresh" = not seen for 2 h)
+AIDX = {}; AFLAT = array.array("f")
+WINS = (5, 15, 30, 60, 120, 300)
+AUTO_STATS = ["buys", "sells", "buy_sol", "sell_sol", "uniq_buyers", "uniq_sellers", "price_chg", "max_trade_sol", "buy_size_cv",
+              "same_size_share", "same_slot_share", "fresh_buyer_share", "trades"]
+ANAMES = [f"w{w}_{st}" for w in WINS for st in AUTO_STATS] + ["creator_prev_coins", "creator_best_prev_mcap", "creator_since_last_s",
+                                                              "gap_last_trade_s", "gap_median_60s", "coin_best_mcap_so_far"]
+EXT2 = lambda u, m: u in KNOWN or zlib.crc32(m.encode()) % 100 < 25
+
+
+def auto(s, t, m):
+    nan = float("nan"); rec = s["rec"]; out = []
+    T = np.array([x[0] for x in rec], float); Q = np.array([x[1] for x in rec], float); P = np.array([x[2] for x in rec], float)
+    U = [x[3] for x in rec]; SL = np.array([x[4] for x in rec]); FR = np.array([x[5] for x in rec], bool)
+    for w in WINS:
+        k = T >= t - w; n = int(k.sum())
+        if not n: out += [0, 0, 0.0, 0.0, 0, 0, 1.0, 0.0, nan, nan, nan, nan, 0]; continue
+        q, b = Q[k], Q[k] > 0; idx = np.flatnonzero(k); bq = q[b]
+        sizes = np.round(np.abs(q), 3); _, cnt = np.unique(sizes, return_counts=True)
+        _, scnt = np.unique(SL[k], return_counts=True)
+        out += [int(b.sum()), int((~b).sum()), float(bq.sum()), float(-q[~b].sum()), len({U[i] for i in idx if Q[i] > 0}),
+                len({U[i] for i in idx if Q[i] <= 0}), float(s["px"] / P[idx[0]]) if P[idx[0]] else nan, float(np.abs(q).max()),
+                float(bq.std() / bq.mean()) if len(bq) > 1 and bq.mean() > 0 else nan, float(cnt[cnt > 1].sum() / n),
+                float(scnt[scnt > 1].sum() / n), float(FR[k][b].mean()) if b.any() else nan, n]
+    prev = [x for x in CRE.get(s["dev"], []) if x != m and x in FS]
+    out += [len(prev), max((FS[x]["hm"] for x in prev), default=nan), t - max((FS[x]["t0"] for x in prev), default=nan),
+            t - T[-1] if len(T) else nan, float(np.median(np.diff(T[T >= t - 60]))) if (T >= t - 60).sum() > 2 else nan, s["hm"]]
+    return out
 CUR = None                               # set by s1_screen's settle() before each model(): (creator, top holders, exits on)
 # the exits on the coin's behaviour are computed for our running units' and screened wallets' copies and a fixed 3% of
 # the other coins (by the coin's address), to stay inside the screen's memory
@@ -104,8 +136,10 @@ def _st(m, t, user):
     if s is None:
         s = FS[m] = {"t0": t, "n": 0, "nu": 0, "buyers": {}, "nbuy": 0, "dev": user, "devtok": 0.0, "devsold": 0.0,
                      "devsol": 0.0, "hi": 0.0, "px": 0.0, "vq": 0.0, "rate": 1.0, "maxb": 0.0, "big": [], "rec": collections.deque(),
-                     "slot0": None, "bund": set(), "rt": 0, "rtvol": 0.0, "vol": 0.0, "rep": 0}
+                     "slot0": None, "bund": set(), "rt": 0, "rtvol": 0.0, "vol": 0.0, "rep": 0, "tl": t, "hm": 0.0}
         NEWC.append(t)
+        c = CRE.setdefault(user, [])
+        if len(c) < 50: c.append(m)
     return s
 
 
@@ -125,10 +159,10 @@ def feat(r, sol, rate, t_first):
         early = []; tops = ()
     else:
         rec = s["rec"]
-        while rec and rec[0][0] < t - 120: rec.popleft()
-        f30 = sum(x[1] for x in rec if x[0] >= t - 30); f120 = sum(x[1] for x in rec)
+        while rec and rec[0][0] < t - 300: rec.popleft()
+        f30 = sum(x[1] for x in rec if x[0] >= t - 30); f120 = sum(x[1] for x in rec if x[0] >= t - 120)
         b30 = sum(1 for x in rec if x[0] >= t - 30 and x[1] > 0)
-        p30 = next((x[2] for x in rec if x[0] >= t - 30), s["px"]); p120 = rec[0][2] if rec else s["px"]
+        p30 = next((x[2] for x in rec if x[0] >= t - 30), s["px"]); p120 = next((x[2] for x in rec if x[0] >= t - 120), s["px"])
         mcap = s["vq"] * s["rate"] / 1e9
         f = [t - s["t0"] if s["t0"] > t_first + 1800 else nan, mcap, s["n"], s["nu"], s["nbuy"] / max(1, s["n"]),
              f30, f120, b30, s["px"] / p30 if p30 else nan, s["px"] / p120 if p120 else nan, s["px"] / s["hi"] if s["hi"] else nan,
@@ -146,6 +180,9 @@ def feat(r, sol, rate, t_first):
             f += [nan] * 9; tops = ()
         early = [WID.setdefault(w, len(WID)) for w in s["big"][:30]]
     if tops: TOPS[(u, m)] = tops
+    if EXT2(u, m):
+        AIDX[(u, m)] = len(AFLAT) // len(ANAMES)
+        AFLAT.extend(auto(s, t, m) if s is not None else [nan] * len(ANAMES))
     FEATS[(u, m)] = len(EOFF)
     FLAT.extend(f); EOFF.append(len(EFLAT)); ELEN.append(len(early)); EFLAT.extend(early)
     wb.append(t)
@@ -184,15 +221,18 @@ def upd(r, rate):
             if v is None: v = b[u] = [0.0, 0.0, False, 0]
             v[0] -= tok; v[2] = True
             if v[3] and t - v[1] <= 60: s["rt"] += 1; s["rtvol"] += q
-    s["rec"].append((t, q if r["is_buy"] else -q, s["px"]))
-    if s["n"] % 2000 == 0:   # an old busy coin: keep its counts, let its recent trades go
-        while s["rec"] and s["rec"][0][0] < t - 120: s["rec"].popleft()
+    lt = RECENTW.get(u); RECENTW[u] = t
+    s["rec"].append((t, q if r["is_buy"] else -q, s["px"], u, r["slot"], lt is None or lt < t - 7200))
+    s["tl"] = t; s["hm"] = max(s["hm"], vq * (rate or s["rate"]) / 1e9)
+    if s["n"] % 2000 == 0:   # an old busy coin: keep its counts, let its older trades go
+        while s["rec"] and s["rec"][0][0] < t - 300: s["rec"].popleft()
 
 
 def prune(t):
     """coins quiet for 2 hours keep only what a later buy needs"""
-    for m in [m for m, s in FS.items() if s["buyers"] is not None and (not s["rec"] or s["rec"][-1][0] < t - 7200)]:
+    for m in [m for m, s in FS.items() if s["buyers"] is not None and s["tl"] < t - 7200]:
         s = FS[m]; s["rec"] = collections.deque(); s["buyers"] = None; s["big"] = s["big"][:30]
+    for w in [w for w, lt in RECENTW.items() if lt < t - 7200]: del RECENTW[w]
 
 
 EXITS = [("std", "today's standard: tp 3x, 420 s, stall 240"), ("w4", "wallet 4's: tp 4x, 600 s, sell pressure, stall 180, its early sale"),
@@ -258,8 +298,33 @@ def xreport(ok, by, mid, STAKE, units):
             print(f"    {cmd:4s} {W_[:8]} {len(xs):4d} copies: its exit ({e}) {own_:+6.1f}%, the pick {pk_:+6.1f}%")
 
 
+def save(out, own, by, mid, STAKE, units, path):
+    """every sampled copy's measurements and results, for d2_learn.py"""
+    kinds = {"all": lambda x: True, "SOL": lambda x: x[5], "token": lambda x: not x[5]}
+    uof = {}
+    for i, (cmd, W_, kn, fl, e) in enumerate(units):
+        for x in by.get(W_, []):
+            if x[3] != "refused" and x[2] >= fl - 1e-9 and kinds[kn](x): uof[(x[0], x[4])] = (i, e)
+    xs = [x for x in out if x[3] != "refused" and (x[0], x[4]) in AIDX and (x[0], x[4]) in FEATS]
+    if not xs: return
+    AF = np.frombuffer(FLAT, dtype=np.float32).reshape(-1, NF); AA = np.frombuffer(AFLAT, dtype=np.float32).reshape(-1, len(ANAMES))
+    X = np.hstack([AF[[FEATS[(x[0], x[4])] for x in xs]], AA[[AIDX[(x[0], x[4])] for x in xs]]])
+    wl = {}; wi = np.array([wl.setdefault(x[0], len(wl)) for x in xs], np.int32)
+    ui = np.array([uof.get((x[0], x[4]), (-1, None))[0] for x in xs], np.int16)
+    yu = np.array([x[3][uof[(x[0], x[4])][1]] / STAKE * 100 if (x[0], x[4]) in uof else np.nan for x in xs], np.float32)
+    nx = len(XNAMES); XS = np.array([x[3]["_xs"] if "_xs" in x[3] else np.full(nx, np.nan, np.float32) for x in xs], np.float32) / STAKE * 100
+    np.savez_compressed(path, X=X.astype(np.float32), names=np.array(NAMES + ANAMES), t=np.array([x[1] for x in xs], np.float64),
+                        y_std=np.array([x[3]["std"] / STAKE * 100 for x in xs], np.float32), y_w4=np.array([x[3]["w4"] / STAKE * 100 for x in xs], np.float32),
+                        y_unit=yu, unit=ui, units=np.array([u[0] for u in units] or ["-"]), wallet=wi, sol=np.array([x[2] for x in xs], np.float32),
+                        solcoin=np.array([x[5] for x in xs], bool), xs=XS, xnames=np.array(XNAMES), mid=np.float64(mid))
+    print(f"\nsaved {len(xs):,} copies x {X.shape[1]} measurements for the model: {path} (sss discover)")
+
+
 def report(out, own, by, mid, t_first, STAKE, units):
     """units: [(cmd, wallet, kind filter, floor, exit)]"""
+    import os
+    try: save(out, own, by, mid, STAKE, units, os.environ.get("FEAT_OUT", "/tmp/features.npz"))
+    except Exception as ex: print(f"\n(the matrix was not saved: {ex!r})")
     exits([x for x in out if x[3] != "refused"], by, mid, STAKE, units)
     xreport([x for x in out if x[3] != "refused"], by, mid, STAKE, units)
     ok = [x for x in out if x[3] != "refused" and (x[0], x[4]) in FEATS]

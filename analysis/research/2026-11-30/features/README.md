@@ -32,6 +32,18 @@ are other metrics we never tested that might be super important, how can we disc
    exits (which carry the sell-pressure and stall rules), picked on half 1 and scored on half 2, on our running units'
    slices and on a fixed 3% sample of every other wallet's coins (the memory limit).
 
+4. **v3 (the owner: "even stuff that arent here, maybe it can discover stuff we never ever thought of"):** ~85 automatic
+   measurements over 6 windows (5 / 15 / 30 / 60 / 120 / 300 s: buys, sales, their SOL, different buyers and sellers, the
+   price change, the biggest trade, how alike the buy sizes are, identical sizes (bots), trades sharing a slot (bundles),
+   fresh buyers (not seen on the tape for 2 h)), the creator's earlier coins (how many, their best market cap, how long
+   ago), the trade rhythm; for our units' and screened wallets' copies and a fixed 25% of the other coins. `sss features`
+   saves them with every other measurement and the results to `/var/lib/rugsnipe-screen/features.npz`; **`sss discover`**
+   (`d2_learn.py`, scikit-learn in its own environment `/opt/rugsnipe/rvenv`, a few minutes) teaches a model of
+   gradient-boosted trees on half 1 to score each copy within its wallet, free to combine anything, and judges it on half
+   2: the half-2 copies in five groups by its score, the same model on shuffled results (the noise), what it uses
+   (permutation importance) with each measurement's half-2 groups, and skipping its bottom fifth on our units. On a
+   synthetic tape with a planted pattern it found it (+89.6 points top against bottom, shuffled +7.9).
+
 Not on the tape, so not here: social signals (X, Telegram calls), holder lists (need an RPC per coin), coins after they
 leave the curve (PumpSwap). Tested by a synthetic tape only before the first run.
 

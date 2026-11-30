@@ -108,6 +108,22 @@ if [ "$1" = features ]; then
   if [ "$2" = show ]; then set -- wallets show; else sudo -v || exit 1; sudo install -d -m 755 $D; set -- wallets "$(matchspec "$RUNNING_UNITS")"; fi
   MODEVAR=FEAT; MODEPAT='^the feature test'
 fi
+# Nov 30: sss discover  a model searches the matrix `sss features` saved (../../2026-11-30/features/d2_learn.py): taught on half
+# 1, judged on half 2, against a shuffled-results run (the noise), what it uses, and skipping its bottom fifth on our units.
+# A few minutes. The first run makes its own Python environment with scikit-learn (/opt/rugsnipe/rvenv; the bots' own is
+# not touched). `sss discover show` prints it again.
+if [ "$1" = discover ]; then
+  if [ "$2" = show ]; then cat $D/discover.txt 2>/dev/null || echo "no result yet"; exit 0; fi
+  cd ~/rugsnipe || exit 1; git pull --ff-only -q && git log --oneline -1; sudo -v || exit 1
+  [ -s $D/features.npz ] || { echo "no saved matrix yet: run sss features first"; exit 1; }
+  if [ ! -x /opt/rugsnipe/rvenv/bin/python ]; then
+    echo "making the model's Python environment (once, about a minute)"
+    sudo python3 -m venv /opt/rugsnipe/rvenv && sudo /opt/rugsnipe/rvenv/bin/python -m pip install -q --upgrade pip numpy scikit-learn || exit 1
+  fi
+  echo "the model's search on $(date -r $D/features.npz '+%b %d %H:%M') (box time), a few minutes:"
+  sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-11-30/features/d2_learn.py $D/features.npz 2>&1 | sudo tee $D/discover.txt
+  exit 0
+fi
 if [ "$1" = risk ]; then
   if [ "$2" = show ]; then
     cat $D/risk_live.txt 2>/dev/null; echo; set -- wallets show
@@ -175,7 +191,7 @@ if [ "$1" = wallets ]; then
     echo "a wallets check is already running (for: $(cat $D/wallets.list 2>/dev/null)): following it, not restarted; run yours after it"
   else
     echo "$2" | sudo tee $D/wallets.list > /dev/null; date +%s | sudo tee $D/wallets.start > /dev/null
-    sudo systemd-run --unit=$UW --collect -q -p MemoryMax=8G -p Nice=19 --setenv=COST=0.0064 --setenv=MIN_HOLD=20 --setenv=ENTRY="${ENTRY:-own}" --setenv=GRID_OUT=$D/grid --setenv=$MODEVAR="$2" \
+    sudo systemd-run --unit=$UW --collect -q -p MemoryMax=8G -p Nice=19 --setenv=COST=0.0064 --setenv=MIN_HOLD=20 --setenv=ENTRY="${ENTRY:-own}" --setenv=GRID_OUT=$D/grid --setenv=FEAT_OUT=$D/features.npz --setenv=$MODEVAR="$2" \
       /bin/bash -c "/opt/rugsnipe/venv/bin/python -I ~ops/rugsnipe/analysis/research/2026-11-20/tape_screen/s1_screen.py /var/lib/rugsnipe-tape 0.5 20 > $WO 2>&1" || exit 1
     echo "wallets check started in the background (about 20-25 minutes)."
   fi
