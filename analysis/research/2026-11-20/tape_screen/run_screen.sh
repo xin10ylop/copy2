@@ -101,6 +101,13 @@ RUNNING_UNITS=qqq,rrr,ttt,yyy,uuu,iii,hhh,kkk,xxx,nnn,jam
 # Nov 30: sss risk  can a rule cut the bad days and keep the winnings? (../../2026-11-30/risk/): at once, the rules on every
 # unit's live trades (stopped units too: real money); then in the background the same rules on the tape (the running units'
 # slices with their exits), about 20 minutes; `sss risk show` prints both again
+# Nov 30: sss features  which measurements of a coin at the copied buy (its flow, price path, curve, creator, earlier buyers,
+# first-half winners among them, the market's pace) pick better copies on data they never saw (../../2026-11-30/features/),
+# about 30 minutes; `sss features show` prints it again
+if [ "$1" = features ]; then
+  if [ "$2" = show ]; then set -- wallets show; else sudo -v || exit 1; sudo install -d -m 755 $D; set -- wallets "$(matchspec "$RUNNING_UNITS")"; fi
+  MODEVAR=FEAT; MODEPAT='^the feature test'
+fi
 if [ "$1" = risk ]; then
   if [ "$2" = show ]; then
     cat $D/risk_live.txt 2>/dev/null; echo; set -- wallets show
@@ -153,7 +160,8 @@ if [ "$1" = all ]; then
 fi
 if [ "$1" = wallets ]; then
   UW=rugsnipe-screen-w; WO=$D/wallets.txt
-  wshow() { if grep -q '^the risk rules on the tape' $WO 2>/dev/null; then sed -n '/^the risk rules on the tape/,$p' $WO;
+  wshow() { if grep -q '^the feature test' $WO 2>/dev/null; then sed -n '/^the feature test/,$p' $WO;
+    elif grep -q '^the risk rules on the tape' $WO 2>/dev/null; then sed -n '/^the risk rules on the tape/,$p' $WO;
     elif grep -q '^the float check' $WO 2>/dev/null; then cat $D/floats_journal.txt 2>/dev/null; sed -n '/^the float check/,$p' $WO | sed "$NAMES";
     elif grep -q '^slices on the tape' $WO 2>/dev/null; then sed -n '/^slices on the tape/,$p' $WO;
     elif grep -q '^live against the model' $WO 2>/dev/null; then sed -n '/^live against the model/,$p' $WO;

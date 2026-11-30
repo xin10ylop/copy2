@@ -22,6 +22,15 @@ COST = float(os.environ.get("COST", 0.0345))
 # live-against-model check (MATCH) without stopping, then the whole screen, then the tape verdict on its candidates; the
 # job (run_screen.sh `sss all`) runs the exit search on those that pass in a second load
 ALL = os.environ.get("ALL")
+# Nov 30 (the owner: "maybe there are other metrics we never tested ... candles, orderbooks, kol wallets"): FEAT = the MATCH spec
+# of the running units; ~20 measurements of the coin at each copied buy, from the tape before it, and which of them pick
+# better copies on data they never saw (../../2026-11-30/features/features_lib.py)
+FEAT = os.environ.get("FEAT")
+if FEAT:
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../2026-11-30/features")); import features_lib as FL
+    FL.KNOWN = {sp_.split(":")[0] for sp_ in FEAT.split(",")}
+    try: FL.KNOWN |= {l.split(":")[0] for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "watch_slices.txt")) if l.strip() and not l.startswith("#")}
+    except OSError: pass
 GRIDW = {sp_.split(":")[0] for sp_ in os.environ.get("GRID", "").split(",") if sp_}; gpaths = {}   # the convention; the live bot pays ~0.0064 a round trip (journal: paid -0.0032 a buy)
 W4 = "H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg"; SOLQ = "11111111111111111111111111111111"; WSOL = "So11111111111111111111111111111111111111112"
 files = sorted((f for f in glob.glob(f"{D}/tape_*.jsonl*") if "broken" not in f), key=lambda f: (os.path.basename(f).split("_")[1], f))
@@ -154,6 +163,18 @@ def model(tr, k, rate, user):
     o["_fill"] = float((net_in / tok) / (vqa / vta)) if tok > 0 else float("nan")
     o["_fill0"] = float((ni0 / tk0) / (vqa / vta)) if tk0 > 0 else float("nan")
     w420 = age < 420; o["_pk"] = float(px[w420].max() / prem) if w420.any() else 1.0
+    if FEAT:
+        # Nov 30 (the owner: "i dont know why the time filter is super bad, these are memecoins, time is irrelevant"): the exit
+        # search tried timers of 60-600 s only. Exits with a longer timer or none (the tape keeps each coin ~30 min after the
+        # buy), and exits on the market instead of the clock: a trailing stop, the coin's net SOL flow turning to sellers
+        tp3 = trig(first(px >= 3)); end = n - 1
+        o["x_std900"] = float(val[min(tp3, tm(900), st240, end)]); o["x_std1800"] = float(val[min(tp3, tm(1800), st240, end)])
+        o["x_tp3_only"] = float(val[min(tp3, end)])
+        o["x_trail"] = float(val[min(trig(first((pk >= 1.5 * prem) & (px <= 0.7 * pk))), st240, end)])
+        o["x_trail_nostall"] = float(val[min(trig(first((pk >= 1.5 * prem) & (px <= 0.7 * pk))), tp3, end)])
+        fl = np.array([(e[4] if e[3] else -e[4]) * rate / 1e9 for e in rest], float); cf = np.concatenate([[0], np.cumsum(fl)])
+        f60 = cf[1:] - cf[np.searchsorted(age, age - 60, side="left")]; sellers = trig(first((age >= 30) & (f60 <= -1.0)))
+        o["x_flow"] = float(val[min(sellers, tp3, end)]); o["x_flow_stall"] = float(val[min(sellers, tp3, st240, end)])
     return o
 EX = ["w4", "its", "tp2", "held", "scalp"]
 def settle(now):
@@ -205,6 +226,10 @@ for r in rows():
             vt_a = r["vtok"]; impact = ((vt_a + (r["tok"] or 0)) / vt_a) ** 2 - 1 if vt_a else 0   # how far its own buy moved the price
             own[(r["user"], m)] = [sol, 0.0, r["tok"] or 0, 0, rate, impact]
             if launch.get(m) == r["slot"]: cslot.add((r["user"], m))
+            if FEAT: FL.feat(r, sol, rate, t_first)
+    if FEAT:
+        FL.upd(r, RATE.get(r["quote_mint"]))
+        if n_rows % 2_000_000 == 0: FL.prune(t)
 settle(t_last - WIN)   # the last 31 minutes stay out: not finished
 print(f"tape: {len(files)} files, {n_rows:,} trades, {t_first} to {t_last} ({(t_last - t_first) / 3600:.1f} h); "
       f"{len(out):,} copies of first buys of {MIN_SOL}+ SOL ({sum(1 for x in out if x[3] == 'refused'):,} refused over {PMAX}x)")
@@ -428,6 +453,13 @@ if GRID:
         for scr in ("x2_analyze.py", "x4_rules.py"):
             o_ = subprocess.run([sys.executable, "-I", os.path.join(EXD, scr), GO, lab], capture_output=True, text=True)
             print(f"--- {W_[:8]} {scr}\n" + o_.stdout + (o_.stderr[-1500:] if o_.returncode else ""))
+    sys.exit()
+if FEAT:
+    units_ = []
+    for sp_ in FEAT.split(","):
+        spec, path = sp_.split("=", 1); W_, kn, fl, e = spec.split(":")
+        units_.append((os.path.basename(path).replace("match_", "").replace(".jsonl", ""), W_, kn, float(fl), e))
+    FL.report(out, own, by, mid, t_first, STAKE, units_)
     sys.exit()
 RISK = os.environ.get("RISK")
 if RISK:

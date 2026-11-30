@@ -1,0 +1,223 @@
+# features_lib.py: which facts about a coin, at the moment a wallet buys it, tell a good copy from a bad one? (Nov 30; the
+# owner: "maybe there are other metrics we never tested that might be super important, how can we discover? idk candles,
+# orderbooks, kol wallets...")
+#
+# Used by ../../2026-11-20/tape_screen/s1_screen.py with FEAT=1 (`sss features`): one pass over the box's tape keeps a small
+# state per coin (its trades, buyers, flow, price path, its creator's buys and sales) and, at every copied buy (a wallet's
+# first buy of a coin of MIN_SOL+), takes ~20 measurements from what was on the chain BEFORE that buy: nothing from after
+# it. A pump.fun curve has no order book: the curve's reserves are the book (the market cap, how far along the curve), and
+# the trades are its flow (buys against sales, the last 30 / 120 s). The candles are the price path (momentum, the fall
+# from the coin's high). The "KOL" wallets are found on the tape itself: wallets that made money on their own coins in the
+# FIRST half (sold out, +1 SOL or more, 5+ coins), counted among a coin's earlier buyers in the SECOND half only, so the
+# list never sees the half it is scored on.
+#
+# The test (fixed before any run; `report()`): every copy of every wallet on the tape, the result with the standard exit
+# (% of the stake). Each measurement cut into five equal groups on half 1; each group's result on half 1 and on half 2,
+# raw and "within the wallet" (the copy's result minus its wallet's mean in that half: does the measurement pick better
+# coins of the same wallet, or only better wallets?). A measurement COUNTS only if the group best on half 1 (within the
+# wallet) is again 3+ points over the average on half 2, or the group worst on half 1 again 3+ under: then skipping that
+# group, or buying only it, would have helped on data it never saw. Then the same groups on our running units' slices.
+import array, collections
+import numpy as np
+
+NAMES = ["coin_age_s", "mcap_sol", "trades", "buyers", "buy_share", "flow30_sol", "flow120_sol", "buys30", "mom30",
+         "mom120", "from_high", "dev_sold", "dev_buy_sol", "max_buy_sol", "its_sol", "its_vs_mcap", "known_before",
+         "big_before", "new_coins_10m", "tape_trades_60s", "hour_utc", "its_buys_10m"]
+WHAT = {"coin_age_s": "seconds since the coin's first trade on the tape", "mcap_sol": "the curve's SOL (how far along)",
+        "trades": "trades in the coin so far", "buyers": "different buyers so far (to 300)", "buy_share": "buys / trades",
+        "flow30_sol": "SOL bought minus sold, last 30 s", "flow120_sol": "the same, last 120 s", "buys30": "buys, last 30 s",
+        "mom30": "price now / 30 s ago", "mom120": "price now / 120 s ago", "from_high": "price now / its high so far",
+        "dev_sold": "share of its creator's tokens sold", "dev_buy_sol": "its creator's first buy (SOL)",
+        "max_buy_sol": "the biggest buy so far (SOL)", "its_sol": "the copied buy (SOL)", "its_vs_mcap": "the copied buy / the curve's SOL",
+        "known_before": "our screened wallets that bought it before", "big_before": "buys of 0.5+ SOL before",
+        "new_coins_10m": "new coins on the tape, last 10 min", "tape_trades_60s": "trades on the tape, last 60 s",
+        "hour_utc": "hour of the day (UTC)", "its_buys_10m": "the wallet's first buys, last 10 min",
+        "smart_before": "first-half winners among its earlier buyers (half 2 only)"}
+
+FS = {}                                  # coin -> state
+TAPE = collections.deque()               # (ts) of every trade, last 60 s
+NEWC = collections.deque()               # (ts) of each new coin, last 10 min
+WB = collections.defaultdict(collections.deque)   # wallet -> its first buys' times, last 10 min
+# compact, for ~2 million copies under the screen's 8 GB: one flat float array, one flat int array of earlier buyers
+FEATS = {}                               # (wallet, coin) -> its row
+FLAT = array.array("f"); EOFF = array.array("i"); ELEN = array.array("i"); EFLAT = array.array("i")
+NF = len(NAMES)
+WID = {}
+KNOWN = set()
+
+
+def _st(m, t, user):
+    s = FS.get(m)
+    if s is None:
+        s = FS[m] = {"t0": t, "n": 0, "nu": 0, "buyers": set(), "nbuy": 0, "dev": user, "devtok": 0.0, "devsold": 0.0,
+                     "devsol": 0.0, "hi": 0.0, "px": 0.0, "vq": 0.0, "rate": 1.0, "maxb": 0.0, "big": [], "rec": collections.deque()}
+        NEWC.append(t)
+    return s
+
+
+def feat(r, sol, rate, t_first):
+    if (r["user"], r["mint"]) in FEATS: return
+    """the measurements for a copied buy (r = the wallet's buy), from the coin's state before it"""
+    m, t, u = r["mint"], r["ts"], r["user"]
+    s = FS.get(m)
+    while NEWC and NEWC[0] < t - 600: NEWC.popleft()
+    while TAPE and TAPE[0] < t - 60: TAPE.popleft()
+    wb = WB[u]
+    while wb and wb[0] < t - 600: wb.popleft()
+    nan = float("nan")
+    if s is None:   # its buy is the coin's first trade on the tape (the creator's own, or the tape's start)
+        f = [0.0 if t > t_first + 1800 else nan, nan, 0, 0, nan, 0.0, 0.0, 0, nan, nan, nan, nan, nan, 0.0, sol, nan, 0, 0,
+             len(NEWC), len(TAPE), (t // 3600) % 24, len(wb)]
+        early = []
+    else:
+        rec = s["rec"]
+        while rec and rec[0][0] < t - 120: rec.popleft()
+        f30 = sum(x[1] for x in rec if x[0] >= t - 30); f120 = sum(x[1] for x in rec)
+        b30 = sum(1 for x in rec if x[0] >= t - 30 and x[1] > 0)
+        p30 = next((x[2] for x in rec if x[0] >= t - 30), s["px"]); p120 = rec[0][2] if rec else s["px"]
+        mcap = s["vq"] * s["rate"] / 1e9
+        f = [t - s["t0"] if s["t0"] > t_first + 1800 else nan, mcap, s["n"], s["nu"], s["nbuy"] / max(1, s["n"]),
+             f30, f120, b30, s["px"] / p30 if p30 else nan, s["px"] / p120 if p120 else nan, s["px"] / s["hi"] if s["hi"] else nan,
+             s["devsold"] / s["devtok"] if s["devtok"] else nan, s["devsol"], s["maxb"], sol, sol / mcap if mcap else nan,
+             sum(1 for w in set(s["big"]) if w in KNOWN), len(s["big"]), len(NEWC), len(TAPE), (t // 3600) % 24, len(wb)]
+        early = [WID.setdefault(w, len(WID)) for w in s["big"][:30]]
+    FEATS[(u, m)] = len(EOFF)
+    FLAT.extend(f); EOFF.append(len(EFLAT)); ELEN.append(len(early)); EFLAT.extend(early)
+    wb.append(t)
+
+
+def upd(r, rate):
+    """the coin's state after this trade"""
+    m, t, u = r["mint"], r["ts"], r["user"]
+    TAPE.append(t)
+    s = _st(m, t, u)
+    q = (r["quote_amount"] or 0) * (rate or 0) / 1e9; tok = r["tok"] or 0
+    vt, vq = r["vtok"] or 0, r["vquote"] or 0
+    s["n"] += 1; s["vq"] = vq; s["rate"] = rate or s["rate"]
+    if vt: s["px"] = vq / vt; s["hi"] = max(s["hi"], s["px"])
+    if r["is_buy"]:
+        s["nbuy"] += 1
+        b = s["buyers"]
+        if b is None: s["nu"] += 1                     # (after a prune: counted, maybe twice)
+        elif s["nu"] < 300 and u not in b: b.add(u); s["nu"] += 1
+        s["maxb"] = max(s["maxb"], q)
+        if q >= 0.5 and len(s["big"]) < 60: s["big"].append(u)
+        if u == s["dev"]:
+            s["devtok"] += tok
+            if s["devsol"] == 0: s["devsol"] = q
+    elif u == s["dev"]:
+        s["devsold"] += tok
+    s["rec"].append((t, q if r["is_buy"] else -q, s["px"]))
+    if s["n"] % 2000 == 0:   # an old busy coin: keep its counts, let its recent trades go
+        while s["rec"] and s["rec"][0][0] < t - 120: s["rec"].popleft()
+
+
+def prune(t):
+    """coins quiet for 2 hours keep only what a later buy needs"""
+    for m in [m for m, s in FS.items() if s["buyers"] is not None and (not s["rec"] or s["rec"][-1][0] < t - 7200)]:
+        s = FS[m]; s["rec"] = collections.deque(); s["buyers"] = None; s["big"] = s["big"][:30]
+
+
+EXITS = [("std", "today's standard: tp 3x, 420 s, stall 240"), ("w4", "wallet 4's: tp 4x, 600 s, sell pressure, stall 180, its early sale"),
+         ("x_std900", "tp 3x, 900 s, stall 240"), ("x_std1800", "tp 3x, 1800 s (about no timer), stall 240"),
+         ("x_tp3_only", "tp 3x, no timer, no stall (to ~30 min)"), ("x_trail", "no timer: trailing (from 1.5x, sell 30% under the peak), stall 240"),
+         ("x_trail_nostall", "no timer: trailing (from 1.5x, 30% under the peak), tp 3x"),
+         ("x_flow", "no timer: sell when the last 60 s are 1+ SOL net selling (after 30 s), tp 3x"),
+         ("x_flow_stall", "the same and stall 240")]
+
+
+def exits(ok, by, mid, STAKE, units):
+    """the exits without the clock against today's, on every copy and on our units' slices, by half"""
+    kinds = {"all": lambda x: True, "SOL": lambda x: x[5], "token": lambda x: not x[5]}
+    def line(xs, e):
+        v = np.array([x[3][e] / STAKE * 100 for x in xs if e in x[3]]); h = np.array([x[1] >= mid for x in xs if e in x[3]])
+        if not len(v): return "-"
+        def m(a):
+            if not len(a): return "    -"
+            a = np.sort(a); k = max(1, round(0.02 * len(a))); return f"{a.mean():+6.1f} (w/o 2% {a[:-k].mean():+6.1f})"
+        return f"{m(v[~h])} | {m(v[h])}"
+    print("\nTHE EXITS WITHOUT THE CLOCK (% a copy, half 1 | half 2; w/o 2% = without the best 2%; the tape keeps ~30 min after the buy)")
+    ours = [x for cmd, W_, kn, fl, e in units for x in by.get(W_, []) if x[3] != "refused" and x[2] >= fl - 1e-9 and kinds[kn](x)]
+    print(f"  {'exit':16s} {'every copy on the tape (' + str(len(ok)) + ')':>44s}   {'our running units slices (' + str(len(ours)) + ')':>44s}")
+    for e, what in EXITS:
+        print(f"  {e:16s} {line(ok, e):>44s}   {line(ours, e):>44s}   {what}")
+
+
+def report(out, own, by, mid, t_first, STAKE, units):
+    """units: [(cmd, wallet, kind filter, floor, exit)]"""
+    exits([x for x in out if x[3] != "refused"], by, mid, STAKE, units)
+    ok = [x for x in out if x[3] != "refused" and (x[0], x[4]) in FEATS]
+    print(f"\nthe feature test: {len(ok):,} copies of every wallet on the tape with their measurements, % of the stake with the "
+          f"standard exit; halves split at {__import__('datetime').datetime.fromtimestamp(mid, __import__('datetime').timezone.utc):%m-%d %H:%M} UTC")
+    # the first half's winners (own money, sold out): the "KOL" list for half 2
+    pnl = collections.defaultdict(lambda: [0.0, 0])
+    for x in ok:
+        if x[1] < mid:
+            o = own.get((x[0], x[4]))
+            if o and o[2] and o[3] >= 0.99 * o[2]: p = pnl[x[0]]; p[0] += o[1] - o[0]; p[1] += 1
+    smart = {WID[w] for w, (v, n) in pnl.items() if n >= 5 and v >= 1.0 and w in WID}
+    print(f"first-half winners (5+ coins sold out, +1 SOL or more themselves): {sum(1 for v, n in pnl.values() if n >= 5 and v >= 1.0):,}")
+    names = NAMES + ["smart_before"]
+    AF = np.frombuffer(FLAT, dtype=np.float32).reshape(-1, NF)
+    rid = np.array([FEATS[(x[0], x[4])] for x in ok], dtype=np.int64)
+    sm = np.array([sum(1 for i in EFLAT[EOFF[k]:EOFF[k] + ELEN[k]] if i in smart) if x[1] >= mid else np.nan for k, x in zip(rid, ok)], dtype=np.float32)
+    F = np.column_stack([AF[rid], sm])
+    y = np.array([x[3]["std"] / STAKE * 100 for x in ok]); h2 = np.array([x[1] >= mid for x in ok]); w = [x[0] for x in ok]
+    # within the wallet: minus the wallet's mean in the same half
+    acc = collections.defaultdict(list)
+    for i, (u, hh) in enumerate(zip(w, h2)): acc[(u, hh)].append(i)
+    yw = y.copy()
+    for idx in acc.values(): yw[idx] -= y[idx].mean()
+    # a copy's result is clipped at +300% for the means (a few 10x coins would carry a whole group)
+    yc = np.minimum(y, 300); ywc = np.minimum(yw, 300)
+    counted = []
+    print(f"{'measurement':16s} {'groups (half 1 edges)':>32s}   within the wallet, % a copy: half 1 | half 2 (n half 2)      raw half 2      verdict")
+    for j, nm in enumerate(names):
+        col = F[:, j]; good = ~np.isnan(col)
+        base = good & (~h2 if nm != "smart_before" else h2)
+        if base.sum() < 500: print(f"{nm:16s} too few"); continue
+        if nm == "smart_before":   # scored on half 2 only, by its count
+            g = np.clip(col, 0, 3)
+            row = []
+            for k in range(4):
+                s2 = good & h2 & (g == k)
+                row.append((k, ywc[s2].mean() if s2.sum() else float("nan"), yc[s2].mean() if s2.sum() else float("nan"), int(s2.sum())))
+            print(f"{nm:16s} 0 / 1 / 2 / 3+ earlier first-half winners: " + "  ".join(f"{k}: {a:+5.1f} raw {b:+5.1f} ({n})" for k, a, b, n in row))
+            hit = [r_ for r_ in row[1:] if r_[3] >= 100 and r_[1] >= 3]
+            if hit: counted.append((nm, "1+ earlier winners", hit[0][1])); print(f"{'':16s} -> COUNTS (half 2 only, never seen by the list)")
+            continue
+        edges = np.unique(np.quantile(col[base], [.2, .4, .6, .8]))
+        g = np.searchsorted(edges, col, side="right")
+        k_ = len(edges) + 1
+        m1 = [ywc[good & ~h2 & (g == k)].mean() if (good & ~h2 & (g == k)).sum() >= 50 else np.nan for k in range(k_)]
+        m2 = [ywc[good & h2 & (g == k)].mean() if (good & h2 & (g == k)).sum() >= 50 else np.nan for k in range(k_)]
+        r2 = [yc[good & h2 & (g == k)].mean() if (good & h2 & (g == k)).sum() >= 50 else np.nan for k in range(k_)]
+        n2 = [int((good & h2 & (g == k)).sum()) for k in range(k_)]
+        if np.all(np.isnan(m1)) or np.all(np.isnan(m2)): print(f"{nm:16s} too few"); continue
+        b1, w1 = int(np.nanargmax(m1)), int(np.nanargmin(m1))
+        verdict = []
+        if m2[b1] == m2[b1] and m2[b1] >= 3: verdict.append(f"best group again +{m2[b1]:.1f}"); counted.append((nm, f"group {b1 + 1} of {k_} (buy only)", m2[b1]))
+        if m2[w1] == m2[w1] and m2[w1] <= -3: verdict.append(f"worst group again {m2[w1]:.1f}"); counted.append((nm, f"group {w1 + 1} of {k_} (skip it)", m2[w1]))
+        ed = "/".join(f"{e:.3g}" for e in edges)
+        print(f"{nm:16s} {ed:>32s}   " + " ".join(f"{a:+5.1f}" for a in m1) + " | " + " ".join(f"{a:+5.1f}" for a in m2)
+              + f" ({'/'.join(str(n) for n in n2)})   " + " ".join(f"{a:+5.1f}" for a in r2) + "   " + ("COUNTS: " + "; ".join(verdict) if verdict else "-"))
+    print("\nwhat each measurement is: " + "; ".join(f"{k} = {v}" for k, v in WHAT.items()))
+    print(f"\nTHE MEASUREMENTS THAT COUNT ({len(counted)}): " + ("; ".join(f"{nm} {lab} ({v:+.1f} points on half 2)" for nm, lab, v in counted) if counted else "none"))
+    # on our running units' slices: the same groups (half 1 edges of the pooled copies), % a copy with each unit's exit
+    if units and counted:
+        kinds = {"all": lambda x: True, "SOL": lambda x: x[5], "token": lambda x: not x[5]}
+        print("\non our running units' slices (both halves together; each unit's own exit): the counted groups against the rest")
+        for nm, lab, _ in counted:
+            j = names.index(nm)
+            if nm == "smart_before": continue
+            col = F[:, j]; base = ~np.isnan(col) & ~h2; edges = np.unique(np.quantile(col[base], [.2, .4, .6, .8]))
+            k = int(lab.split()[1]) - 1
+            ins, rest = [], []
+            for cmd, W_, kn, fl, e in units:
+                for x in by.get(W_, []):
+                    if x[3] == "refused" or x[2] < fl - 1e-9 or not kinds[kn](x) or (x[0], x[4]) not in FEATS: continue
+                    v = AF[FEATS[(x[0], x[4])], j]
+                    if v != v: continue
+                    (ins if np.searchsorted(edges, v, side="right") == k else rest).append(min(300, x[3][e] / STAKE * 100))
+            mm = lambda a: f"{np.mean(a):+6.1f}% on {len(a)}" if a else "-"
+            print(f"  {nm} {lab}: in the group {mm(ins)}, the rest {mm(rest)}")
