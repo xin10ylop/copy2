@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+# rugsnipe-successor: has a copied wallet that went quiet moved to a new wallet? (Nov 30; the owner: "why dont you check if
+# they are using a new wallet?", after 45JhwE8F (vvv) stopped trading.) Wallet 4 itself is such a successor: its operator
+# emptied the old bot wallet HxcdEi6C through a privacy pool and started wallet 4 the same evening, with the same tip sizes
+# (07-rework-2026-10-28/wallet-check.md). Read-only JSON-RPC on the box's TRITON_URL (else RPC_URL) from the keys file (the
+# URL is never printed). For each wallet:
+#   1. its SOL now, its last successful transactions (when it stopped)
+#   2. where its SOL went: System transfers out of 0.05+ SOL, newest first, each receiver with its own activity (how many
+#      transactions in its newest page, its first and last there): a receiver that began trading after the wallet stopped
+#      is a likely successor
+#   3. who funded it (transfers in of 0.05+ SOL), and what else those funders funded lately: a new wallet funded by the
+#      same "bank" after the wallet stopped is the other likely successor
+#   4. its tip fingerprint: the commonest small transfer sizes (under 0.01 SOL); a successor often keeps them
+# Then one `sss wallets ...` line with the likely successors, to see on the tape whether they trade like it.
+#   sudo python3 -I rugsnipe-successor WALLET [WALLET...] [--sigs 300] [--api-keys FILE]
+import argparse, collections, datetime as dt, os, sys
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+for p in (os.path.join(HERE, "..", "..", "analysis", "scripts", "strategy"), "/home/ops/rugsnipe/analysis/scripts/strategy",
+          "/opt/rugsnipe/src/analysis/scripts/strategy"):
+    if os.path.exists(os.path.join(p, "operators_refresh.py")):
+        sys.path.insert(0, p)
+        break
+import operators_refresh as orf  # noqa: E402
+
+SYSTEM = "11111111111111111111111111111111"
+BIG = 50_000_000      # 0.05 SOL: a funding or a withdrawal, not a tip or a fee
+SMALL = 10_000_000    # under 0.01 SOL: a tip
+ts = lambda t: dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%m-%d %H:%M") if t else "?"
+
+
+def rpc_url(keys):
+    for name in ("TRITON_URL", "RPC_URL"):
+        try:
+            return orf.read_named_url(keys, name)
+        except SystemExit:
+            continue
+    raise SystemExit(f"no TRITON_URL or RPC_URL line in {keys}")
+
+
+def transfers(tx):
+    """(from, to, lamports) of every System transfer in the transaction, top level and inner."""
+    if not tx:
+        return []
+    m, meta = tx["transaction"]["message"], tx.get("meta") or {}
+    la = meta.get("loadedAddresses") or {}
+    ks = list(m["accountKeys"]) + la.get("writable", []) + la.get("readonly", [])
+    ixs = list(m.get("instructions") or [])
+    for inner in meta.get("innerInstructions") or []:
+        ixs += inner.get("instructions") or []
+    out = []
+    for ix in ixs:
+        if ks[ix["programIdIndex"]] != SYSTEM or len(ix.get("accounts") or []) < 2:
+            continue
+        d = orf.b58d(ix.get("data", ""))
+        if len(d) == 12 and d[:4] == b"\x02\x00\x00\x00":
+            out.append((ks[ix["accounts"][0]], ks[ix["accounts"][1]], int.from_bytes(d[4:12], "little")))
+    return out
+
+
+def sigs_of(api, w, limit):
+    page = api.rpc("getSignaturesForAddress", [w, {"limit": min(1000, limit), "commitment": "confirmed"}]) or []
+    return page
+
+
+def activity(api, w):
+    """(transactions in its newest page of 1000, the newest time, the oldest time in that page)"""
+    p = sigs_of(api, w, 1000)
+    return (len(p), p[0].get("blockTime") if p else None, p[-1].get("blockTime") if p else None)
+
+
+def main(argv):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("wallets", nargs="+")
+    ap.add_argument("--sigs", type=int, default=300)
+    ap.add_argument("--api-keys", default="/etc/rugsnipe/keys/api-keys.toml")
+    a = ap.parse_args(argv)
+    api = orf.Api(rpc_url(a.api_keys), rps=10)
+    likely = []
+    for w in a.wallets:
+        print(f"\n=== {w}")
+        bal = (api.rpc("getBalance", [w, {"commitment": "confirmed"}]) or {}).get("value", 0) / 1e9
+        sg = sigs_of(api, w, a.sigs)
+        ok = [x for x in sg if x.get("err") is None]
+        print(f"SOL now {bal:.4f}; its newest {len(sg)} transactions ({len(ok)} successful), "
+              f"the newest {ts(sg[0].get('blockTime') if sg else None)} UTC, the oldest read {ts(sg[-1].get('blockTime') if sg else None)} UTC")
+        last_ok = ok[0].get("blockTime") if ok else None
+        outs, ins, tips = [], [], collections.Counter()
+        for x in ok:
+            tx = api.rpc("getTransaction", [x["signature"], orf.TX_OPTS])
+            for f, t, lam in transfers(tx):
+                if f == w and t != w:
+                    if lam >= BIG: outs.append((x.get("blockTime"), t, lam))
+                    elif lam < SMALL: tips[lam] += 1
+                elif t == w and f != w and lam >= BIG:
+                    ins.append((x.get("blockTime"), f, lam))
+        print(f"its tip fingerprint (the commonest transfers under 0.01 SOL): "
+              + (", ".join(f"{lam:,} lamports x{n}" for lam, n in tips.most_common(3)) or "none in these transactions"))
+        print("SOL it sent out (0.05+ SOL), newest first, and each receiver's own activity:")
+        if not outs: print("  none in these transactions")
+        seen = set()
+        for t0, to, lam in sorted(outs, reverse=True)[:12]:
+            n, newest, oldest = activity(api, to) if to not in seen else (None, None, None)
+            seen.add(to)
+            new = bool(n is not None and last_ok and oldest and n < 1000 and oldest >= last_ok - 86400)
+            print(f"  {ts(t0)}  {lam / 1e9:9.3f} SOL -> {to}" + (f"   it: {n} txs, {ts(oldest)} to {ts(newest)}" if n is not None else "")
+                  + ("   NEW WALLET: began after this one went quiet" if new else ""))
+            if new and n >= 20: likely.append(to)
+        print("who funded it (0.05+ SOL in), and what else those funders sent lately:")
+        if not ins: print("  none in these transactions")
+        for t0, fr, lam in sorted(ins, reverse=True)[:3]:
+            print(f"  {ts(t0)}  {lam / 1e9:9.3f} SOL <- {fr}")
+            fs = [y for y in sigs_of(api, fr, 100) if y.get("err") is None]
+            sent = []
+            for y in fs:
+                for f, t, l2 in transfers(api.rpc("getTransaction", [y["signature"], orf.TX_OPTS])):
+                    if f == fr and t not in (w, fr) and l2 >= BIG: sent.append((y.get("blockTime"), t, l2))
+            for t1, to, l2 in sorted(sent, reverse=True)[:6]:
+                n, newest, oldest = activity(api, to)
+                new = bool(last_ok and oldest and n < 1000 and t1 and t1 >= (last_ok - 3 * 86400))
+                print(f"      {ts(t1)}  {l2 / 1e9:9.3f} SOL -> {to}   it: {n} txs, {ts(oldest)} to {ts(newest)}"
+                      + ("   FUNDED NEAR ITS STOP" if new else ""))
+                if new and n >= 20: likely.append(to)
+    likely = list(dict.fromkeys(likely))
+    print("\nlikely successors: " + (", ".join(likely) if likely else "none found"))
+    if likely:
+        print("to see whether they trade like it, on the tape:\n  sss wallets " + ",".join(likely))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

@@ -470,7 +470,8 @@ if MATCH:
         # Nov 30: 45JhwE8F (vvv) made 1 live trade in 2 days; on the tape its last trade was 43 hours before: a wallet with no buy
         # of MIN_SOL+ on the tape for 2+ days is QUIET and its unit stops (lll's wallet stopped too, Nov 26)
         lastb = max([x[1] for x in by.get(W_, [])] or [0]); quiet = (t_last - lastb) / 86400 if lastb else 99
-        if quiet >= 2: v = "STOP"; why.append(f"QUIET: no buy of {MIN_SOL}+ SOL on the tape for {quiet:.1f} days")
+        if quiet >= 2: v = "STOP"; why.append(f"QUIET: no buy of {MIN_SOL}+ SOL on the tape for {quiet:.1f} days; a new wallet? "
+                                              f"sudo python3 -I deploy/bin/rugsnipe-successor {W_}")
         elif n == 0: v = "KEEP"; why.append("no live trade yet")
         elif stake and tot <= -4 * stake: v = "STOP"; why.append(f"{tot:+.2f} SOL is past -4 stakes ({-4 * stake:.2f})")
         elif n >= 20 and tot < 0 and not (tm > 0): v = "STOP"; why.append("20+ trades, negative in all, the tape no longer positive")
