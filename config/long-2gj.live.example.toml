@@ -95,13 +95,15 @@ stall_s = 240
 other_state_dirs = ["/var/lib/rugsnipe-long", "/var/lib/rugsnipe-long-cq", "/var/lib/rugsnipe-long-cgy", "/var/lib/rugsnipe-long-3xe", "/var/lib/rugsnipe-long-6lw", "/var/lib/rugsnipe-long-6nn", "/var/lib/rugsnipe-long-gqw", "/var/lib/rugsnipe-long-fat", "/var/lib/rugsnipe-long-htk", "/var/lib/rugsnipe-long-3si", "/var/lib/rugsnipe-long-bng", "/var/lib/rugsnipe-long-e2x", "/var/lib/rugsnipe-long-e5c", "/var/lib/rugsnipe-long-6k5", "/var/lib/rugsnipe-long-cnq", "/var/lib/rugsnipe-long-wik", "/var/lib/rugsnipe-long-7es", "/var/lib/rugsnipe-long-hlz", "/var/lib/rugsnipe-long-45j", "/var/lib/rugsnipe-long-d9u", "/var/lib/rugsnipe-long-2aa", "/var/lib/rugsnipe-long-6hp"]
 # its SOL-priced coins too (Nov 22: on all its buys, blind, SOL coins +8.4% a copy on 125, token coins +26.2% on 76)
 copy_sol_coins = true
+# Nov 30: hhh's SOL coins on their own exit, tp 1.5x / 600 s / sell pressure 10/120 / no stall (`sss grid` on the tape,
+# x4_rules: walk-forward +1.11 stakes against -0.00 with the standard exit, better in 3 of 3 blind blocks; every copy so far a SOL coin).
 # its SOL coins with their own exits (Nov 22: on its blind blocks, SOL coins tp 2x / 120 s +11.06 SOL on 124, positive in
 # all three, against tp 3x / 420 s / stall 240 +10.90 with one losing; its token coins keep tp 3x / 420 s / stall 240)
-sol_exits = false
-sol_take_profit = 2.0
-sol_max_hold_s = 120
+sol_exits = true
+sol_take_profit = 1.5
+sol_max_hold_s = 600
 sol_stall_s = 0
-sol_sell_pressure = []
+sol_sell_pressure = [10, 120, 30]
 # pay only with a float: no route from wrapped SOL (a coin reached only through a SOL pool is skipped)
 float_only = false
 # the dip leg (docs/20 §3, "the split"; Nov 19): dip_drop > 0 and dip_stake_sol > 0 = leg 2 on the same buy of its,

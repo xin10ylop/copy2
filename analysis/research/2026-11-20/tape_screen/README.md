@@ -852,3 +852,14 @@ older copies, wallet 4's exit -2.8% a copy on copies 11-20 (+16.6% on the first 
 - **CyfC2BYE (its twin), std:** 46 copies, +15.0%; x2 **A, the same exit** (tp 2.5x / 90 s / sp 8/60 / stall 60); x4 A with a 1.25x
   limit. The twin's search agreeing is a check on the exit, not independent evidence (the same trader's coins).
 Both units at 0.25 SOL, daily stop 0.5, stopped at -1.0 SOL in all or if negative after 20 trades (`config/long-6hp`, `long-2aa`).
+
+**`sss grid` for kkk and hhh on their own floors (Nov 30 13:05-13:39 box time, 8.9 days; the owner's paste).**
+- **kkk (CNQQuavw, 1.0+ SOL, tp 3x / 180 s / stall 240):** 116 copies, +18.6% a copy, +14.9% without the best 2%, 4/4 blocks.
+  x2 **C, keep the live exit** (the walk-forward +10.9% blind against +17.3%, worse in 3 of 3; the standard 420 s +16.5%,
+  following its sale +12.1%). x4 **C, the rule stays** (floors 0.1-0.5 lose a little, its 4 buys of 0.1-1.0 SOL -19.2%;
+  dropping SOL coins -10.85 stakes). Its live 18 trades +1.03 SOL; nothing to change.
+- **hhh (2GJUPUrk, 0.5+, the standard exit):** 34 copies, +10.2% a copy but 2/4 blocks (+38.5 / -11.1 / +23.9 / -11.3);
+  the walk-forward +1.8% blind against live -0.0% on blocks 2-4. x2 **B, tp 1.75x** (+0.7 points). x4 **C, the rule stays,
+  and SOL coins on their own exit passes: tp 1.5x / 600 s / sell pressure 10/120 / no stall** (+1.11 stakes blind against
+  -0.00, 3 of 3). Every hhh copy so far is a SOL coin, so that exit is the one it runs (config `long-2gj`, `sol_exits`). Its
+  buys of 0.1-0.5 SOL -10.2% a copy on 52. The edge on the last three blocks is near nothing: judged at 20 trades at 0.25.
