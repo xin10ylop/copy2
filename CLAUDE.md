@@ -176,6 +176,9 @@ Wallet 4's strategies:
   `analysis/research/2026-11-26/small_buys/`): `ppp` (3SiQo8MJ) `min_sol = 0.1` (its 0.1-0.25 SOL buys +10.6% a copy on 168,
   both halves positive), `yyy` (6nNzEg86) `min_sol = 0.25` (its 0.25-0.5 SOL buys +23.2% on 51, one block carrying it). Every
   other unit's smaller buys replayed flat or negative: their floors stay.
+  **Since Nov 30: 6HpWkb1D's unit (`nnn`) at 0.5 SOL a copy, daily stop 1.0, stopped at -2.0 SOL in all** (the owner: "nnn is doing
+  well, raise to 0.5": 13 real +0.7104 SOL at 0.25, about +22% a copy against the tape's +16.5%, every exit by its rules; its three
+  best trades +1.34 SOL, the other ten -0.63).
   **Since Nov 30: 2AAyebZF's unit (`mmm`, `rugsnipe-long-2aa`) is stopped and disabled, and 2GJUPUrk's (`hhh`) is at 0.25 SOL, daily stop
   0.5, with the trial stop rule** (mmm: 8 real -0.5112 SOL, 1 won; the wallet sold in 4-30 s at +23% to +51% on coins where our
   60-90 s exit lost -2% to -36%, the bbb / eee pattern; hhh: 10 real -0.3620 SOL, the wallet itself losing on 4 of the 5 coins it sold).
