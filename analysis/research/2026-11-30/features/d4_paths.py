@@ -103,6 +103,17 @@ def copy_data(c):
     def std_at(dslot):
         cand = [exec_at(i, trg, dslot) for i, trg in dec if i is not None]
         return min(cand + [nr - 1])
+    # Dec 1 (the owner: "in sell pressure ... not the amount of sells but the size of the sells, 1 can sell a big amount which
+    # is more than 10 small sells"): today's rule counts the other wallets' sales minus buys over 60 s (from 30 s); against
+    # it, the SOL they sold minus bought over 60 s, and one sale of X+ SOL; each added to the standard exit, sold 1 slot later
+    oth = u[R] != itsw; br, qr = b[R], q[R]
+    lo60 = np.searchsorted(ar, ar - 60, side="left"); c_s = np.concatenate([[0], np.cumsum(oth & ~br)]); c_b = np.concatenate([[0], np.cumsum(oth & br)])
+    c_ns = np.concatenate([[0.0], np.cumsum(np.where(oth & ~br, qr, 0.0) - np.where(oth & br, qr, 0.0))])
+    cnt = (c_s[1:] - c_s[lo60]) - (c_b[1:] - c_b[lo60]); nsol = c_ns[1:] - c_ns[lo60]; late30 = ar - ar[0] >= 30
+    spv = {"count 5 (today's)": first(late30 & (cnt >= 5)), "count 10": first(late30 & (cnt >= 10))}
+    for x_ in (0.5, 1.0, 2.0, 3.0, 5.0): spv[f"net {x_} SOL sold"] = first(late30 & (nsol >= x_))
+    for x_ in (1.0, 2.0, 3.0): spv[f"one sale of {x_}+ SOL"] = first(late30 & oth & ~br & (qr >= x_))
+    sp_idx = {k_: min(std_at(1), exec_at(i_, True, 1)) if i_ is not None else std_at(1) for k_, i_ in spv.items()}
     # snapshots at events
     sell = ~b; ia = np.arange(n)
     ev = (sell & (q >= 0.5)) | (sell & np.isin(u, list(top10 | {dev, itsw}))) | (sell & (kf > 0))
@@ -158,7 +169,7 @@ def copy_data(c):
     def late(x):
         k_ = int(np.argmax(vr[:x + 1])); return ar[x] - ar[k_], pc(vr[k_] - vr[x])
     return dict(X=np.array(X, np.float32), Y=Ys, snap=snaps - e, vr=vr, slr=slr, nr=nr, ends=ends, std={ds: std_at(ds) for ds in (0, 1, 2, 4)},
-                late=late, exec_at=exec_at)
+                late=late, exec_at=exec_at, sp=sp_idx)
 
 
 print("building the snapshots and the holders from the paths (a few minutes)...", flush=True)
@@ -296,6 +307,26 @@ for leaf in sorted(set(lv1)):
     a1, a2 = (y1[lv1 == leaf] == 0), (y2[lv2 == leaf] == 0)
     print(f"   leaf {leaf}: dumped first {a1.mean():.0%} of {a1.size} on half 1, {a2.mean() if a2.size else float('nan'):.0%} of {a2.size} on half 2")
 print(f"   (all snapshots: dumped first {(y1 == 0).mean():.0%} on half 1, {(y2 == 0).mean():.0%} on half 2)")
+print("\n8. SELL PRESSURE BY COUNT OR BY SIZE (added to the standard exit; % a copy, half 1 | half 2, without the best 2%; the "
+      "good wallets' copies, then our units):")
+spk = list(CD[h1[0]]["sp"].keys()); g1, g2 = h1, h2
+base = {lab: (np.array([pc(CD[c]["vr"][CD[c]["std"][1]]) for c in cs_]) ) for lab, cs_ in (("h1", g1), ("h2", g2), ("u2", u2))}
+print(f"   {'standard alone':26s} {base['h1'].mean():+6.1f} ({wo(base['h1']):+6.1f}) | {base['h2'].mean():+6.1f} ({wo(base['h2']):+6.1f})   units {base['u2'].mean():+6.1f} ({wo(base['u2']):+6.1f})")
+bestk, bestv = None, -1e18
+for k_ in spk:
+    v1 = np.array([pc(CD[c]["vr"][CD[c]["sp"][k_]]) for c in g1]); v2 = np.array([pc(CD[c]["vr"][CD[c]["sp"][k_]]) for c in g2])
+    vu = np.array([pc(CD[c]["vr"][CD[c]["sp"][k_]]) for c in u2]) if len(u2) else np.zeros(0)
+    if v1.mean() > bestv: bestv, bestk = v1.mean(), k_
+    print(f"   {k_:26s} {v1.mean():+6.1f} ({wo(v1):+6.1f}) | {v2.mean():+6.1f} ({wo(v2):+6.1f})   units {vu.mean() if len(vu) else float('nan'):+6.1f} ({wo(vu) if len(vu) else float('nan'):+6.1f})")
+print(f"   the pick on half 1: {bestk}")
+# the units that run a sell-pressure rule today (qqq and nnn: 5 in 60 s from 30 s; ttt and hhh's SOL coins: 10 in 120 s) and
+# every other unit, half 2, today's count against the sizes (each added to the standard exit here, the same for all)
+print("   our units one by one, half 2 (standard + count 5 / + net 1, 2, 3 SOL sold / + one sale of 2+ SOL):")
+for i_, un in enumerate(UN):
+    cc = u2[unit_of[u2] == i_]
+    if len(cc) < 5: continue
+    cells = [np.mean([pc(CD[c]["vr"][CD[c]["sp"][k_]]) for c in cc]) for k_ in ("count 5 (today's)", "net 1.0 SOL sold", "net 2.0 SOL sold", "net 3.0 SOL sold", "one sale of 2.0+ SOL")]
+    print(f"   {un:4s} {len(cc):4d} copies: " + " / ".join(f"{v_:+6.1f}" for v_ in cells) + f"   (standard alone {np.mean([pc(CD[c]['vr'][CD[c]['std'][1]]) for c in cc]):+6.1f})")
 print("\nREAD IT: worth building only if 1 beats the standard with and without the best 2%, on most days, 3 (walk-forward) too, far "
       "over 2 (shuffled), and 4 holds for our units. 5 says how late today's exit is and what speed is worth; 6 and 7 say what "
       "the chart shows before a dump.")
