@@ -863,3 +863,11 @@ Both units at 0.25 SOL, daily stop 0.5, stopped at -1.0 SOL in all or if negativ
   and SOL coins on their own exit passes: tp 1.5x / 600 s / sell pressure 10/120 / no stall** (+1.11 stakes blind against
   -0.00, 3 of 3). Every hhh copy so far is a SOL coin, so that exit is the one it runs (config `long-2gj`, `sol_exits`). Its
   buys of 0.1-0.5 SOL -10.2% a copy on 52. The edge on the last three blocks is near nothing: judged at 20 trades at 0.25.
+
+**Nov 30: `sss all`, every part in one go** (the owner: "isnt there a way to run all of them at once?"; `all_job.sh`, about 70
+minutes in the background). Step 1, one tape load (s1_screen.py with ALL=1): the forward test of `watch_slices.txt` (SLICES),
+every running unit live against the model (MATCH), the whole screen, then the tape verdict (TAPE VERDICT, the deep test's
+rules) on the screen's candidates: the consistency list's top 15, stakes a day's top 10 and the slice list's top 10, our units
+and the wallets stopped for losing live left out, at most 15. Step 2, a second load: the exit and rule search (`sss grid`) on up
+to 4 that pass (the standard exit, or wallet 4's when only that passes; not QUIET). `sss all show` prints the five parts.
+The pieces still run alone.

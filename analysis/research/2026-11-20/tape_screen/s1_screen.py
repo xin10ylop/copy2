@@ -18,6 +18,10 @@ STAKE, PMAX, WIN = 0.5, 1.5, 1860
 COST = float(os.environ.get("COST", 0.0345))
 # Nov 29 (the owner: "still, do the full engineering for both"): GRID="WALLET:EXIT,..." keeps each listed wallet's coin paths
 # (its first buys of 0.1+ SOL) for the exit and rule search on the tape (below)
+# Nov 30 (the owner: "isnt there a way to run all of them at once?"): ALL=1 runs, in one tape load, the slices (SLICES) and the
+# live-against-model check (MATCH) without stopping, then the whole screen, then the tape verdict on its candidates; the
+# job (run_screen.sh `sss all`) runs the exit search on those that pass in a second load
+ALL = os.environ.get("ALL")
 GRIDW = {sp_.split(":")[0] for sp_ in os.environ.get("GRID", "").split(",") if sp_}; gpaths = {}   # the convention; the live bot pays ~0.0064 a round trip (journal: paid -0.0032 a buy)
 W4 = "H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg"; SOLQ = "11111111111111111111111111111111"; WSOL = "So11111111111111111111111111111111111111112"
 files = sorted((f for f in glob.glob(f"{D}/tape_*.jsonl*") if "broken" not in f), key=lambda f: (os.path.basename(f).split("_")[1], f))
@@ -248,12 +252,13 @@ if os.environ.get("STREAK"):
                               f"n {len(o[0]):6d}/{len(o[1]):6d} {mm(o[0])} / {mm(o[1])}")
     sys.exit()
 WALLET = os.environ.get("WALLET")
-if WALLET:
+def tape_verdicts(WL):
+    results = []
     # Nov 28: several wallets at once (comma-separated: one tape load for all), with the standard exit (tp 3x / 420 s / stall 240)
     # beside the five fixed ones, its up days and the result without its best 2% (the owner pasted five names off the mean list)
     import datetime as dt_
     day = lambda t: dt_.datetime.fromtimestamp(t, dt_.timezone.utc).strftime("%m-%d"); EXW = EX + ["std"]
-    for W_ in WALLET.split(","):
+    for W_ in WL:
         W_ = W_.strip(); xs = by.get(W_, []); coin_day = {x[4]: day(x[1]) for x in xs}
         print(f"\n{W_}: {len(xs)} copies on the tape ({sum(1 for x in xs if x[3] == 'refused')} refused over {PMAX}x)")
         print(f"{'day':6s} {'copies':>6s} {'own sold-out':>13s} {'own held':>9s}   our copy, % a copy: " + " ".join(f"{e:>6s}" for e in EXW))
@@ -299,6 +304,10 @@ if WALLET:
             for e in EXW:
                 r1, m_, w1, bp, big, nd = vd[e]
                 print(f"    {e:5s} R1 {'yes' if r1 else 'no ':3s}  {m_:+6.1f}% a copy, w/o its best coin {w1:+6.1f}%, {bp}/4 blocks, 2x+ on {big} of {nd} days")
+            results.append((W_, vd, r3, gap))
+    return results
+if WALLET:
+    tape_verdicts(WALLET.split(","))
     sys.exit()
 if os.environ.get("FLOATCHECK"):
     # Nov 29 (the owner: "do the float check, check what are we missing because of balances, and if any floats should be
@@ -372,7 +381,7 @@ if SLICES:
         print(f"{W_[:8]} {kn} {fl}+ {e}: all {line([val(x, e) for x in xs])}, up {up} of {len(dl)} days (2+ copies) | "
               f"since {day(since_)} {line([val(x, e) for x in xs if x[1] >= since_])} | own {o_:+.2f} SOL")
         print("    by day: " + "  ".join(f"{d} {np.mean(v):+.0f}% ({len(v)})" for d, v in days.items()))
-    sys.exit()
+    if not ALL: sys.exit()
 GRID = os.environ.get("GRID")
 if GRID:
     # Nov 29 (the owner: "still, do the full engineering for both", after the tape verdicts of 6HpWkb1D and 2AAyebZF): the exit
@@ -463,7 +472,7 @@ if MATCH:
               f"its last 31 min, a pool coin or a later buy; {refused} the model refuses over {PMAX}x)")
         if not rows_: continue
         col = lambda i, f=lambda r: True: [r[i] for r in rows_ if f(r) and r[i] == r[i]]
-        print(f"  % a copy: live / model with our buy at the end of the slot after its buy (the screens') / at the end of its own slot / right behind its buy")
+        print(f"  % a copy: live / model with our buy at the end of " + ("the slot after its buy" if ENTRY == "next" else "its own slot (the screen's entry)") + " / at the end of its own slot / right behind its buy")
         print(f"  fill over its price (median): live / the same three")
         for lab, f in (("all", lambda r: True), ("create-slot buys", lambda r: r[7]), ("later buys", lambda r: not r[7])):
             c = [r for r in rows_ if f(r)]
@@ -490,7 +499,7 @@ if MATCH:
         ds = [r[10] for r in pooled if r[10] is not None]
         if ds: print(f"  where our buy landed ({len(ds)}): its own slot {sum(1 for d in ds if d == 0)}, the next {sum(1 for d in ds if d == 1)}, "
                      f"2 later {sum(1 for d in ds if d == 2)}, 3+ later {sum(1 for d in ds if d >= 3)}")
-    sys.exit()
+    if not ALL: sys.exit()
 # each wallet tuned on half 1 (the owner: "each wallet can be tweaked"): its buy floor 0.5 / 1 / 1.5 / 2 SOL x the coins
 # all / SOL-quoted / token-quoted x the five exits = 60 choices, a choice needing 5+ copies in each half; scored on half 2
 FLOORS = [float(x) for x in os.environ.get("FLOORS", str(MIN_SOL)).split(",")]; KINDS = {"all": lambda x: True, "SOL": lambda x: x[5], "token": lambda x: not x[5]}
@@ -949,3 +958,30 @@ for lab, src in (("the slice list's top 20", [z[1] for z in sl[:20]]), ("the con
     for u in src:
         r_ = ff(by.get(u, []))
         if r_: n, fast, a, l, fa, fl = r_; print(f"          {u[:8]:14s} {n:6d} {100 * fast:4.0f}% {a:+6.1f}% {l:+6.1f}%   {fa:+6.1f}% / {fl:+6.1f}%")
+if ALL:
+    # Nov 30: the candidates of this screen, in order: the consistency list's top 15, the stakes-a-day list's top 10, the
+    # slice list's top 10; our running units and the wallets stopped for losing live left out; at most 15
+    SKIP8 = {w[:8] for w in OURS} | {"CqCAzte8", "3SiQo8MJ", "E2XwSeqe", "E5CLHHz6", "6K5GCZem", "FatoU1bj", "D9UiteKB", "CgyPomTG",
+                                     "HtHkKxYN", "2AAyebZF", "wik1TBPz", "4S5L64Va"}   # 4S5L64Va: 8nNZEuuA's twin, loses itself
+    cands = []
+    for u in [r_[2] for r_ in cr[:15]] + [z[1] for z in sd[:10]] + [z[1] for z in sl[:10]]:
+        if u[:8] not in SKIP8 and u not in cands: cands.append(u)
+    cands = cands[:15]
+    print(f"\nTHE CANDIDATES' TAPE VERDICTS (the consistency list's top 15, by stakes a day's top 10, the slice list's top 10; ours and"
+          f" the stopped left out): {len(cands)}")
+    vr = tape_verdicts(cands)
+    nxt = []
+    for W_, vd, r3, gap in vr:
+        if not r3 or gap >= 2: continue
+        if vd["std"][0]: nxt.append(f"{W_}:std")
+        elif vd["w4"][0]: nxt.append(f"{W_}:w4")
+    nxt = nxt[:4]
+    print("\nTHE VERDICTS TOGETHER:")
+    for W_, vd, r3, gap in vr:
+        st = "PASS" if vd["std"][0] and r3 and gap < 2 else ("PASS on wallet 4's exit" if vd["w4"][0] and r3 and gap < 2 else "FAIL")
+        print(f"  {W_[:8]}  {st:24s} std {vd['std'][1]:+6.1f}% a copy (w/o best coin {vd['std'][2]:+6.1f}%, {vd['std'][3]}/4 blocks)  w4 {vd['w4'][1]:+6.1f}%"
+              + ("  QUIET" if gap >= 2 else "") + ("" if r3 else "  (R3: under 40 copies or 4 days)"))
+    print("the exit and rule search next on: " + (", ".join(x[:8] + ":" + x.split(":")[1] for x in nxt) if nxt else "none (no candidate passed)"))
+    try: open(os.environ.get("GRID_NEXT", "/tmp/tape_grid_next"), "w").write(",".join(nxt))
+    except Exception: pass
+

@@ -69,9 +69,9 @@ fi
 # Nov 29: sss match [qqq,rrr,...]  each unit's live REAL trades against the model on the same buys (the owner: "but it still
 # makes us money...": qqq live +9.1% a copy against the model's +3.5% over the same days): is the model fair to a wallet,
 # or too hard on it (our buy a slot late)? Every running unit by default; the wallets service, about 25 minutes.
-if [ "$1" = match ]; then
-  sudo -v || exit 1; spec=""
-  for c in $(echo "${2:-qqq,rrr,ttt,yyy,uuu,iii,hhh,kkk,xxx,vvv,nnn,mmm}" | tr , ' '); do
+matchspec() {   # $1 = the units (check commands); prints the MATCH spec, copying each unit's closed.jsonl to $D
+  local spec="" c u s
+  for c in $(echo "$1" | tr , ' '); do
     case $c in
       qqq) u=long;     s=H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg:token:1.3:w4;;
       eee) u=long-cgy; s=CgyPomTGt9BFqnjBdRS38BCBUZvtMJDf3aKQy8sMTVKX:all:0.5:std;;
@@ -87,13 +87,52 @@ if [ "$1" = match ]; then
       vvv) u=long-45j; s=45JhwE8FLmmDG2y437sjVsWVVJ3jmJuqF78XCCK4AVQH:all:0.5:std;;
       nnn) u=long-6hp; s=6HpWkb1DEyTFsn8rQvPWWgV2bDP3mkJjAtozmwRbP72Q:all:0.5:w4;;
       mmm) u=long-2aa; s=2AAyebZFZDG4FowehKQwcofQaZ8dWD7KhEuS1QsyoymZ:all:0.5:std;;
-      *) echo "unknown unit $c"; exit 64;;
+      *) echo "unknown unit $c" >&2; continue;;
     esac
     sudo cat /var/lib/rugsnipe-$u/closed.jsonl 2>/dev/null | sudo tee $D/match_$c.jsonl > /dev/null
     spec="$spec,$s=$D/match_$c.jsonl"
   done
+  echo "${spec#,}"
+}
+RUNNING_UNITS=qqq,rrr,ttt,yyy,uuu,iii,hhh,kkk,xxx,vvv,nnn
+if [ "$1" = match ]; then
+  sudo -v || exit 1; spec=$(matchspec "${2:-$RUNNING_UNITS}")
   ENTRY=next   # match compares the entries itself; its second column is the slot after
-  set -- wallets "${spec#,}"; MODEVAR=MATCH; MODEPAT='^live against the model'
+  set -- wallets "$spec"; MODEVAR=MATCH; MODEPAT='^live against the model'
+fi
+# Nov 30: sss all  everything in one go (the owner: "isnt there a way to run all of them at once?"), about 70 minutes, in the
+# background: the forward test of the watch list, every running unit live against the model, the whole screen, the tape
+# verdict on its candidates (one tape load), then the exit and rule search on those that passed (a second load).
+# `sss all show` prints it again. The pieces still run alone (sss, sss wallets, sss grid, sss slices, sss match).
+allshow() {
+  local O=$D/screen.txt
+  [ -s $O ] || { echo "no result yet"; return 1; }
+  echo "sss all of $(date -d @"$(cat $D/start 2>/dev/null || echo 0)" '+%b %d %H:%M') (box time), step $(cat $D/step 2>/dev/null)"
+  echo; echo "=== 1. the forward test of the watch list"; awk '/^slices on the tape/{f=1} /^live against the model/{f=0} f' $O
+  echo; echo "=== 2. our running units, live against the model"; awk '/^live against the model/{f=1} /left out as speed traders/{f=0} f' $O | grep -vE "^  (% a copy|fill over|its slice)"
+  echo; echo "=== 3. the screen"; show
+  echo; echo "=== 4. the candidates' tape verdicts"; sed -n '/^THE VERDICTS TOGETHER/,$p' $O
+  if [ -s $D/grid.txt ]; then echo; echo "=== 5. the exit and rule search on those that passed"; grep -E "copies;|^--- |VERDICT|live exit:|live rule:" $D/grid.txt; fi
+}
+if [ "$1" = all ]; then
+  if [ "$2" = show ]; then allshow; exit $?; fi
+  cd ~/rugsnipe || exit 1; git pull --ff-only -q && git log --oneline -1; sudo -v || exit 1
+  if systemctl is-active --quiet $U; then
+    echo "a screen is already running: following it (it was not restarted)"
+  else
+    sudo install -d -m 755 $D
+    mspec=$(matchspec "$RUNNING_UNITS"); sspec=$(grep -v '^#' ~/rugsnipe/analysis/research/2026-11-20/tape_screen/watch_slices.txt | paste -sd, -)
+    sudo systemd-run --unit=$U --collect -q -p MemoryMax=8G -p Nice=19 \
+      --setenv=COST=0.0064 --setenv=MIN_HOLD=20 --setenv=ENTRY="${ENTRY:-own}" --setenv=TOPN=60 --setenv=TOP_JSON=$D/screen_top.json \
+      --setenv=ALL=1 --setenv=MATCH="$mspec" --setenv=SLICES="$sspec" \
+      /bin/bash ~/rugsnipe/analysis/research/2026-11-20/tape_screen/all_job.sh $D ~/rugsnipe/analysis/research/2026-11-20/tape_screen/s1_screen.py || exit 1
+    echo "sss all started in the background (about 70 minutes: the screen, then the exit search on the candidates that pass)."
+  fi
+  echo "a line every minute below. If this window closes, nothing is lost: sss all show when done."
+  trap 'echo; echo "stopped watching; it goes on. sss all show when done."; exit 0' INT
+  sleep 2
+  while systemctl is-active --quiet $U; do echo "$(date '+%H:%M') running, step $(cat $D/step 2>/dev/null) of 2, $(( ($(date +%s) - $(cat $D/start 2>/dev/null || date +%s)) / 60 )) min"; sleep 60; done
+  allshow; exit 0
 fi
 if [ "$1" = wallets ]; then
   UW=rugsnipe-screen-w; WO=$D/wallets.txt

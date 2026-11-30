@@ -64,7 +64,8 @@ Wallet 4's strategies:
   `analysis/research/2026-11-20/tape_screen/` README: it fails the 48-setting pick, passes the pick on all coins, and the
   fixed exit is +12.1% a copy blind; the three units skip each other's coins; check command `eee`, `ggg` still works). **On the Frankfurt box: `qqq` =
   wallet 4, `www` = CqCAzte8, `eee` = CgyPomTG, `rrr` = 3XeFcZKS, `ttt` = 6LwMLkCe, `yyy` = 6nNzEg86, `uuu` = GqWfqfG6, `iii` = Bing35WC (since Nov 25 night; `aaa` before, still works), `ooo` = HtHkKxYN, `ppp` = 3SiQo8MJ, `ddd` = E2XwSeqe, `fff` = E5CLHHz6, `hhh` = 2GJUPUrk, `jjj` = 6K5GCZem, `kkk` = CNQQuavw, `lll` = wik1TBPz, `zzz` = 7ESujFzt, `xxx` = HLZ3wicH, `vvv` = 45JhwE8F, `bbb` = D9UiteKB, `nnn` = 6HpWkb1D, `mmm` = 2AAyebZF, `pnl` = every unit's result in
-  one line each and the total (`deploy/bin/rugsnipe-pnl`), `opn` = every running unit's open positions (`deploy/bin/rugsnipe-open`, Nov 29), `sss` = the weekly wallet screen; on the Chicago box `www` is still
+  one line each and the total (`deploy/bin/rugsnipe-pnl`), `opn` = every running unit's open positions (`deploy/bin/rugsnipe-open`, Nov 29), `sss` = the weekly wallet screen, `sss all` = everything in one go (the forward test, live against the model, the screen,
+  the candidates' tape verdicts and the exit search on those that pass; Nov 30); on the Chicago box `www` is still
   the Robinhood copier.**
   **Since Nov 23 (the owner's call, 0.5 SOL, no paper phase): units 4 and 5, `rugsnipe-long-3xe` (3XeFcZKS, `rrr`) and
   `rugsnipe-long-6lw` (6LwMLkCe, `ttt`), same wallet, their TOKEN coins only (`copy_sol_coins = false`), tp 3x, 420 s,
