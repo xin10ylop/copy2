@@ -69,3 +69,14 @@ leave the curve (PumpSwap). Tested by a synthetic tape only before the first run
 ## Results
 
 (to fill from the box)
+
+## Next, if the exit model passes (the owner, Nov 30)
+
+"If that works, we not only search for wallets like now, we also add a search for how good a wallet picks its coins."
+The screen today scores a wallet by our copy under a fixed exit (the standard, or its own sale), so a wallet with good
+picks and a bad exit for us (it sells in seconds at the peak: eee, mmm, bbb) scores low. With an exit that reads the coin,
+a wallet is worth its PICKS: score every wallet on the tape by its copies under the model's exit (walk-forward, so the
+exit never saw the days it scores), with exit-free pick measures beside it (the share of its picks that reach 2x our fill
+before falling to 0.5x; the median peak in 10 min), and the same consistency rules (blocks, without its best coin, days).
+Wallets dropped for selling fast or for losing on their own exits come back into the search. Built only after the exit
+passes its luck checks.
