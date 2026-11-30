@@ -163,7 +163,7 @@ if [ "$1" = all ]; then
   else
     sudo install -d -m 755 $D
     mspec=$(matchspec "$RUNNING_UNITS"); sspec=$(grep -v '^#' ~/rugsnipe/analysis/research/2026-11-20/tape_screen/watch_slices.txt | paste -sd, -)
-    sudo systemd-run --unit=$U --collect -q -p MemoryMax=8G -p Nice=19 \
+    sudo systemd-run --unit=$U --collect -q -p MemoryMax=12G -p Nice=19 \
       --setenv=COST=0.0064 --setenv=MIN_HOLD=20 --setenv=ENTRY="${ENTRY:-own}" --setenv=TOPN=60 --setenv=TOP_JSON=$D/screen_top.json \
       --setenv=ALL=1 --setenv=MATCH="$mspec" --setenv=SLICES="$sspec" \
       /bin/bash ~/rugsnipe/analysis/research/2026-11-20/tape_screen/all_job.sh $D ~/rugsnipe/analysis/research/2026-11-20/tape_screen/s1_screen.py || exit 1
@@ -192,7 +192,7 @@ if [ "$1" = wallets ]; then
     echo "a wallets check is already running (for: $(cat $D/wallets.list 2>/dev/null)): following it, not restarted; run yours after it"
   else
     echo "$2" | sudo tee $D/wallets.list > /dev/null; date +%s | sudo tee $D/wallets.start > /dev/null
-    sudo systemd-run --unit=$UW --collect -q -p MemoryMax=8G -p Nice=19 --setenv=COST=0.0064 --setenv=MIN_HOLD=20 --setenv=ENTRY="${ENTRY:-own}" --setenv=GRID_OUT=$D/grid --setenv=FEAT_OUT=$D/features.npz --setenv=$MODEVAR="$2" \
+    sudo systemd-run --unit=$UW --collect -q -p MemoryMax=12G -p Nice=19 --setenv=COST=0.0064 --setenv=MIN_HOLD=20 --setenv=ENTRY="${ENTRY:-own}" --setenv=GRID_OUT=$D/grid --setenv=FEAT_OUT=$D/features.npz --setenv=$MODEVAR="$2" \
       /bin/bash -c "/opt/rugsnipe/venv/bin/python -I ~ops/rugsnipe/analysis/research/2026-11-20/tape_screen/s1_screen.py /var/lib/rugsnipe-tape 0.5 20 > $WO 2>&1" || exit 1
     echo "wallets check started in the background (about 20-25 minutes)."
   fi
@@ -201,8 +201,8 @@ if [ "$1" = wallets ]; then
   sleep 2
   while systemctl is-active --quiet $UW; do
     m=$(systemctl show -p MemoryCurrent --value $UW 2>/dev/null); case $m in ''|*[!0-9]*) mem="?";; *) mem=$(awk -v b="$m" 'BEGIN{printf "%.1f", b/1e9}');; esac
-    echo "$(date '+%H:%M') running, $(( ($(date +%s) - $(cat $D/wallets.start 2>/dev/null || date +%s)) / 60 )) min, memory $mem GB of 8"; sleep 60; done
-  sudo journalctl -u $UW --no-pager -n 5 2>/dev/null | grep -q oom-kill && echo "STOPPED: out of memory (the 8 GB limit)"
+    echo "$(date '+%H:%M') running, $(( ($(date +%s) - $(cat $D/wallets.start 2>/dev/null || date +%s)) / 60 )) min, memory $mem GB of 12"; sleep 60; done
+  sudo journalctl -u $UW --no-pager -n 5 2>/dev/null | grep -q oom-kill && echo "STOPPED: out of memory (the 12 GB limit)"
   wshow; exit 0
 fi
 
@@ -213,7 +213,7 @@ if systemctl is-active --quiet $U; then
   echo "a screen is already running: following it (it was not restarted)"
 else
   sudo install -d -m 755 $D
-  sudo systemd-run --unit=$U --collect -q -p MemoryMax=8G -p Nice=19 \
+  sudo systemd-run --unit=$U --collect -q -p MemoryMax=12G -p Nice=19 \
     --setenv=COST=0.0064 --setenv=MIN_HOLD=20 --setenv=ENTRY="${ENTRY:-own}" --setenv=TOPN=60 --setenv=TOP_JSON=$D/screen_top.json \
     /bin/bash ~/rugsnipe/analysis/research/2026-11-20/tape_screen/screen_job.sh $D "${1:-20}" ~/rugsnipe/analysis/research/2026-11-20/tape_screen/s1_screen.py "${2:-0.5}" || exit 1
   echo "screen started in the background (about 10-30 minutes)."
@@ -225,7 +225,7 @@ while systemctl is-active --quiet $U; do
   s=$(cat $D/start 2>/dev/null || date +%s)
   m=$(systemctl show -p MemoryCurrent --value $U 2>/dev/null)
   case $m in ''|*[!0-9]*) mem="?";; *) mem=$(awk -v b="$m" 'BEGIN{printf "%.1f", b/1e9}');; esac
-  echo "$(date '+%H:%M') running, $(( ($(date +%s) - s) / 60 )) min, memory $mem GB of 8"
+  echo "$(date '+%H:%M') running, $(( ($(date +%s) - s) / 60 )) min, memory $mem GB of 12"
   sleep 60
 done
 echo "done in $(( ($(date +%s) - $(cat $D/start 2>/dev/null || date +%s)) / 60 )) min"
