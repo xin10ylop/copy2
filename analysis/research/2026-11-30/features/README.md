@@ -108,6 +108,26 @@ worse but still profitable; on bad wallets' coins a top holder selling is the ex
 the wallet search already scores. Run it again when the tape is longer (it keeps 60 days): `sss features`, then
 `sss discover`, then `d3_exit.py ... units`.
 
+## v4: run or dump, from the trade paths (Dec 1)
+
+The owner: "something is wrong, you are not targeting the right thing ... these are random people buying and selling, and
+they reveal the behaviour"; "when i look at the candles and the order book i feel it"; "it is late when it decides it should
+sell". What was wrong: the d3 models predicted the AVERAGE effect of waiting, and our profit is the few runners (the live
+book without its best 2% is -14 SOL), so they learned to cut; snapshots every 15 s; too few good-wallet copies; no holder
+flow. v4: `sss features` saves every trade from the copied wallet's buy to ~30 min (1,500 trades at most) for the copies of
+the screen's top-60 wallets (`screen_top.json`), our units, the watched slices and 1% of the other coins, with the 50 biggest
+holders at the buy, the bundle, the creator, each trade's slot, a hashed trader, fresh / known flags and our copy's value at
+each trade (`paths.npz`). **`sss paths`** (`d4_paths.py`, in the background, 10 GB at most) builds from it, offline:
+snapshots at every event (sales of 0.5+ SOL, sales by the creator / a top-10 holder / a known wallet / the copied wallet,
+3%+ one-trade drops, a 2 s grid for 2 min, 10 s after), ~80 measurements (two 10 s candles, the flow over 5-120 s, buy
+pressure and its change, fresh and new buyers, full exits against trims, the share of a seller's position sold, the top
+10's / creator's / bundle's / copied wallet's tokens sold since our buy, holders against our buy), and the target a
+trader asks: from here, up 2x (1.5x) before down to 0.7x (0.8x), or down first. Its exit sells when P(dump) - P(run) passes
+a threshold, the sale one slot after the decision; picked inside half 1, judged on half 2 with the luck check, walk-forward
+and our units one by one. And: how late today's standard exit sells (seconds after the copy's peak, what it gives back),
+what each slot of delay costs (0 / 1 / 2 / 4), what the model leans on, a 3-level tree to read. The offline replay of the
+standard exit matched the screen's own on 100% of the synthetic tape's copies.
+
 ## Next, if the exit model passes (the owner, Nov 30)
 
 "If that works, we not only search for wallets like now, we also add a search for how good a wallet picks its coins."

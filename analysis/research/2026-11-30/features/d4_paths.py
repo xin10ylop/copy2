@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+# d4_paths.py: RUN OR DUMP, from the saved trade paths (Dec 1; the owner: "there is something i am sure, when i look at the
+# candles and the order book i feel it"; "it is late when it decides it should sell").
+#
+# The first exit models asked "does waiting gain on average?" and learned to cut, which cuts the few runners our profit comes
+# from. This one asks what a trader watching the chart asks: FROM HERE, DOES IT GO UP x MORE BEFORE IT FALLS y, OR FALL
+# FIRST? Built offline from paths.npz (`sss features` saves it: every trade from the copied wallet's buy to ~30 min, for the
+# good wallets' copies (the screen's top list, our units, the watched slices) and 1% of the other coins).
+#   - snapshots AT EVENTS: every sale of 0.5+ SOL, every sale by the creator / a top-10 holder at our buy / a known or good
+#     wallet / the copied wallet, every 3%+ one-trade drop, and a 2 s grid in the first 2 min, 10 s after (to 100 a copy)
+#   - ~70 measurements at each: the candles (the last two 10 s candles: body, wick, range, volume), the flow over 5-120 s
+#     (buys, sales, SOL, buy pressure, the price change, fresh and new buyers, the biggest sale), the holders replayed trade
+#     by trade from the 50 biggest at the buy (holders now against then, full exits against trims, the share of a seller's
+#     position sold, the top 10's / the creator's / the bundle's / the copied wallet's tokens sold since our buy), the price
+#     against our fill and its peak, time since the peak
+#   - the model (gradient-boosted trees, 3 outcomes: run / dump / neither) taught on the good wallets' copies of HALF 1; its
+#     exit sells at the first snapshot where P(dump) - P(run) passes a threshold; the barriers (2x / 0.7x or 1.5x / 0.8x), the
+#     threshold and the take profit (3x / 5x / none) picked inside half 1; the sale lands 1 slot after the decision
+# Judged on HALF 2 only: the good wallets' copies and our units one by one against their own exits, without the best 2%, by
+# day, against the same procedure on shuffled outcomes, walk-forward by day. Then: HOW LATE each exit sells (seconds after
+# the peak, what it gives back from the peak), WHAT EACH SLOT OF DELAY COSTS (the sale 0 / 1 / 2 / 4 slots after the
+# decision), what the model leans on, and a 3-level decision tree a person can read.
+#   python3 d4_paths.py paths.npz
+import collections, datetime as dt, heapq, sys
+import numpy as np
+
+try:
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    from sklearn.inspection import permutation_importance
+    from sklearn.tree import DecisionTreeClassifier, export_text
+except ImportError:
+    sys.exit("scikit-learn is missing: sss discover installs it in its own environment (/opt/rugsnipe/rvenv)")
+
+d = np.load(sys.argv[1], allow_pickle=False)
+SLOT, AGE, UID, ISB, SOL, TOK, PXI, VAL, FRESH, KF = (d[k] for k in ("slot", "age", "uid", "isb", "sol", "tok", "pxi", "val", "fresh", "kf"))
+NC = len(d["c_off"]); STAKE = 0.5
+GOOD = set(d["good"].tolist()) | set(d["known"].tolist()); UW = list(d["unit_w"]); UN = list(d["units"]); UX = list(d["unit_exit"])
+cw = d["c_wallet"]; ct = d["c_t"]; mid = float(np.median(ct)) if NC else 0.0
+isgood = np.array([w in GOOD for w in cw]); unit_of = np.array([UW.index(w) if w in UW else -1 for w in cw])
+day = np.array([dt.datetime.fromtimestamp(v, dt.timezone.utc).strftime("%m-%d") for v in ct])
+print(f"the trade paths: {NC:,} copies ({int(isgood.sum()):,} of good wallets, {int((unit_of >= 0).sum()):,} of our units), "
+      f"{len(AGE):,} trades; halves split at {dt.datetime.fromtimestamp(mid, dt.timezone.utc):%m-%d %H:%M} UTC")
+pc = lambda v: v / STAKE * 100
+first = lambda m: (int(np.flatnonzero(m)[0]) if m.any() else None)
+WINS = (5, 15, 30, 60, 120)
+NAMES = (["age_s", "since_entry_s", "px_vs_fill", "peak_vs_fill", "px_vs_peak", "since_peak_s", "value_now_pct"]
+         + [f"{k}_{w}s" for w in WINS for k in ("buys", "sells", "buy_sol", "sell_sol", "pressure", "price_chg", "fresh_buys",
+                                                 "new_buyers", "full_exits", "big_sells_1sol")]
+         + ["max_sell_30s", "max_sell_120s", "trade_rate_15_vs_60", "pressure_15_vs_60"]
+         + [f"candle{c}_{k}" for c in (1, 2) for k in ("body", "upper_wick", "range", "vol_sol")]
+         + ["holders_vs_entry", "top10_sold_share", "top10_full_exits", "dev_sold_share", "bundle_sold_share", "its_sold_share",
+            "known_sells_since", "sold_frac_60s", "full_exit_share_60s"])
+BARRIERS = ((2.0, 0.7), (1.5, 0.8))
+
+
+def copy_data(c):
+    """per copy: the rest (from our entry) arrays, its exits, its snapshots' measurements and outcomes"""
+    o, n, e = int(d["c_off"][c]), int(d["c_n"][c]), int(d["c_entry"][c])
+    sl, a, u, b, q, tk, p, v, fr, kf = (x[o:o + n] for x in (SLOT, AGE, UID, ISB, SOL, TOK, PXI, VAL, FRESH, KF))
+    b = b.astype(bool); prem = float(d["c_prem"][c])
+    if n - e < 3: return None
+    # the holders, replayed trade by trade from the 50 biggest at the copied wallet's buy
+    ho, hn = int(d["h_off"][c]), int(d["h_n"][c]); bal = dict(zip(d["ct_u"][ho:ho + hn].tolist(), d["ct_t"][ho:ho + hn].tolist()))
+    bund = set(d["bu"][int(d["b_off"][c]):int(d["b_off"][c]) + int(d["b_n"][c])].tolist()); dev = int(d["c_dev"][c]); itsw = int(cw[c])
+    seen = set(bal); hc = sum(1 for x in bal.values() if x > 0)
+    full = np.zeros(n, bool); frac = np.full(n, np.nan); newb = np.zeros(n, bool); hca = np.zeros(n)
+    t10s = np.zeros(n); devs = np.zeros(n); bunds = np.zeros(n); itss = np.zeros(n); t10full = np.zeros(n)
+    top10 = set(); t10tok = devtok = bundtok = itstok = 0.0; acc = [0.0, 0.0, 0.0, 0.0, 0.0]
+    for j in range(n):
+        if j == e:   # at our entry: who the top 10 are, and what each group holds
+            top10 = {w for w, x in heapq.nlargest(10, bal.items(), key=lambda kv: kv[1]) if x > 0}
+            t10tok = sum(bal[w] for w in top10); devtok = max(0.0, bal.get(dev, 0.0)); bundtok = sum(max(0.0, bal.get(w, 0.0)) for w in bund)
+            itstok = max(0.0, bal.get(itsw, 0.0))
+        w, t_ = int(u[j]), float(tk[j])
+        if b[j]:
+            x0 = bal.get(w, 0.0); bal[w] = x0 + t_
+            if x0 <= 0 and bal[w] > 0: hc += 1
+            if w not in seen: newb[j] = True; seen.add(w)
+        else:
+            x0 = bal.get(w, 0.0); sold = min(t_, x0) if x0 > 0 else 0.0
+            if x0 > 0:
+                frac[j] = min(1.0, t_ / x0); full[j] = t_ >= 0.9 * x0
+                bal[w] = max(0.0, x0 - t_)
+                if bal[w] <= 0: hc -= 1
+            if j >= e:
+                if w in top10: acc[0] += sold; acc[4] += 1 if full[j] else 0
+                if w == dev: acc[1] += sold
+                if w in bund: acc[2] += sold
+                if w == itsw: acc[3] += sold
+        hca[j] = hc; t10s[j], devs[j], bunds[j], itss[j], t10full[j] = acc
+    # exits on the rest (from our entry), as the screen's model computes them (trig = the next trade)
+    R = slice(e, n); ar, pr_, vr, slr = a[R] - a[e] + a[e], p[R], v[R].astype(float), sl[R]; nr = n - e
+    trig = lambda i: nr - 1 if i is None else min(i + 1, nr - 1)
+    tm = lambda h: nr - 1 if first(ar >= h) is None else first(ar >= h)
+    pk = np.maximum.accumulate(pr_); newhi = np.concatenate([[True], pk[1:] > pk[:-1]]); lasthi = np.maximum.accumulate(np.where(newhi, ar, -1e9))
+    tp3i, tp5i = first(pr_ >= 3), first(pr_ >= 5); sti = first((pk >= prem) & (ar - lasthi >= 240)); t420 = tm(420)
+    dec = [(tp3i, True), (sti, True), (t420 if first(ar >= 420) is not None else None, False)]
+    def exec_at(i_dec, trg, dslot):
+        """the sale's index for a decision at i_dec: the next trade (0) or the first trade dslot+ slots later"""
+        if dslot == 0: return trig(i_dec) if trg else i_dec
+        k_ = first(slr[i_dec + 1:] >= slr[i_dec] + dslot)
+        return nr - 1 if k_ is None else i_dec + 1 + k_
+    def std_at(dslot):
+        cand = [exec_at(i, trg, dslot) for i, trg in dec if i is not None]
+        return min(cand + [nr - 1])
+    # snapshots at events
+    sell = ~b; ia = np.arange(n)
+    ev = (sell & (q >= 0.5)) | (sell & np.isin(u, list(top10 | {dev, itsw}))) | (sell & (kf > 0))
+    ev[1:] |= p[1:] < 0.97 * p[:-1]
+    grid = np.unique(np.concatenate([np.searchsorted(a, a[e] + np.arange(0, 120, 2)), np.searchsorted(a, a[e] + np.arange(120, 1800, 10))]))
+    snaps = np.unique(np.concatenate([ia[ev & (ia >= e)], grid[(grid >= e) & (grid < n - 1)]]))
+    snaps = snaps[snaps < n - 1]
+    if len(snaps) > 100: snaps = np.unique(np.concatenate([snaps[ev[snaps]][:70], snaps[~ev[snaps]][:: max(1, len(snaps) // 30)]]))[:100]
+    if not len(snaps): return None
+    # measurements at the snapshots
+    cum = lambda x: np.concatenate([[0.0], np.cumsum(x)])
+    cb, cs, cbq, csq = cum(b), cum(sell), cum(np.where(b, q, 0.0)), cum(np.where(sell, q, 0.0))
+    cfr, cnb, cfu, cbig = cum(b & (fr > 0)), cum(newb), cum(full & sell), cum(sell & (q >= 1))
+    ckn = cum(sell & (kf > 0) & (ia >= e)); cfrac, cfn = cum(np.nan_to_num(frac)), cum(~np.isnan(frac))
+    pkp = np.maximum.accumulate(np.where(ia >= e, p, 0.0)); X = []
+    hent = max(1.0, hca[e])
+    for i in snaps:
+        ai = a[i]; row = [ai, ai - a[e], p[i] / prem, pkp[i] / prem, p[i] / pkp[i] if pkp[i] else np.nan,
+                          ai - a[e + int(np.argmax(p[e:i + 1]))], pc(v[i]) if v[i] == v[i] else np.nan]
+        lo = {w: int(np.searchsorted(a, ai - w, side="left")) for w in WINS}
+        for w in WINS:
+            l_ = lo[w]; bs, ss = cbq[i + 1] - cbq[l_], csq[i + 1] - csq[l_]
+            row += [cb[i + 1] - cb[l_], cs[i + 1] - cs[l_], bs, ss, bs / max(0.01, ss), p[i] / p[l_] if p[l_] else np.nan,
+                    cfr[i + 1] - cfr[l_], cnb[i + 1] - cnb[l_], cfu[i + 1] - cfu[l_], cbig[i + 1] - cbig[l_]]
+        for w in (30, 120):
+            sq = q[lo[w]:i + 1][sell[lo[w]:i + 1]]; row.append(float(sq.max()) if len(sq) else 0.0)
+        t15, t60 = i + 1 - lo[15], i + 1 - lo[60]
+        p15 = (cbq[i + 1] - cbq[lo[15]]) / max(0.01, csq[i + 1] - csq[lo[15]]); p60 = (cbq[i + 1] - cbq[lo[60]]) / max(0.01, csq[i + 1] - csq[lo[60]])
+        row += [t15 / max(1.0, t60 / 4), p15 / max(0.01, p60)]
+        for c_ in (1, 2):
+            l0 = int(np.searchsorted(a, ai - 10 * c_, side="left")); l1 = int(np.searchsorted(a, ai - 10 * (c_ - 1), side="right")) - 1
+            if l1 >= l0:
+                seg = p[l0:l1 + 1]; op, cl = seg[0], seg[-1]
+                row += [cl / op if op else np.nan, seg.max() / max(op, cl) if max(op, cl) else np.nan, seg.max() / seg.min() if seg.min() else np.nan,
+                        float(q[l0:l1 + 1].sum())]
+            else: row += [1.0, 1.0, 1.0, 0.0]
+        nf = cfn[i + 1] - cfn[lo[60]]
+        row += [hca[i] / hent, t10s[i] / t10tok if t10tok else np.nan, t10full[i], devs[i] / devtok if devtok else np.nan,
+                bunds[i] / bundtok if bundtok else np.nan, itss[i] / itstok if itstok else np.nan, ckn[i + 1],
+                (cfrac[i + 1] - cfrac[lo[60]]) / nf if nf else np.nan, (cfu[i + 1] - cfu[lo[60]]) / nf if nf else np.nan]
+        X.append(row)
+    # outcomes: from each snapshot, up U x before down D x (run, 2), down first (dump, 0), neither (1)
+    Ys = []
+    for U, D in BARRIERS:
+        y = np.ones(len(snaps), np.int8)
+        for k_, i in enumerate(snaps):
+            f_ = p[i + 1:]; up = first(f_ >= U * p[i]); dn = first(f_ <= D * p[i])
+            if up is not None and (dn is None or up < dn): y[k_] = 2
+            elif dn is not None: y[k_] = 0
+        Ys.append(y)
+    ends = {"tp 3x": None if tp3i is None else trig(tp3i), "tp 5x": None if tp5i is None else trig(tp5i), "no tp": None}
+    # how late: the sale's seconds after the peak and what it gave back from the peak (% of the stake), for an exit index
+    def late(x):
+        k_ = int(np.argmax(vr[:x + 1])); return ar[x] - ar[k_], pc(vr[k_] - vr[x])
+    return dict(X=np.array(X, np.float32), Y=Ys, snap=snaps - e, vr=vr, slr=slr, nr=nr, ends=ends, std={ds: std_at(ds) for ds in (0, 1, 2, 4)},
+                late=late, exec_at=exec_at)
+
+
+print("building the snapshots and the holders from the paths (a few minutes)...", flush=True)
+CD = [None] * NC
+for c in range(NC):
+    try: CD[c] = copy_data(c)
+    except Exception as ex: CD[c] = None
+ok = np.array([x is not None for x in CD])
+# the check that the offline replay is the screen's own model: today's standard exit recomputed against the saved value
+cmp = [(pc(CD[c]["vr"][CD[c]["std"][0]]), pc(d["c_std"][c])) for c in range(NC) if ok[c] and CD[c]["std"][0] < CD[c]["nr"] - 1]
+match = np.mean([abs(x - y) < 0.5 for x, y in cmp]) if cmp else float("nan")
+print(f"check: the standard exit replayed from the paths equals the screen's on {match:.0%} of {len(cmp):,} copies (exits inside the saved path)")
+
+
+def rows_of(cs_, bi):
+    Xs, Ys, Cs = [], [], []
+    for c in cs_:
+        Xs.append(CD[c]["X"]); Ys.append(CD[c]["Y"][bi]); Cs.append(np.full(len(CD[c]["X"]), c))
+    return (np.vstack(Xs), np.concatenate(Ys), np.concatenate(Cs)) if Xs else (np.zeros((0, len(NAMES)), np.float32), np.zeros(0), np.zeros(0))
+
+
+def fit(X, y):
+    if len(y) > 1_200_000:
+        k_ = np.random.default_rng(3).choice(len(y), 1_200_000, replace=False); X, y = X[k_], y[k_]
+    m = HistGradientBoostingClassifier(max_iter=250, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=200, l2_regularization=1.0,
+                                       early_stopping=True, validation_fraction=0.15, random_state=1)
+    m.fit(X, y); return m
+
+
+def score(m, X):
+    pr = m.predict_proba(X); cl = list(m.classes_)
+    g = lambda k_: pr[:, cl.index(k_)] if k_ in cl else 0.0
+    return g(0) - g(2)
+
+
+def run(m, cs_, thr, cap, dslot=1):
+    out = []
+    for c in cs_:
+        x = CD[c]; sc = score(m, x["X"]); end = x["ends"][cap]; val = None
+        for k_, i in enumerate(x["snap"]):
+            if end is not None and i >= end: break
+            if sc[k_] > thr: val = x["vr"][x["exec_at"](int(i), True, dslot) if dslot else min(int(i) + 1, x["nr"] - 1)]; break
+        out.append(pc(val if val is not None else x["vr"][end if end is not None else x["nr"] - 1]))
+    return np.array(out)
+
+
+def wo(v):
+    v = np.sort(v); k_ = max(1, round(0.02 * len(v))); return v[:-k_].mean() if len(v) > k_ else float("nan")
+
+
+THRS = (-0.2, 0.0, 0.1, 0.2, 0.35, 0.5)
+h1 = np.flatnonzero(ok & isgood & (ct < mid)); h2 = np.flatnonzero(ok & isgood & (ct >= mid)); u2 = np.flatnonzero(ok & (unit_of >= 0) & (ct >= mid))
+print(f"taught on {len(h1):,} good wallets' copies of half 1; judged on {len(h2):,} of half 2 ({len(u2)} of our units)")
+if len(h1) < 50 or len(h2) < 50: sys.exit("too few copies with paths: is the screen's top list (screen_top.json) on the box? run sss all first")
+
+
+def procedure(shuffle=False):
+    cut = np.quantile(ct[h1], 0.7); ha, hb = h1[ct[h1] < cut], h1[ct[h1] >= cut]
+    best, bv = None, -1e18
+    for bi in range(len(BARRIERS)):
+        X, y, _ = rows_of(ha, bi)
+        if shuffle: y = np.random.default_rng(5).permutation(y)
+        m = fit(X, y)
+        for cap in ("tp 3x", "tp 5x", "no tp"):
+            for th in THRS:
+                v_ = run(m, hb, th, cap).mean()
+                if v_ > bv: bv, best = v_, (bi, cap, th)
+    X, y, _ = rows_of(h1, best[0])
+    if shuffle: y = np.random.default_rng(5).permutation(y)
+    return fit(X, y), best
+
+
+m, (bi, cap, thr) = procedure()
+mine = run(m, h2, thr, cap); std2 = np.array([pc(CD[c]["vr"][CD[c]["std"][1]]) for c in h2]); w42 = pc(d["c_w4"][h2])
+print(f"\n1. HALF 2, the good wallets' copies (chosen inside half 1: barriers {BARRIERS[bi][0]}x / {BARRIERS[bi][1]}x, {cap}, "
+      f"threshold {thr}; every sale 1 slot after its decision), % a copy (without the best 2%):")
+for lab, v_ in (("the run-or-dump exit", mine), ("today's standard, its sale 1 slot later", std2), ("wallet 4's (as the screen counts it)", w42)):
+    print(f"   {lab:44s} {v_.mean():+7.1f}  ({wo(v_):+7.1f})")
+dd = sorted(set(day[h2]))
+print("   by day (model / standard): " + "  ".join(f"{x} {mine[day[h2] == x].mean():+.0f}/{std2[day[h2] == x].mean():+.0f} ({int((day[h2] == x).sum())})" for x in dd))
+print(f"   the model beats the standard on {sum(1 for x in dd if mine[day[h2] == x].mean() > std2[day[h2] == x].mean())} of {len(dd)} days")
+
+ms, (bs_, cs_, ts_) = procedure(shuffle=True); sh = run(ms, h2, ts_, cs_)
+print(f"\n2. LUCK CHECK: the same procedure on shuffled outcomes: {sh.mean():+.1f}% a copy ({wo(sh):+.1f}); the real model "
+      f"{mine.mean() - sh.mean():+.1f} points over it ({wo(mine) - wo(sh):+.1f} without the best 2%)")
+
+print("\n3. WALK-FORWARD by day (a model taught on the good wallets' copies of the days before only):")
+wins = 0; nd = 0
+for x in sorted(set(day[ok & isgood]))[2:]:
+    trc = np.flatnonzero(ok & isgood & (day < x)); tec = np.flatnonzero(ok & isgood & (day == x))
+    if len(trc) < 100 or len(tec) < 20: continue
+    X, y, _ = rows_of(trc, bi); mm = fit(X, y); v_ = run(mm, tec, thr, cap); s_ = np.array([pc(CD[c]["vr"][CD[c]["std"][1]]) for c in tec])
+    nd += 1; wins += v_.mean() > s_.mean()
+    print(f"   {x}: model {v_.mean():+6.1f}  standard {s_.mean():+6.1f}  ({len(tec)} copies)")
+print(f"   the model beats the standard on {wins} of {nd} days")
+
+print("\n4. OUR UNITS on half 2, the model against each unit's own exit:")
+mu_all, own_all = [], []
+for i_, un in enumerate(UN):
+    cc = u2[unit_of[u2] == i_]
+    if len(cc) < 5: continue
+    v_ = run(m, cc, thr, cap); own = pc(d["c_w4"][cc]) if UX[i_] == "w4" else np.array([pc(CD[c]["vr"][CD[c]["std"][1]]) for c in cc])
+    mu_all += list(v_); own_all += list(own)
+    print(f"   {un:4s} {len(cc):4d} copies: the model {v_.mean():+6.1f}% (w/o 2% {wo(v_):+6.1f}), its own ({UX[i_]}) {own.mean():+6.1f}% (w/o 2% {wo(own):+6.1f})")
+if mu_all:
+    print(f"   all our units: the model {np.mean(mu_all):+.1f}% (w/o 2% {wo(np.array(mu_all)):+.1f}), their own {np.mean(own_all):+.1f}% (w/o 2% {wo(np.array(own_all)):+.1f})")
+
+print("\n5. HOW LATE THE STANDARD EXIT DECIDES (half 2, good wallets' copies): its sale against the copy's best moment before it")
+lt = np.array([CD[c]["late"](CD[c]["std"][1]) for c in h2])
+print(f"   it sells a median {np.median(lt[:, 0]):.0f} s after the copy's peak, giving back a mean {lt[:, 1].mean():.1f}% of the stake from that peak "
+      f"(median {np.median(lt[:, 1]):.1f}%)")
+print("   WHAT EACH SLOT OF DELAY COSTS (the same decisions, the sale landing later):")
+for ds in (0, 1, 2, 4):
+    v_ = np.array([pc(CD[c]["vr"][CD[c]["std"][ds]]) for c in h2]); vm = run(m, h2, thr, cap, dslot=ds)
+    print(f"   {ds} slot{'s' if ds != 1 else ''} after the decision{' (the next trade)' if ds == 0 else ''}: standard {v_.mean():+6.1f}%, the model {vm.mean():+6.1f}%")
+
+X2, y2, _ = rows_of(h2, bi); sub = np.random.default_rng(9).choice(len(y2), min(60000, len(y2)), replace=False)
+pi = permutation_importance(m, X2[sub], y2[sub], n_repeats=3, random_state=4, scoring="neg_log_loss")
+print("\n6. WHAT THE MODEL LEANS ON (half 2), each with the share of snapshots that dumped first at its five levels (edges from half 1):")
+X1, y1, _ = rows_of(h1, bi)
+for j in np.argsort(-pi.importances_mean)[:15]:
+    col1, col2 = X1[:, j], X2[:, j]; ok1 = ~np.isnan(col1)
+    e_ = np.unique(np.quantile(col1[ok1], [.2, .4, .6, .8])) if ok1.sum() > 50 else np.array([])
+    g = np.searchsorted(e_, col2, side="right"); ok2 = ~np.isnan(col2)
+    cells = [f"{(y2[ok2 & (g == k)] == 0).mean():4.0%}" if (ok2 & (g == k)).sum() >= 100 else "   -" for k in range(len(e_) + 1)]
+    print(f"   {NAMES[j]:24s} {pi.importances_mean[j]:+.4f}   edges {'/'.join(f'{v:.3g}' for v in e_):>30s}   dumped first: " + " ".join(cells))
+
+print(f"\n7. A RULE A PERSON CAN READ: a 3-level tree for 'it dumps {BARRIERS[bi][1]}x before it runs {BARRIERS[bi][0]}x', taught on half 1; "
+      "each leaf with its share on half 2")
+okr = ~np.isnan(X1).any(axis=1)
+tree = DecisionTreeClassifier(max_depth=3, min_samples_leaf=500, random_state=1).fit(np.nan_to_num(X1, nan=-1), (y1 == 0).astype(int))
+print("   " + export_text(tree, feature_names=NAMES, decimals=3).replace("\n", "\n   "))
+lv1, lv2 = tree.apply(np.nan_to_num(X1, nan=-1)), tree.apply(np.nan_to_num(X2, nan=-1))
+for leaf in sorted(set(lv1)):
+    a1, a2 = (y1[lv1 == leaf] == 0), (y2[lv2 == leaf] == 0)
+    print(f"   leaf {leaf}: dumped first {a1.mean():.0%} of {a1.size} on half 1, {a2.mean() if a2.size else float('nan'):.0%} of {a2.size} on half 2")
+print(f"   (all snapshots: dumped first {(y1 == 0).mean():.0%} on half 1, {(y2 == 0).mean():.0%} on half 2)")
+print("\nREAD IT: worth building only if 1 beats the standard with and without the best 2%, on most days, 3 (walk-forward) too, far "
+      "over 2 (shuffled), and 4 holds for our units. 5 says how late today's exit is and what speed is worth; 6 and 7 say what "
+      "the chart shows before a dump.")

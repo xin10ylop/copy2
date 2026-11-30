@@ -31,6 +31,9 @@ if FEAT:
     FL.KNOWN = {sp_.split(":")[0] for sp_ in FEAT.split(",")}
     try: FL.KNOWN |= {l.split(":")[0] for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "watch_slices.txt")) if l.strip() and not l.startswith("#")}
     except OSError: pass
+    try: FL.GOODW = {d_["wallet"] for d_ in json.load(open(os.environ.get("FEAT_TOP", "/var/lib/rugsnipe-screen/screen_top.json")))}
+    except Exception: pass
+    print(f"v4 trade paths: {len(FL.GOODW)} wallets from the screen's top list, {len(FL.KNOWN)} ours and watched", file=sys.stderr)
 GRIDW = {sp_.split(":")[0] for sp_ in os.environ.get("GRID", "").split(",") if sp_}; gpaths = {}   # the convention; the live bot pays ~0.0064 a round trip (journal: paid -0.0032 a buy)
 W4 = "H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg"; SOLQ = "11111111111111111111111111111111"; WSOL = "So11111111111111111111111111111111111111112"
 files = sorted((f for f in glob.glob(f"{D}/tape_*.jsonl*") if "broken" not in f), key=lambda f: (os.path.basename(f).split("_")[1], f))
@@ -163,6 +166,7 @@ def model(tr, k, rate, user):
     o["_fill"] = float((net_in / tok) / (vqa / vta)) if tok > 0 else float("nan")
     o["_fill0"] = float((ni0 / tk0) / (vqa / vta)) if tk0 > 0 else float("nan")
     w420 = age < 420; o["_pk"] = float(px[w420].max() / prem) if w420.any() else 1.0
+    if FEAT and FL.CUR and FL.CUR[5]: FL.save_path(tr, k, j, n, age, val, prem, rate, o["std"], o["w4"])   # v4: every good wallet's copy
     if FEAT and FL.CUR and FL.CUR[2]:   # (the sampled copies only: 7 more numbers on 2 million copies ran the screen out of memory)
         # Nov 30 (the owner: "i dont know why the time filter is super bad, these are memecoins, time is irrelevant"): the exit
         # search tried timers of 60-600 s only. Exits with a longer timer or none (the tape keeps each coin ~30 min after the
@@ -212,7 +216,7 @@ for r in rows():
         pre = (r["vtok"] or 0) + ((r["tok"] or 0) if r["is_buy"] else -(r["tok"] or 0))
         launch[m] = r["slot"] if pre >= 1.0725e15 else None
     settle(t - WIN)
-    if m in buf: buf[m].append(tup(r))
+    if m in buf: buf[m].append(tup(r) + ((FL.is_fresh(r["user"], t),) if FEAT else ()))
     o = own.get((r["user"], m))
     if o is not None:
         v = (r["quote_amount"] or 0) * o[4] / 1e9
@@ -226,7 +230,7 @@ for r in rows():
         # Nov 30: the feature run follows only the copies it measures (our units' and screened wallets', and a fixed 25% of
         # the coins): following all ~2 million ran the 8 GB screen out of memory twice (oom-kill after 47 and 55 min)
         if rate and (sol >= MIN_SOL or (r["user"] in GRIDW and sol >= 0.1 - 1e-9)) and (not FEAT or FL.EXT2(r["user"], m)):
-            if m not in buf: buf[m] = [tup(r)]
+            if m not in buf: buf[m] = [tup(r) + ((FL.is_fresh(r["user"], t),) if FEAT else ())]
             wid += 1; watches[m].append((r["user"], len(buf[m]) - 1, t, wid, rate, sol)); heapq.heappush(due, (t + WIN, m, wid))
             QMINT.setdefault(m, r["quote_mint"])   # Nov 29: the token the coin is priced in (the float check)
             vt_a = r["vtok"]; impact = ((vt_a + (r["tok"] or 0)) / vt_a) ** 2 - 1 if vt_a else 0   # how far its own buy moved the price

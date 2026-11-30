@@ -125,6 +125,31 @@ if [ "$1" = discover ]; then
     sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-11-30/features/d2_learn.py $D/features.npz 2>&1; } | sudo tee $D/discover.txt
   exit 0
 fi
+# Dec 1: sss paths  run or dump, from the trade paths `sss features` saved (../../2026-11-30/features/d4_paths.py): snapshots at
+# every event, the candles, the flow and the holders, the model's exit against today's, how late today's exit sells and what
+# each slot of delay costs, a tree a person can read. In the background (about 30 min), 10 GB at most; `sss paths show`.
+if [ "$1" = paths ]; then
+  UP=rugsnipe-paths; PO=$D/paths.txt
+  if [ "$2" = show ]; then cat $PO 2>/dev/null || echo "no result yet"; exit 0; fi
+  cd ~/rugsnipe || exit 1; git pull --ff-only -q && git log --oneline -1; sudo -v || exit 1
+  [ -s $D/paths.npz ] || { echo "no saved trade paths yet: run sss features first"; exit 1; }
+  if [ ! -x /opt/rugsnipe/rvenv/bin/python ]; then
+    sudo python3 -m venv /opt/rugsnipe/rvenv && sudo /opt/rugsnipe/rvenv/bin/python -m pip install -q --upgrade pip numpy scikit-learn || exit 1
+  fi
+  if ! systemctl is-active --quiet $UP; then
+    date +%s | sudo tee $D/paths.start > /dev/null
+    sudo systemd-run --unit=$UP --collect -q -p MemoryMax=10G -p Nice=19 \
+      /bin/bash -c "/opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-11-30/features/d4_paths.py $D/paths.npz > $PO 2>&1" || exit 1
+    echo "sss paths started in the background (about 30 minutes). If this window closes, nothing is lost: sss paths show when done."
+  else echo "sss paths is already running: following it"; fi
+  trap 'echo; echo "stopped watching; it goes on. sss paths show when done."; exit 0' INT
+  sleep 2
+  while systemctl is-active --quiet $UP; do
+    m=$(systemctl show -p MemoryCurrent --value $UP 2>/dev/null); case $m in ''|*[!0-9]*) mem="?";; *) mem=$(awk -v b="$m" 'BEGIN{printf "%.1f", b/1e9}');; esac
+    echo "$(date '+%H:%M') running, $(( ($(date +%s) - $(cat $D/paths.start 2>/dev/null || date +%s)) / 60 )) min, memory $mem GB of 10"; sleep 60; done
+  sudo journalctl -u $UP --no-pager --since "@$(cat $D/paths.start 2>/dev/null || echo 0)" 2>/dev/null | grep -q oom-kill && echo "STOPPED: out of memory (the 10 GB limit)"
+  cat $PO; exit 0
+fi
 if [ "$1" = risk ]; then
   if [ "$2" = show ]; then
     cat $D/risk_live.txt 2>/dev/null; echo; set -- wallets show

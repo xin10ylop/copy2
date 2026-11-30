@@ -67,7 +67,8 @@ AUTO_STATS = ["buys", "sells", "buy_sol", "sell_sol", "uniq_buyers", "uniq_selle
               "same_size_share", "same_slot_share", "fresh_buyer_share", "trades"]
 ANAMES = [f"w{w}_{st}" for w in WINS for st in AUTO_STATS] + ["creator_prev_coins", "creator_best_prev_mcap", "creator_since_last_s",
                                                               "gap_last_trade_s", "gap_median_60s", "coin_best_mcap_so_far"]
-EXT2 = lambda u, m: u in KNOWN or zlib.crc32(m.encode()) % 100 < 25
+# (Dec 1, v4: the entry measurements are done; 10% of the coins keeps the run's memory for the saved trade paths)
+EXT2 = lambda u, m: u in KNOWN or u in GOODW or zlib.crc32(m.encode()) % 100 < 10
 
 
 def auto(s, t, m):
@@ -96,7 +97,59 @@ EXT = lambda u, m: u in KNOWN or zlib.crc32(m.encode()) % 100 < 3
 
 def cur(u, m, t0=None):
     s = FS.get(m)
-    return (s["dev"] if s else None, set(TOPS.get((u, m), ())), EXT(u, m), EXT3(u, m), (u, m, t0))
+    return (s["dev"] if s else None, set(TOPS.get((u, m), ())), EXT(u, m), EXT3(u, m), (u, m, t0), EXT4(u, m))
+
+
+# v4, THE TRADE PATHS (Dec 1; the owner: "there is something i am sure, when i look at the candles and the order book i feel
+# it"; "i feel like the bot is so late to sell"). The first models asked "does waiting gain on average" and learned to cut
+# the runners our whole profit comes from. v4 saves, once, every trade of the coin from the copied wallet's buy to ~30 min
+# (or 1,500 trades) for the copies of the good wallets (the screen's top list, our units, the watched slices) and 1% of the
+# other coins, with the holders at the buy (the 50 biggest by the tape's trades, the launch bundle, the creator), each
+# trade's slot (for the sale's delay), its trader (hashed), whether that trader was fresh (not seen on the tape for 2 h)
+# and known (ours / good), and our copy's value if sold at that trade. d4_paths.py builds everything from these offline,
+# in minutes: snapshots at every event, ~80 measurements of the candles, the flow and the holders, the run-or-dump target.
+GOODW = set()
+EXT4 = lambda u, m: u in GOODW or u in KNOWN or zlib.crc32(m.encode()) % 100 < 1
+H = lambda w: hash(w) & 0x7FFFFFFFFFFFFFFF      # a wallet as a number (no names kept; one run's hashes only)
+P = {k_: array.array(t_) for k_, t_ in (("slot", "q"), ("age", "f"), ("uid", "q"), ("isb", "b"), ("sol", "f"), ("tok", "f"),
+                                         ("pxi", "f"), ("val", "f"), ("fresh", "b"), ("kf", "b"))}
+PC = []                                   # per copy: (offset, length, entry index, wallet, buy time, std, w4, prem, ctx...)
+CT_U = array.array("q"); CT_T = array.array("f"); BU = array.array("q")
+CTX = {}                                  # (wallet, coin) -> (holders offset, count, tokens held, creator, bundle offset, count)
+
+
+def is_fresh(u, t):
+    lt = RECENTW.get(u); return lt is None or lt < t - 7200
+
+
+def save_path(tr, k, j, n, age, val, prem, rate, std_v, w4_v):
+    key = CUR[4]; ctx = CTX.pop((key[0], key[1]), None)
+    s0, t0, vta = tr[k][0], tr[k][1], tr[k][5]
+    L = min(n, int(np.searchsorted(age, 1800, side="right")), 1500)
+    seg = tr[k:j + 1 + L]; npre = j + 1 - k
+    off = len(P["age"])
+    for i_, e in enumerate(seg):
+        P["slot"].append(e[0] - s0); P["age"].append(e[1] - t0); P["uid"].append(H(e[2])); P["isb"].append(1 if e[3] else 0)
+        P["sol"].append(e[4] * rate / 1e9); pv = tr[k + i_ - 1][5] if k + i_ >= 1 else e[5]; P["tok"].append(abs(pv - e[5]))
+        P["pxi"].append((vta / e[5]) ** 2 if e[5] else float("nan")); P["fresh"].append(1 if len(e) > 8 and e[8] else 0)
+        P["kf"].append((1 if e[2] in KNOWN else 0) | (2 if e[2] in GOODW else 0))
+    P["val"].extend([float("nan")] * npre); P["val"].extend(np.asarray(val[:L], dtype=np.float32).tolist())
+    PC.append((off, len(seg), npre, H(key[0]), key[2] or 0, std_v, w4_v, prem) + (ctx or (len(CT_U), 0, 0.0, -1, len(BU), 0)))
+
+
+def save_paths(path, units_):
+    if not PC: return
+    C = np.array([c[:8] for c in PC], dtype=np.float64); X_ = np.array([c[8:] for c in PC], dtype=np.float64)
+    np.savez_compressed(path, **{k_: np.frombuffer(v_, dtype={"q": np.int64, "f": np.float32, "b": np.int8}[v_.typecode]) for k_, v_ in P.items()},
+                        c_off=C[:, 0].astype(np.int64), c_n=C[:, 1].astype(np.int64), c_entry=C[:, 2].astype(np.int64),
+                        c_wallet=np.array([c[3] for c in PC], np.int64), c_t=C[:, 4], c_std=C[:, 5], c_w4=C[:, 6], c_prem=C[:, 7],
+                        h_off=X_[:, 0].astype(np.int64), h_n=X_[:, 1].astype(np.int64), h_held=X_[:, 2], c_dev=np.array([c[11] for c in PC], np.int64),
+                        b_off=X_[:, 4].astype(np.int64), b_n=X_[:, 5].astype(np.int64),
+                        ct_u=np.frombuffer(CT_U, np.int64), ct_t=np.frombuffer(CT_T, np.float32), bu=np.frombuffer(BU, np.int64),
+                        good=np.array([H(w) for w in GOODW], np.int64), known=np.array([H(w) for w in KNOWN], np.int64),
+                        units=np.array([u[0] for u in units_] or ["-"]), unit_w=np.array([H(u[1]) for u in units_] or [0], np.int64),
+                        unit_exit=np.array([u[4] for u in units_] or ["-"]))
+    print(f"saved the trade paths: {len(PC):,} copies, {len(P['age']):,} trades: {path} (sss paths)")
 
 
 # THE EXIT MODEL'S DATA (Nov 30; the owner: "NO WE DONT WANT LUCK, we need the features that let us know when to exit"):
@@ -118,7 +171,7 @@ EXCOPY = []      # (wallet, coin, buy time, tp3 age, value at tp3 or the end, st
 
 
 def exit_rows(rest, user, age, px, pk, lasthi, prem, val, n, tp3, end, its_sell, std_v, w4_v, tp5):
-    dev, tops, _, on3, key = CUR
+    dev, tops, _, on3, key = CUR[:5]
     if not on3 or n < 3: return
     users = [e[2] for e in rest]; isb = np.array([e[3] for e in rest], bool); sell = ~isb
     qa = np.array([e[4] for e in rest], float) * key_rate[0] / 1e9
@@ -253,6 +306,16 @@ def feat(r, sol, rate, t_first):
             f += [nan] * 9; tops = ()
         early = [WID.setdefault(w, len(WID)) for w in s["big"][:30]]
     if tops: TOPS[(u, m)] = tops
+    if EXT4(u, m):   # v4: the holders at the buy, for the trade paths
+        h4 = s["buyers"] if s is not None else None
+        if h4 is not None and s["t0"] > t_first + 1800 and not s.get("reborn"):
+            big50 = heapq.nlargest(50, ((v[0], w) for w, v in h4.items() if v[0] > 0)); co = len(CT_U)
+            for tk_, w in big50: CT_U.append(H(w)); CT_T.append(tk_)
+            bo = len(BU)
+            for w in s["bund"]: BU.append(H(w))
+            CTX[(u, m)] = (co, len(big50), float(sum(v[0] for v in h4.values() if v[0] > 0)), H(s["dev"]), bo, len(s["bund"]))
+        else:
+            CTX[(u, m)] = (len(CT_U), 0, 0.0, H(s["dev"]) if s is not None else -1, len(BU), 0)
     if EXT2(u, m):
         AIDX[(u, m)] = len(AFLAT) // len(ANAMES)
         AFLAT.extend(auto(s, t, m) if s is not None else [nan] * len(ANAMES))
@@ -418,6 +481,8 @@ def save_exit(by, mid, STAKE, units, path):
 def report(out, own, by, mid, t_first, STAKE, units):
     """units: [(cmd, wallet, kind filter, floor, exit)]"""
     import os
+    try: save_paths(os.environ.get("FEAT_OUT", "/tmp/features.npz").replace("features.npz", "paths.npz"), units)
+    except Exception as ex: print(f"\n(the trade paths were not saved: {ex!r})")
     try: save_exit(by, mid, STAKE, units, os.environ.get("FEAT_OUT", "/tmp/features.npz").replace("features.npz", "exits.npz"))
     except Exception as ex: print(f"\n(the exit data was not saved: {ex!r})")
     try: save(out, own, by, mid, STAKE, units, os.environ.get("FEAT_OUT", "/tmp/features.npz"))
