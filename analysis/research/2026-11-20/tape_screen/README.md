@@ -898,3 +898,8 @@ last 20 trades are negative, the tape on its slice is not positive or positive i
 trades; KEEP otherwise ("could raise" at 20+ trades positive in all and in its last 20, the tape in 3+ blocks, under 1 SOL). The
 money decides, the tape only warns (it undercounts qqq). Units whose live exit the model lacks (ttt's tp 5x, hhh's SOL-coin exit) are
 read on the standard exit.
+
+**Later (the owner, Nov 30: "keep it for later"): a daily saved copy of the replayed copies,** so `sss` reads the saved
+file plus only the tape since it (minutes, not 20-45). Built only with a check run both ways (full tape against saved +
+new hours, the outputs compared line by line); token-priced copies would keep the price of their save day; `sss features`
+keeps reading the whole tape (it needs each coin's full history).
