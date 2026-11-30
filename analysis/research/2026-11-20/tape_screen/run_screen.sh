@@ -51,14 +51,16 @@ if [ "$1" = grid ]; then set -- wallets "${@:2}"; MODEVAR=GRID; MODEPAT='^the ex
 NAMES='s/3NZ9JMVB/WBTC/g; s/pumpCmXq/PUMP/g; s/SPCXxcqX/SPCX/g; s/TTWofwAg/TTWO/g; s/he1iusmf/hSOL/g; s/98kfF7rm/PAID/g; s/Xsc9qvGR/NVDAx/g; s/EPjFWdd5/USDC/g'
 jsum() {
   echo "the journal, each running unit since 7 days ago (as far as the journal reaches): buys sent, and skips by reason"
-  for u in long long-cgy long-3xe long-6lw long-6nn long-gqw long-bng long-htk long-2gj long-6k5 long-cnq long-wik long-hlz long-45j long-d9u; do
+  # Nov 30: the units running now (the stopped ones dropped), and the buys paid in a token with no price (`unpriced`, by token)
+  for u in long long-3xe long-6lw long-6nn long-gqw long-bng long-2gj long-cnq long-hlz long-6hp long-jam; do
     L=$(sudo journalctl -u rugsnipe-$u --since "7 days ago" -o cat --no-pager 2>/dev/null | grep -E "^long (buy #|skip )")
     f0=$(sudo journalctl -u rugsnipe-$u --since "7 days ago" -o short-iso --no-pager 2>/dev/null | grep -m1 -E "^20" | cut -c1-10)
     fs=$(echo "$L" | grep -o "float [A-Za-z0-9]\{8\} under the stake" | awk '{print $2}' | sort | uniq -c | sort -rn | awk '{printf "%s %s, ", $2, $1}')
     na=$(echo "$L" | grep -o "no anchor reaches [A-Za-z0-9]\{8\}" | awk '{print $4}' | sort | uniq -c | sort -rn | head -6 | awk '{printf "%s %s, ", $2, $1}')
-    printf "  %-9s from %s: %4s buys | float short: %s | SOL short: %s | no route: %s (%s) | too long: %s | max_open: %s | daily stop: %s\n" \
+    up=$(echo "$L" | grep -o "paid in [A-Za-z0-9]\{8\}, unpriced" | awk '{print $3}' | tr -d , | sort | uniq -c | sort -rn | head -6 | awk '{printf "%s %s, ", $2, $1}')
+    printf "  %-9s from %s: %4s buys | float short: %s | SOL short: %s | no route: %s (%s) | unpriced: %s (%s) | too long: %s | max_open: %s | daily stop: %s\n" \
       "$u" "${f0:-?}" "$(echo "$L" | grep -c '^long buy #')" "${fs%, }" "$(echo "$L" | grep -c 'SOL balance')" \
-      "$(echo "$L" | grep -c 'no anchor reaches')" "${na%, }" "$(echo "$L" | grep -c 'route of [0-9] hops')" \
+      "$(echo "$L" | grep -c 'no anchor reaches')" "${na%, }" "$(echo "$L" | grep -c ', unpriced')" "${up%, }" "$(echo "$L" | grep -c 'route of [0-9] hops')" \
       "$(echo "$L" | grep -c '(max_open)')" "$(echo "$L" | grep -c 'daily stop')" | sed "$NAMES"
   done
 }

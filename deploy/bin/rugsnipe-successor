@@ -5,7 +5,8 @@
 # (07-rework-2026-10-28/wallet-check.md). Read-only JSON-RPC on the box's TRITON_URL (else RPC_URL) from the keys file (the
 # URL is never printed). For each wallet:
 #   1. its SOL now, its last successful transactions (when it stopped)
-#   2. where its SOL went: System transfers out of 0.05+ SOL, newest first, each receiver with its own activity (how many
+#   2. where its SOL went: System transfers out of 0.05+ SOL, newest first (a receiver that is not a System-owned wallet is
+#      named instead: a coin's curve = a buy, its own wSOL account = wrapping), each wallet with its own activity (how many
 #      transactions in its newest page, its first and last there): a receiver that began trading after the wallet stopped
 #      is a likely successor
 #   3. who funded it (transfers in of 0.05+ SOL), and what else those funders funded lately: a new wallet funded by the
@@ -63,6 +64,29 @@ def sigs_of(api, w, limit):
     return page
 
 
+# Nov 30: a System transfer also pays a coin's curve (a pump.fun buy) and wraps SOL into a wSOL account; on wallet 4 the
+# first version read its own wSOL wrapping (12 SOL to HBbXwsQt) and its buys as SOL leaving, and a busy curve as a
+# "NEW WALLET". Only a System-owned account can be a person's wallet: anything else is named and never a successor.
+PROGRAMS = {"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P": "a pump.fun coin's curve: a buy",
+            "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA": "a PumpSwap pool account: a buy"}
+TOKEN = ("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "TokenzQdBNbLqP5VEhdkAS6EhFEkkiHHqZgSyC2mRKcfAQdD8")
+
+
+def kind(api, a, w):
+    """(is a person's wallet, a label when it is not): from the receiver's owner program"""
+    v = (api.rpc("getAccountInfo", [a, {"encoding": "jsonParsed", "commitment": "confirmed"}]) or {}).get("value")
+    if not v or v.get("owner") == SYSTEM:
+        return True, ""
+    o = v.get("owner")
+    if o in TOKEN:
+        d = v.get("data")
+        info = (d.get("parsed") or {}).get("info") or {} if isinstance(d, dict) else {}
+        if info.get("owner") == w:
+            return False, "its OWN token account" + (" (wSOL): wrapping its SOL, not leaving" if info.get("mint", "").startswith("So111") else "")
+        return False, f"a token account of {str(info.get('owner'))[:8]}" + (" (wSOL)" if info.get("mint", "").startswith("So111") else "")
+    return False, PROGRAMS.get(o, f"a program account (owner {o[:8]}): not a wallet")
+
+
 def activity(api, w):
     """(transactions in its newest page of 1000, the newest time, the oldest time in that page)"""
     p = sigs_of(api, w, 1000)
@@ -98,13 +122,19 @@ def main(argv):
               + (", ".join(f"{lam:,} lamports x{n}" for lam, n in tips.most_common(3)) or "none in these transactions"))
         print("SOL it sent out (0.05+ SOL), newest first, and each receiver's own activity:")
         if not outs: print("  none in these transactions")
-        seen = set()
+        seen, kinds, wal = set(), {}, 0
+        for t0, to, lam in outs:
+            if to not in kinds: kinds[to] = kind(api, to, w)
+            if kinds[to][0]: wal += lam
+        print(f"  to wallets {wal / 1e9:.3f} SOL of {sum(l for _, _, l in outs) / 1e9:.3f} (the rest: its buys, its own token accounts)")
         for t0, to, lam in sorted(outs, reverse=True)[:12]:
-            n, newest, oldest = activity(api, to) if to not in seen else (None, None, None)
+            isw, lab = kinds[to]
+            first = to not in seen
             seen.add(to)
+            n, newest, oldest = activity(api, to) if (first and isw) else (None, None, None)
             new = bool(n is not None and last_ok and oldest and n < 1000 and oldest >= last_ok - 86400)
             print(f"  {ts(t0)}  {lam / 1e9:9.3f} SOL -> {to}" + (f"   it: {n} txs, {ts(oldest)} to {ts(newest)}" if n is not None else "")
-                  + ("   NEW WALLET: began after this one went quiet" if new else ""))
+                  + (f"   ({lab})" if lab and first else "") + ("   NEW WALLET: began after this one went quiet" if new else ""))
             if new and n >= 20: likely.append(to)
         print("who funded it (0.05+ SOL in), and what else those funders sent lately:")
         if not ins: print("  none in these transactions")
@@ -116,6 +146,7 @@ def main(argv):
                 for f, t, l2 in transfers(api.rpc("getTransaction", [y["signature"], orf.TX_OPTS])):
                     if f == fr and t not in (w, fr) and l2 >= BIG: sent.append((y.get("blockTime"), t, l2))
             for t1, to, l2 in sorted(sent, reverse=True)[:6]:
+                if not kind(api, to, fr)[0]: continue
                 n, newest, oldest = activity(api, to)
                 new = bool(last_ok and oldest and n < 1000 and t1 and t1 >= (last_ok - 3 * 86400))
                 print(f"      {ts(t1)}  {l2 / 1e9:9.3f} SOL -> {to}   it: {n} txs, {ts(oldest)} to {ts(newest)}"
