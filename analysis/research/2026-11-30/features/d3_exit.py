@@ -26,10 +26,16 @@ except ImportError:
     sys.exit("scikit-learn is missing: sss discover installs it in its own environment (/opt/rugsnipe/rvenv)")
 
 d = np.load(sys.argv[1], allow_pickle=False)
-X, names, y, sell, age, cp = d["X"], list(d["names"]), np.clip(d["y"], -100, 100), d["sell"], d["age"], d["copy"]
+X, names, sell, age, cp = d["X"], list(d["names"]), d["sell"], d["age"], d["copy"]
+Y = {60: np.clip(d["y"], -100, 100), 180: np.clip(d["y180"], -100, 100)}; y = Y[60]
 ct, tp3a, tp3v, cstd, cw4, cu, cuv, units, mid = (d["c_t"], d["c_tp3_age"], d["c_tp3_val"], d["c_std"], d["c_w4"], d["c_unit"],
                                                  d["c_unitval"], list(d["units"]), float(d["mid"]))
 NC = len(ct); h2c = ct >= mid; h2r = h2c[cp]
+# Nov 30 (the owner: "if buy pressure is strong, keep raising tp, when it drops sell"; "even without timer, i think timer is
+# the worst thing"): the take profit is the model's to choose too: 3x, 5x, or none (it holds until it predicts a loss, to
+# the tape's ~30 min); there is no timer in its exit
+CAPS = {"tp 3x": (d["c_tp3_age"], d["c_tp3_val"]), "tp 5x": (d["c_tp5_age"], d["c_tp5_val"]),
+        "no tp": (np.full(NC, np.inf, np.float32), d["c_end_val"])}
 day = np.array([dt.datetime.fromtimestamp(v, dt.timezone.utc).strftime("%m-%d") for v in ct])
 starts = np.searchsorted(cp, np.arange(NC), side="left"); ends = np.searchsorted(cp, np.arange(NC), side="right")
 print(f"the exit model: {NC:,} copies, {len(y):,} checkpoints ({int((~h2c).sum()):,} copies in half 1, {int(h2c.sum()):,} in half 2); "
@@ -42,13 +48,13 @@ def fit(rows, target):
     m.fit(X[rows], target[rows]); return m
 
 
-def run(pred, copies, thr):
-    """the model's exit on these copies: sell at the first checkpoint (before tp 3x) predicted to lose more than thr"""
-    out = np.empty(len(copies))
+def run(pred, copies, thr, cap="tp 3x"):
+    """the model's exit on these copies: sell at the first checkpoint (before the cap) predicted to lose more than thr"""
+    ca, cv = CAPS[cap]; out = np.empty(len(copies))
     for k, c in enumerate(copies):
-        r = out[k] = tp3v[c]
+        out[k] = cv[c]
         for i in range(starts[c], ends[c]):
-            if age[i] >= tp3a[c]: break
+            if age[i] >= ca[c]: break
             if pred[i] < -thr: out[k] = sell[i]; break
     return out
 
@@ -60,22 +66,29 @@ def wo(a):
 THRS = (0.0, 1.0, 2.5, 5.0, 10.0, 20.0)
 
 
-def procedure(target):
-    """teach on half 1's first 70%, pick the threshold on its last 30%, teach again on all of half 1"""
+def procedure(targets):
+    """teach on half 1's first 70%, pick the horizon (60 / 180 s), the take profit (3x / 5x / none) and the threshold on its
+    last 30%, teach again on all of half 1"""
     c1 = np.flatnonzero(~h2c); cut = np.quantile(ct[c1], 0.7)
-    ra = np.flatnonzero(~h2r & (ct[cp] < cut)); cb_ = c1[ct[c1] >= cut]
-    ma = fit(ra, target); pa = np.full(len(y), np.nan); rb = np.flatnonzero(np.isin(cp, cb_)); pa[rb] = ma.predict(X[rb])
-    best = max(THRS, key=lambda th: run(pa, cb_, th).mean())
-    m = fit(np.flatnonzero(~h2r), target)
+    ra = np.flatnonzero(~h2r & (ct[cp] < cut)); cb_ = c1[ct[c1] >= cut]; rb = np.flatnonzero(np.isin(cp, cb_))
+    best, bv = None, -1e18
+    for hz, tg in targets.items():
+        ma = fit(ra, tg); pa = np.full(len(y), np.nan); pa[rb] = ma.predict(X[rb])
+        for cap in CAPS:
+            for th in THRS:
+                v = run(pa, cb_, th, cap).mean()
+                if v > bv: bv, best = v, (hz, cap, th)
+    m = fit(np.flatnonzero(~h2r), targets[best[0]])
     return m, best
 
 
-m, thr = procedure(y)
+m, (hz, cap, thr) = procedure(Y)
 pred = np.full(len(y), np.nan); r2 = np.flatnonzero(h2r); pred[r2] = m.predict(X[r2])
-c2 = np.flatnonzero(h2c); mine = run(pred, c2, thr)
-print(f"\n1. HALF 2 (never seen; threshold {thr} picked inside half 1), {len(c2):,} copies, % a copy (without the best 2%):")
-for lab, v in (("the model's exit (no timer, no stall, tp 3x)", mine), ("today's standard (tp 3x, 420 s, stall 240)", cstd[c2]),
-               ("wallet 4's (tp 4x, 600 s, sell pressure, stall 180)", cw4[c2]), ("hold to tp 3x or ~30 min (nothing else)", tp3v[c2])):
+c2 = np.flatnonzero(h2c); mine = run(pred, c2, thr, cap)
+print(f"\n1. HALF 2 (never seen; chosen inside half 1: waiting {hz} s, {cap}, threshold {thr}), {len(c2):,} copies, % a copy (without the best 2%):")
+for lab, v in ((f"the model's exit (no timer, no stall, {cap})", mine), ("today's standard (tp 3x, 420 s, stall 240)", cstd[c2]),
+               ("wallet 4's (tp 4x, 600 s, sell pressure, stall 180)", cw4[c2]), ("hold to tp 3x or ~30 min (nothing else)", tp3v[c2]),
+               ("hold ~30 min, no tp (nothing else)", d["c_end_val"][c2])):
     print(f"   {lab:52s} {v.mean():+7.1f}  ({wo(v):+7.1f})")
 days = sorted(set(day[c2]))
 print("   by day (model / standard / wallet 4's): " + "  ".join(
@@ -83,37 +96,40 @@ print("   by day (model / standard / wallet 4's): " + "  ".join(
 win = sum(1 for dd in days if mine[day[c2] == dd].mean() > max(cstd[c2][day[c2] == dd].mean(), cw4[c2][day[c2] == dd].mean()))
 print(f"   the model beats both of today's exits on {win} of {len(days)} days")
 
-rng = np.random.default_rng(11); ys = y.copy(); ys[~h2r] = rng.permutation(y[~h2r])
-ms, ths = procedure(ys); ps = np.full(len(y), np.nan); ps[r2] = ms.predict(X[r2]); sh = run(ps, c2, ths)
+rng = np.random.default_rng(11); YS = {}
+for k_, v_ in Y.items(): ys = v_.copy(); ys[~h2r] = rng.permutation(v_[~h2r]); YS[k_] = ys
+ms, (hs, cs_, ths) = procedure(YS); ps = np.full(len(y), np.nan); ps[r2] = ms.predict(X[r2]); sh = run(ps, c2, ths, cs_)
 print(f"\n2. LUCK CHECK: the same procedure taught on SHUFFLED outcomes: {sh.mean():+.1f}% a copy ({wo(sh):+.1f}) on half 2 "
-      f"(threshold {ths}); the real model {mine.mean() - sh.mean():+.1f} points over it")
+      f"(it chose {hs} s, {cs_}, threshold {ths}); the real model {mine.mean() - sh.mean():+.1f} points over it, "
+      f"{wo(mine) - wo(sh):+.1f} without the best 2%")
 
 print("\n3. WALK-FORWARD by day (each day scored by a model taught only on the days before it, threshold as above):")
 alld = sorted(set(day)); wf = []
 for dd in alld[2:]:
     tr_ = np.flatnonzero(day[cp] < dd); te_c = np.flatnonzero(day == dd)
     if len(tr_) < 5000 or len(te_c) < 30: continue
-    mm = fit(tr_, y); rr = np.flatnonzero(np.isin(cp, te_c)); pp = np.full(len(y), np.nan); pp[rr] = mm.predict(X[rr])
-    v = run(pp, te_c, thr); wf.append((dd, v.mean(), cstd[te_c].mean(), cw4[te_c].mean(), len(te_c)))
+    mm = fit(tr_, Y[hz]); rr = np.flatnonzero(np.isin(cp, te_c)); pp = np.full(len(y), np.nan); pp[rr] = mm.predict(X[rr])
+    v = run(pp, te_c, thr, cap); wf.append((dd, v.mean(), cstd[te_c].mean(), cw4[te_c].mean(), len(te_c)))
     print(f"   {dd}: model {v.mean():+6.1f}  standard {cstd[te_c].mean():+6.1f}  wallet 4's {cw4[te_c].mean():+6.1f}  ({len(te_c)} copies)")
 if wf:
     print(f"   the model beats both on {sum(1 for r in wf if r[1] > max(r[2], r[3]))} of {len(wf)} days")
 
 sub = r2 if len(r2) <= 80000 else rng.choice(r2, 80000, replace=False)
-pi = permutation_importance(m, X[sub], y[sub], n_repeats=3, random_state=5, scoring="r2")
-print("\n4. WHAT TELLS WHEN TO SELL (the features the model leans on, half 2), with what waiting 60 s did on half 2 at each level "
+yh = Y[hz]
+pi = permutation_importance(m, X[sub], yh[sub], n_repeats=3, random_state=5, scoring="r2")
+print(f"\n4. WHAT TELLS WHEN TO SELL (the features the model leans on, half 2), with what waiting {hz} s did on half 2 at each level "
       "(five groups, edges from half 1; negative = waiting lost, sell):")
 for j in np.argsort(-pi.importances_mean)[:15]:
     col = X[:, j]; ok = ~np.isnan(col); e = np.unique(np.quantile(col[~h2r & ok], [.2, .4, .6, .8]))
     g = np.searchsorted(e, col, side="right")
-    cells = [f"{y[h2r & ok & (g == k)].mean():+5.1f}" if (h2r & ok & (g == k)).sum() >= 100 else "    -" for k in range(len(e) + 1)]
+    cells = [f"{yh[h2r & ok & (g == k)].mean():+5.1f}" if (h2r & ok & (g == k)).sum() >= 100 else "    -" for k in range(len(e) + 1)]
     print(f"   {names[j]:20s} {pi.importances_mean[j]:+.4f}   edges {'/'.join(f'{v:.3g}' for v in e):>30s}   " + " ".join(cells))
 
 print("\n5. our running units' copies on half 2: the model's exit against each unit's own exit")
 for i, u in enumerate(units):
     cc = c2[cu[c2] == i]
     if len(cc) < 5: continue
-    v = run(pred, cc, thr)
+    v = run(pred, cc, thr, cap)
     print(f"   {u:4s} {len(cc):4d} copies: the model {v.mean():+6.1f}% (w/o 2% {wo(v):+6.1f}), its own {np.nanmean(cuv[cc]):+6.1f}% (w/o 2% {wo(cuv[cc]):+6.1f})")
 print("\nREAD IT: an exit worth building beats today's on half 2 AND without the best 2%, on most days, in the walk-forward, "
       "and far above the shuffled run. Anything less is luck, and we leave it.")

@@ -56,6 +56,12 @@ are other metrics we never tested that might be super important, how can we disc
    taught on the days before it only), what it leans on with what waiting did at each level, and our units one by one.
    On the synthetic tape (prices that only rose) it held to tp 3x and the luck check showed +0.0 over shuffled: no
    finding, correctly.
+   **Then (the owner: "if buy pressure is strong, keep raising tp, when it drops sell ... timer is the worst thing"):** buy
+   pressure (SOL bought / sold over 10-120 s, its change against 30 s before, the change of the flow, new buyers since our
+   buy) in the measurements; checkpoints every 15 s to 1800 s; two outcomes (waiting 60 s, waiting 180 s); and the model
+   chooses, inside half 1, the horizon, the take profit (3x, 5x or **none**: it holds until it predicts a loss) and the
+   threshold. Its exit has no timer. The rule exits gain `pressure_fades_{30,60}s_{1,1.5,2}` (sell when SOL bought / sold
+   falls under r) and a `+no_tp` variant of every signal (no take profit, no timer).
 
 Not on the tape, so not here: social signals (X, Telegram calls), holder lists (need an RPC per coin), coins after they
 leave the curve (PumpSwap). Tested by a synthetic tape only before the first run.

@@ -107,22 +107,36 @@ EXT3 = lambda u, m: u in KNOWN or zlib.crc32(m.encode()) % 100 < 1
 XF = ["age_s", "px_vs_fill", "peak_vs_fill", "px_vs_peak", "since_peak_s", "value_now_pct"] + \
      [f"{k}_{w}s" for w in (10, 30, 60, 120) for k in ("flow_sol", "buys", "sells", "price_chg")] + \
      ["max_sell_60s_sol", "sellers_60s", "same_size_60s", "rate_30_vs_120", "dev_sold", "top_holder_sells", "known_sells",
-      "its_sold", "since_its_sale_s", "big_sells_2sol", "buys_since_peak", "sells_since_peak"]
-EXROWS = array.array("f"); EXY = array.array("f"); EXSELL = array.array("f"); EXAGE = array.array("f"); EXC = array.array("i")
-EXCOPY = []      # (wallet, coin, buy time, tp3 age, value at tp3 or the end, std value, w4 value)
+      "its_sold", "since_its_sale_s", "big_sells_2sol", "buys_since_peak", "sells_since_peak"] + \
+     [f"buy_pressure_{w}s" for w in (10, 30, 60, 120)] + ["buy_pressure_30s_change", "flow_30s_change", "new_buyers_60s"]
+# Nov 30 (the owner: "even buy pressure we never tested ... if candle or orderbook or buy pressure is strong, keep raising tp,
+# when it drops sell, this is only an example"): buy pressure = SOL bought / SOL sold over the window (the change against 30 s
+# before), new buyers since our buy; checkpoints every 15 s to 1800 s (the tape's ~30 min); two outcomes: waiting 60 s and
+# waiting 180 s; each copy also keeps its value at tp 3x, tp 5x and the end, so the model's exit can run with no tp at all
+EXROWS = array.array("f"); EXY = array.array("f"); EXY3 = array.array("f"); EXSELL = array.array("f"); EXAGE = array.array("f"); EXC = array.array("i")
+EXCOPY = []      # (wallet, coin, buy time, tp3 age, value at tp3 or the end, std value, w4 value, tp5 age, tp5 value, end value)
 
 
-def exit_rows(rest, user, age, px, pk, lasthi, prem, val, n, tp3, end, its_sell, std_v, w4_v):
+def exit_rows(rest, user, age, px, pk, lasthi, prem, val, n, tp3, end, its_sell, std_v, w4_v, tp5):
     dev, tops, _, on3, key = CUR
     if not on3 or n < 3: return
     users = [e[2] for e in rest]; isb = np.array([e[3] for e in rest], bool); sell = ~isb
     qa = np.array([e[4] for e in rest], float) * key_rate[0] / 1e9
     cf = np.concatenate([[0], np.cumsum(np.where(isb, qa, -qa))]); cb = np.concatenate([[0], np.cumsum(isb)]); cs = np.concatenate([[0], np.cumsum(sell)])
+    cbs = np.concatenate([[0], np.cumsum(np.where(isb, qa, 0.0))]); css = np.concatenate([[0], np.cumsum(np.where(sell, qa, 0.0))])
+    seenb = set(); newb = np.zeros(n, int)
+    for j_, (x, b_) in enumerate(zip(users, isb)):
+        newb[j_] = b_ and x not in seenb
+        if b_: seenb.add(x)
+    cnb = np.concatenate([[0], np.cumsum(newb)])
+    def bp(i, w):
+        lo = int(np.searchsorted(age, age[i] - w, side="left")); return (cbs[i + 1] - cbs[lo]) / max(0.01, css[i + 1] - css[lo])
     dv = np.cumsum(sell & np.array([x == dev for x in users])); tp_ = np.cumsum(sell & np.array([x in tops for x in users]))
     kn = np.cumsum(sell & np.array([x in KNOWN and x != user for x in users])); big = np.cumsum(sell & (qa >= 2))
     isf = np.flatnonzero(its_sell); its_t = age[isf[0]] if len(isf) else np.inf
-    ci = len(EXCOPY); EXCOPY.append((key[0], key[1], key[2], float(age[min(tp3, end)]), float(val[min(tp3, end)]), std_v, w4_v))
-    idx = np.unique(np.searchsorted(age, np.arange(10, 900, 10), side="left")); idx = idx[idx < n - 1]
+    ci = len(EXCOPY); EXCOPY.append((key[0], key[1], key[2], float(age[min(tp3, end)]), float(val[min(tp3, end)]), std_v, w4_v,
+                                     float(age[min(tp5, end)]), float(val[min(tp5, end)]), float(val[end])))
+    idx = np.unique(np.searchsorted(age, np.arange(15, 1800, 15), side="left")); idx = idx[idx < n - 1]
     for i in idx:
         a = age[i]; row = [a, px[i] / prem, pk[i] / prem, px[i] / pk[i] if pk[i] else np.nan, a - lasthi[i], (val[i + 1]) * 200]
         for w in (10, 30, 60, 120):
@@ -135,8 +149,14 @@ def exit_rows(rest, user, age, px, pk, lasthi, prem, val, n, tp3, end, its_sell,
         row += [max(sq) if sq else 0.0, len({users[j] for j in sl if sell[j]}), cnt[cnt > 1].sum() / max(1, i + 1 - lo),
                 (i + 1 - l30) / max(1.0, (i + 1 - l120) / 4), float(dv[i]), float(tp_[i]), float(kn[i]), float(a >= its_t),
                 a - its_t if a >= its_t else -1.0, float(big[i]), cb[i + 1] - cb[pki], cs[i + 1] - cs[pki]]
+        i30 = int(np.searchsorted(age, a - 30, side="left")); i30 = max(0, min(i30, i))
+        lo30 = int(np.searchsorted(age, age[i30] - 30, side="left"))
+        row += [bp(i, w) for w in (10, 30, 60, 120)] + [bp(i, 30) - bp(i30, 30), (cf[i + 1] - cf[l30]) - (cf[i30 + 1] - cf[lo30]),
+                cnb[i + 1] - cnb[lo]]
         j = int(np.searchsorted(age, a + 60, side="left")); j = min(j + 1, n - 1)   # waiting 60 s: we sell at the next trade then
-        EXROWS.extend(row); EXY.append(float(val[j] - val[i + 1])); EXSELL.append(float(val[i + 1])); EXAGE.append(float(a)); EXC.append(ci)
+        j3 = int(np.searchsorted(age, a + 180, side="left")); j3 = min(j3 + 1, n - 1)
+        EXROWS.extend(row); EXY.append(float(val[j] - val[i + 1])); EXY3.append(float(val[j3] - val[i + 1]))
+        EXSELL.append(float(val[i + 1])); EXAGE.append(float(a)); EXC.append(ci)
 
 
 key_rate = [1.0]
@@ -148,8 +168,10 @@ SIGNALS = ([("dev_sells", None), ("top_holder_sells", None), ("known_wallet_sell
            + [(f"big_sell_{x}", x) for x in (1, 2, 5)] + [(f"no_buy_{x}s", x) for x in (30, 60, 120)]
            + [(f"net_sell_{w}s_{x}", (w, x)) for w in (30, 60, 120) for x in (0.5, 1, 2)]
            + [(f"trail_{a}x_{int(d * 100)}", (a, d)) for a in (1.3, 1.5, 2.0) for d in (0.2, 0.3, 0.4)]
-           + [(f"sells_60s_{x}", x) for x in (5, 10)])
-XNAMES = [n + sfx for n, _ in SIGNALS for sfx in ("", "+stall")]
+           + [(f"sells_60s_{x}", x) for x in (5, 10)]
+           # the owner's example: hold while buyers outweigh sellers, sell when the buy pressure (SOL bought / sold) falls under r
+           + [(f"pressure_fades_{w}s_{r}", (w, r)) for w in (30, 60) for r in (1.0, 1.5, 2.0)])
+XNAMES = [n + sfx for n, _ in SIGNALS for sfx in ("", "+stall", "+no_tp")]   # "+no_tp": the signal alone, no take profit (the tp rises forever)
 
 
 def xexits(rest, user, age, px, pk, prem, val, trig, first, tp3, st240, end, rate):
@@ -157,6 +179,7 @@ def xexits(rest, user, age, px, pk, prem, val, trig, first, tp3, st240, end, rat
     users = [e[2] for e in rest]; isb = np.array([e[3] for e in rest], bool); sell = ~isb
     qa = np.array([e[4] for e in rest], float) * rate / 1e9
     cf = np.concatenate([[0], np.cumsum(np.where(isb, qa, -qa))]); cs = np.concatenate([[0], np.cumsum(sell)])
+    cbs = np.concatenate([[0], np.cumsum(np.where(isb, qa, 0.0))]); css = np.concatenate([[0], np.cumsum(np.where(sell, qa, 0.0))])
     lastbuy = np.maximum.accumulate(np.where(isb, age, 0.0)); lbp = np.concatenate([[0.0], lastbuy[:-1]])
     lo = {w: np.searchsorted(age, age - w, side="left") for w in (30, 60, 120)}
     out = []
@@ -168,9 +191,10 @@ def xexits(rest, user, age, px, pk, prem, val, trig, first, tp3, st240, end, rat
         elif name.startswith("no_buy"): c = (age >= 30) & (age - lbp >= a)
         elif name.startswith("net_sell"): c = (age >= 30) & (cf[1:] - cf[lo[a[0]]] <= -a[1])
         elif name.startswith("trail"): c = (pk >= a[0] * prem) & (px <= (1 - a[1]) * pk)
+        elif name.startswith("pressure"): c = (age >= 30) & ((cbs[1:] - cbs[lo[a[0]]]) < a[1] * np.maximum(0.01, css[1:] - css[lo[a[0]]]))
         else: c = (cs[1:] - cs[lo[60]]) >= a
         i = trig(first(c))
-        out += [val[min(i, tp3, end)], val[min(i, tp3, st240, end)]]
+        out += [val[min(i, tp3, end)], val[min(i, tp3, st240, end)], val[min(i, end)]]
     return np.array(out, dtype=np.float32)
 
 
@@ -378,6 +402,8 @@ def save_exit(by, mid, STAKE, units, path):
                         c_std=np.array([c[5] for c in EXCOPY], np.float32) / STAKE * 100, c_w4=np.array([c[6] for c in EXCOPY], np.float32) / STAKE * 100,
                         c_unit=np.array([uof.get((c[0], c[1]), (-1, 0))[0] for c in EXCOPY], np.int16),
                         c_unitval=np.array([uof.get((c[0], c[1]), (-1, np.nan))[1] for c in EXCOPY], np.float32) / STAKE * 100,
+                        y180=np.frombuffer(EXY3, np.float32) / STAKE * 100, c_tp5_age=np.array([c[7] for c in EXCOPY], np.float32),
+                        c_tp5_val=np.array([c[8] for c in EXCOPY], np.float32) / STAKE * 100, c_end_val=np.array([c[9] for c in EXCOPY], np.float32) / STAKE * 100,
                         units=np.array([u[0] for u in units] or ["-"]), mid=np.float64(mid))
     print(f"saved the exit model's data: {len(EXCOPY):,} copies, {len(EXY):,} checkpoints: {path} (sss discover)")
 
