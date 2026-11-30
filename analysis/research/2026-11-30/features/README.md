@@ -90,8 +90,23 @@ bad wallets' coins, a top holder selling is the exit; our wallets' coins do not 
 wallet 4's -2.0 (-9.5); +3.1 points over the shuffled run (+9.9 w/o 2%); walk-forward better than both on 5 of 8 days.
 A real signal, a loss-cutter: on our units' half-2 copies about +2.5% a copy against +8.8% with their own exits (nnn -0.7
 against +24.2). It leans on: trading slowing (the rate halving: waiting 180 s -5.2), the price -20% in 2 min (-4.4), at
-40-60% of its peak (-5.1), a 2+ SOL sale in the last minute (-3.7). **Not built.** Next: `d3_exit.py exits.npz units`,
-taught and judged on our units' copies only.
+40-60% of its peak (-5.1), a 2+ SOL sale in the last minute (-3.7). **Not built.**
+
+**The exit model on our units' copies only (`d3_exit.py exits.npz units`, 1,272 copies, 59,725 checkpoints): FAIL.**
+Half 2: +5.2% a copy (w/o 2% -0.8) against the standard +9.4 (+5.3) and wallet 4's +7.2 (+1.6); better than both on 0 of
+5 days, walk-forward 0 of 8; +5.3 over the shuffled run (it learns something, less than our exits already do). Better
+only on nnn (+29.5 against +24.2) and ttt (10 copies).
+
+**The entry model (`d2_learn.py`, 541,759 copies x 115 measurements): FAIL.** Its half-2 groups do not rise (top
+against bottom -0.8 points within the wallet, the shuffled run -2.0; rank correlation +0.043); skipping its bottom fifth
+on our units: +53.29 stakes plain against +42.94.
+
+**Verdict (Dec 1):** on these 9 days, nothing at the buy and no learned exit beats what the units do. What holds: the
+stall rule is what sells dying coins (the clock's length does not matter with it; without both our units lose ~7
+points); a wallet's buying burst (3+ first buys in 10 min) and very early buys (under 4 big buys before) are 3-4 points
+worse but still profitable; on bad wallets' coins a top holder selling is the exit. The edge is the wallet's pick, which
+the wallet search already scores. Run it again when the tape is longer (it keeps 60 days): `sss features`, then
+`sss discover`, then `d3_exit.py ... units`.
 
 ## Next, if the exit model passes (the owner, Nov 30)
 
