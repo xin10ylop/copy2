@@ -94,9 +94,52 @@ CUR = None                               # set by s1_screen's settle() before ea
 EXT = lambda u, m: u in KNOWN or zlib.crc32(m.encode()) % 100 < 3
 
 
-def cur(u, m):
+def cur(u, m, t0=None):
     s = FS.get(m)
-    return (s["dev"] if s else None, set(TOPS.get((u, m), ())), EXT(u, m))
+    return (s["dev"] if s else None, set(TOPS.get((u, m), ())), EXT(u, m), EXT3(u, m), (u, m, t0))
+
+
+# THE EXIT MODEL'S DATA (Nov 30; the owner: "NO WE DONT WANT LUCK, we need the features that let us know when to exit"):
+# for our units' and screened wallets' copies and a fixed 1% of the other coins, a checkpoint every 10 s of the hold (to
+# 900 s): what the coin shows at that moment (only trades up to it) and what waiting 60 s more would have done to the copy's
+# value against selling now. d3_exit.py teaches a model on half 1 and runs the exit it implies on half 2.
+EXT3 = lambda u, m: u in KNOWN or zlib.crc32(m.encode()) % 100 < 1
+XF = ["age_s", "px_vs_fill", "peak_vs_fill", "px_vs_peak", "since_peak_s", "value_now_pct"] + \
+     [f"{k}_{w}s" for w in (10, 30, 60, 120) for k in ("flow_sol", "buys", "sells", "price_chg")] + \
+     ["max_sell_60s_sol", "sellers_60s", "same_size_60s", "rate_30_vs_120", "dev_sold", "top_holder_sells", "known_sells",
+      "its_sold", "since_its_sale_s", "big_sells_2sol", "buys_since_peak", "sells_since_peak"]
+EXROWS = array.array("f"); EXY = array.array("f"); EXSELL = array.array("f"); EXAGE = array.array("f"); EXC = array.array("i")
+EXCOPY = []      # (wallet, coin, buy time, tp3 age, value at tp3 or the end, std value, w4 value)
+
+
+def exit_rows(rest, user, age, px, pk, lasthi, prem, val, n, tp3, end, its_sell, std_v, w4_v):
+    dev, tops, _, on3, key = CUR
+    if not on3 or n < 3: return
+    users = [e[2] for e in rest]; isb = np.array([e[3] for e in rest], bool); sell = ~isb
+    qa = np.array([e[4] for e in rest], float) * key_rate[0] / 1e9
+    cf = np.concatenate([[0], np.cumsum(np.where(isb, qa, -qa))]); cb = np.concatenate([[0], np.cumsum(isb)]); cs = np.concatenate([[0], np.cumsum(sell)])
+    dv = np.cumsum(sell & np.array([x == dev for x in users])); tp_ = np.cumsum(sell & np.array([x in tops for x in users]))
+    kn = np.cumsum(sell & np.array([x in KNOWN and x != user for x in users])); big = np.cumsum(sell & (qa >= 2))
+    isf = np.flatnonzero(its_sell); its_t = age[isf[0]] if len(isf) else np.inf
+    ci = len(EXCOPY); EXCOPY.append((key[0], key[1], key[2], float(age[min(tp3, end)]), float(val[min(tp3, end)]), std_v, w4_v))
+    idx = np.unique(np.searchsorted(age, np.arange(10, 900, 10), side="left")); idx = idx[idx < n - 1]
+    for i in idx:
+        a = age[i]; row = [a, px[i] / prem, pk[i] / prem, px[i] / pk[i] if pk[i] else np.nan, a - lasthi[i], (val[i + 1]) * 200]
+        for w in (10, 30, 60, 120):
+            lo = int(np.searchsorted(age, a - w, side="left"))
+            row += [cf[i + 1] - cf[lo], cb[i + 1] - cb[lo], cs[i + 1] - cs[lo], px[i] / px[lo] if px[lo] else np.nan]
+        lo = int(np.searchsorted(age, a - 60, side="left")); sl = range(lo, i + 1)
+        sq = [qa[j] for j in sl if sell[j]]; sizes = np.round(qa[lo:i + 1], 3); _, cnt = np.unique(sizes, return_counts=True)
+        l30 = int(np.searchsorted(age, a - 30, side="left")); l120 = int(np.searchsorted(age, a - 120, side="left"))
+        pki = int(np.searchsorted(age, lasthi[i], side="left"))
+        row += [max(sq) if sq else 0.0, len({users[j] for j in sl if sell[j]}), cnt[cnt > 1].sum() / max(1, i + 1 - lo),
+                (i + 1 - l30) / max(1.0, (i + 1 - l120) / 4), float(dv[i]), float(tp_[i]), float(kn[i]), float(a >= its_t),
+                a - its_t if a >= its_t else -1.0, float(big[i]), cb[i + 1] - cb[pki], cs[i + 1] - cs[pki]]
+        j = int(np.searchsorted(age, a + 60, side="left")); j = min(j + 1, n - 1)   # waiting 60 s: we sell at the next trade then
+        EXROWS.extend(row); EXY.append(float(val[j] - val[i + 1])); EXSELL.append(float(val[i + 1])); EXAGE.append(float(a)); EXC.append(ci)
+
+
+key_rate = [1.0]
 
 
 # the exits on the coin's behaviour (v2): each signal alone with tp 3x and no timer (to the tape's ~30 min after the buy),
@@ -110,7 +153,7 @@ XNAMES = [n + sfx for n, _ in SIGNALS for sfx in ("", "+stall")]
 
 
 def xexits(rest, user, age, px, pk, prem, val, trig, first, tp3, st240, end, rate):
-    dev, tops, _ = CUR
+    dev, tops = CUR[0], CUR[1]
     users = [e[2] for e in rest]; isb = np.array([e[3] for e in rest], bool); sell = ~isb
     qa = np.array([e[4] for e in rest], float) * rate / 1e9
     cf = np.concatenate([[0], np.cumsum(np.where(isb, qa, -qa))]); cs = np.concatenate([[0], np.cumsum(sell)])
@@ -320,9 +363,30 @@ def save(out, own, by, mid, STAKE, units, path):
     print(f"\nsaved {len(xs):,} copies x {X.shape[1]} measurements for the model: {path} (sss discover)")
 
 
+def save_exit(by, mid, STAKE, units, path):
+    if not EXCOPY: return
+    kinds = {"all": lambda x: True, "SOL": lambda x: x[5], "token": lambda x: not x[5]}
+    uof = {}
+    for i, (cmd, W_, kn, fl, e) in enumerate(units):
+        for x in by.get(W_, []):
+            if x[3] != "refused" and x[2] >= fl - 1e-9 and kinds[kn](x): uof[(x[0], x[4])] = (i, x[3][e])
+    wl = {}
+    np.savez_compressed(path, X=np.frombuffer(EXROWS, np.float32).reshape(-1, len(XF)), names=np.array(XF), y=np.frombuffer(EXY, np.float32) / STAKE * 100,
+                        sell=np.frombuffer(EXSELL, np.float32) / STAKE * 100, age=np.frombuffer(EXAGE, np.float32), copy=np.frombuffer(EXC, np.int32),
+                        c_wallet=np.array([wl.setdefault(c[0], len(wl)) for c in EXCOPY], np.int32), c_t=np.array([c[2] or 0 for c in EXCOPY], np.float64),
+                        c_tp3_age=np.array([c[3] for c in EXCOPY], np.float32), c_tp3_val=np.array([c[4] for c in EXCOPY], np.float32) / STAKE * 100,
+                        c_std=np.array([c[5] for c in EXCOPY], np.float32) / STAKE * 100, c_w4=np.array([c[6] for c in EXCOPY], np.float32) / STAKE * 100,
+                        c_unit=np.array([uof.get((c[0], c[1]), (-1, 0))[0] for c in EXCOPY], np.int16),
+                        c_unitval=np.array([uof.get((c[0], c[1]), (-1, np.nan))[1] for c in EXCOPY], np.float32) / STAKE * 100,
+                        units=np.array([u[0] for u in units] or ["-"]), mid=np.float64(mid))
+    print(f"saved the exit model's data: {len(EXCOPY):,} copies, {len(EXY):,} checkpoints: {path} (sss discover)")
+
+
 def report(out, own, by, mid, t_first, STAKE, units):
     """units: [(cmd, wallet, kind filter, floor, exit)]"""
     import os
+    try: save_exit(by, mid, STAKE, units, os.environ.get("FEAT_OUT", "/tmp/features.npz").replace("features.npz", "exits.npz"))
+    except Exception as ex: print(f"\n(the exit data was not saved: {ex!r})")
     try: save(out, own, by, mid, STAKE, units, os.environ.get("FEAT_OUT", "/tmp/features.npz"))
     except Exception as ex: print(f"\n(the matrix was not saved: {ex!r})")
     exits([x for x in out if x[3] != "refused"], by, mid, STAKE, units)

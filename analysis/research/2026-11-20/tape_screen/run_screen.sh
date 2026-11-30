@@ -121,7 +121,8 @@ if [ "$1" = discover ]; then
     sudo python3 -m venv /opt/rugsnipe/rvenv && sudo /opt/rugsnipe/rvenv/bin/python -m pip install -q --upgrade pip numpy scikit-learn || exit 1
   fi
   echo "the model's search on $(date -r $D/features.npz '+%b %d %H:%M') (box time), a few minutes:"
-  sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-11-30/features/d2_learn.py $D/features.npz 2>&1 | sudo tee $D/discover.txt
+  { sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-11-30/features/d3_exit.py $D/exits.npz 2>&1; echo
+    sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-11-30/features/d2_learn.py $D/features.npz 2>&1; } | sudo tee $D/discover.txt
   exit 0
 fi
 if [ "$1" = risk ]; then

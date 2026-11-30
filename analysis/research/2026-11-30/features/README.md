@@ -44,6 +44,19 @@ are other metrics we never tested that might be super important, how can we disc
    (permutation importance) with each measurement's half-2 groups, and skipping its bottom fifth on our units. On a
    synthetic tape with a planted pattern it found it (+89.6 points top against bottom, shuffled +7.9).
 
+5. **The exit model (the owner: "NO WE DONT WANT LUCK, we need the features that let us know when to exit"):** for our
+   units' and screened wallets' copies and a fixed 1% of the other coins, a checkpoint every 10 s of the hold (to 900 s)
+   with ~30 measurements of the coin at that moment (flow, buys, sales and the price change over 10-120 s, the price
+   against our fill and its peak, time since the peak, sales by the creator / the top holders / our screened wallets / the
+   copied wallet, sales of 2+ SOL, bot-like identical sizes, the trade rate) and what waiting 60 s more did against
+   selling at once (`exits.npz`). `d3_exit.py` (in `sss discover`): a model taught on half 1 predicts it; its exit sells at
+   the first checkpoint predicted to lose more than a threshold (picked inside half 1), tp 3x kept, no timer, no stall.
+   On half 2 only: against today's standard and wallet 4's exits on the same copies (and without the best 2%, and by
+   day), **the luck check** (the same procedure on shuffled outcomes), **walk-forward by day** (each day scored by a model
+   taught on the days before it only), what it leans on with what waiting did at each level, and our units one by one.
+   On the synthetic tape (prices that only rose) it held to tp 3x and the luck check showed +0.0 over shuffled: no
+   finding, correctly.
+
 Not on the tape, so not here: social signals (X, Telegram calls), holder lists (need an RPC per coin), coins after they
 leave the curve (PumpSwap). Tested by a synthetic tape only before the first run.
 
