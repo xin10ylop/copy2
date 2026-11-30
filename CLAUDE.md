@@ -177,6 +177,9 @@ Wallet 4's strategies:
   `analysis/research/2026-11-26/small_buys/`): `ppp` (3SiQo8MJ) `min_sol = 0.1` (its 0.1-0.25 SOL buys +10.6% a copy on 168,
   both halves positive), `yyy` (6nNzEg86) `min_sol = 0.25` (its 0.25-0.5 SOL buys +23.2% on 51, one block carrying it). Every
   other unit's smaller buys replayed flat or negative: their floors stay.
+  **Since Nov 30 evening: 45JhwE8F's unit (`vvv`, `rugsnipe-long-45j`) is stopped and disabled** (QUIET: 1 live trade in 2 days,
+  -0.1752 SOL; on the tape its last trade was Nov 29 01:00 UTC hour, none for 43 hours; the unit review now stops a wallet with no
+  buy on the tape for 2+ days). `pnl` keeps its record.
   **Since Nov 30 (the owner: "build JAmx at 0.5"): unit 24, `rugsnipe-long-jam` (JAmx4Wsh, `jam`), 0.5 SOL, its buys of 0.5+ SOL, all coins,
   tp 4x / 420 s / stall 240, max_premium 0.25, daily stop 1.0, stopped at -2.0 SOL in all, judged at 40 trades** (`config/long-jam.live.example.toml`;
   the first `sss all`: the tape verdict PASS, +7.4% a copy on 299, 4 of 4 blocks; its exit search x2 B tp 4x, x4 B limit 1.25x). The 24 units

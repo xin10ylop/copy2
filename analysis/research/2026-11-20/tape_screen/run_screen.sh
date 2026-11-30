@@ -95,7 +95,7 @@ matchspec() {   # $1 = the units (check commands); prints the MATCH spec, copyin
   done
   echo "${spec#,}"
 }
-RUNNING_UNITS=qqq,rrr,ttt,yyy,uuu,iii,hhh,kkk,xxx,vvv,nnn,jam
+RUNNING_UNITS=qqq,rrr,ttt,yyy,uuu,iii,hhh,kkk,xxx,nnn,jam
 if [ "$1" = match ]; then
   sudo -v || exit 1; spec=$(matchspec "${2:-$RUNNING_UNITS}")
   ENTRY=next   # match compares the entries itself; its second column is the slot after

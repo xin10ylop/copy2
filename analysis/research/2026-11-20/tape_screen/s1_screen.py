@@ -451,7 +451,8 @@ if MATCH:
     #   CUT     20+ trades and negative in all: half the stake (at 0.25: STOP)
     #   WATCH   its last 20 trades negative, or the tape on its slice not positive or positive in under 3 of 4 blocks, or under
     #           20 trades and negative
-    #   KEEP    otherwise; "could raise" when 20+ trades, positive in all and in its last 20, the tape positive in 3+ blocks, under 1 SOL
+    #   QUIET   (STOP) no buy of MIN_SOL+ on the tape for 2+ days (Nov 30, after vvv)
+#   KEEP    otherwise; "could raise" when 20+ trades, positive in all and in its last 20, the tape positive in 3+ blocks, under 1 SOL
     # The tape undercounts some wallets (qqq: live +15.8% against the model's +11.5%): the money decides, the tape only warns.
     def unit_review(cmd, W_, kn, fl, e, live):
         n = len(live); net = [q["net_lamports"] / 1e9 for q in live]
@@ -466,7 +467,11 @@ if MATCH:
             bp = sum(1 for i in range(4) if (bk == i).any() and tv[bk == i].mean() > 0)
         o_ = np.sort(tv); wo1 = float(o_[:-1].mean()) if len(o_) > 1 else float("nan")
         why = []
-        if n == 0: v = "KEEP"; why.append("no live trade yet")
+        # Nov 30: 45JhwE8F (vvv) made 1 live trade in 2 days; on the tape its last trade was 43 hours before: a wallet with no buy
+        # of MIN_SOL+ on the tape for 2+ days is QUIET and its unit stops (lll's wallet stopped too, Nov 26)
+        lastb = max([x[1] for x in by.get(W_, [])] or [0]); quiet = (t_last - lastb) / 86400 if lastb else 99
+        if quiet >= 2: v = "STOP"; why.append(f"QUIET: no buy of {MIN_SOL}+ SOL on the tape for {quiet:.1f} days")
+        elif n == 0: v = "KEEP"; why.append("no live trade yet")
         elif stake and tot <= -4 * stake: v = "STOP"; why.append(f"{tot:+.2f} SOL is past -4 stakes ({-4 * stake:.2f})")
         elif n >= 20 and tot < 0 and not (tm > 0): v = "STOP"; why.append("20+ trades, negative in all, the tape no longer positive")
         elif n >= 20 and tot < 0: v = "STOP" if stake <= 0.25 + 1e-9 else f"CUT to {max(0.25, stake / 2):.2f}"; why.append("20+ trades, negative in all")
