@@ -199,7 +199,10 @@ if [ "$1" = wallets ]; then
   echo "a line every minute below. If this window closes, nothing is lost: sss wallets show when done."
   trap 'echo; echo "stopped watching; the check goes on. sss wallets show when done."; exit 0' INT
   sleep 2
-  while systemctl is-active --quiet $UW; do echo "$(date '+%H:%M') running, $(( ($(date +%s) - $(cat $D/wallets.start 2>/dev/null || date +%s)) / 60 )) min"; sleep 60; done
+  while systemctl is-active --quiet $UW; do
+    m=$(systemctl show -p MemoryCurrent --value $UW 2>/dev/null); case $m in ''|*[!0-9]*) mem="?";; *) mem=$(awk -v b="$m" 'BEGIN{printf "%.1f", b/1e9}');; esac
+    echo "$(date '+%H:%M') running, $(( ($(date +%s) - $(cat $D/wallets.start 2>/dev/null || date +%s)) / 60 )) min, memory $mem GB of 8"; sleep 60; done
+  sudo journalctl -u $UW --no-pager -n 5 2>/dev/null | grep -q oom-kill && echo "STOPPED: out of memory (the 8 GB limit)"
   wshow; exit 0
 fi
 

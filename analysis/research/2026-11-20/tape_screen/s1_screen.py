@@ -222,17 +222,23 @@ for r in rows():
     if r["is_buy"] and r["user"] != "" and (r["user"], m) not in seen:
         seen.add((r["user"], m)); rate = RATE.get(r["quote_mint"])
         sol = (r["quote_amount"] or 0) * rate / 1e9 if rate else 0
-        if rate and (sol >= MIN_SOL or (r["user"] in GRIDW and sol >= 0.1 - 1e-9)):
+        if FEAT and rate and sol >= MIN_SOL: FL.feat(r, sol, rate, t_first)
+        # Nov 30: the feature run follows only the copies it measures (our units' and screened wallets', and a fixed 25% of
+        # the coins): following all ~2 million ran the 8 GB screen out of memory twice (oom-kill after 47 and 55 min)
+        if rate and (sol >= MIN_SOL or (r["user"] in GRIDW and sol >= 0.1 - 1e-9)) and (not FEAT or FL.EXT2(r["user"], m)):
             if m not in buf: buf[m] = [tup(r)]
             wid += 1; watches[m].append((r["user"], len(buf[m]) - 1, t, wid, rate, sol)); heapq.heappush(due, (t + WIN, m, wid))
             QMINT.setdefault(m, r["quote_mint"])   # Nov 29: the token the coin is priced in (the float check)
             vt_a = r["vtok"]; impact = ((vt_a + (r["tok"] or 0)) / vt_a) ** 2 - 1 if vt_a else 0   # how far its own buy moved the price
             own[(r["user"], m)] = [sol, 0.0, r["tok"] or 0, 0, rate, impact]
             if launch.get(m) == r["slot"]: cslot.add((r["user"], m))
-            if FEAT: FL.feat(r, sol, rate, t_first)
     if FEAT:
         FL.upd(r, RATE.get(r["quote_mint"]))
-        if n_rows % 2_000_000 == 0: FL.prune(t)
+        if n_rows % 2_000_000 == 0:
+            FL.prune(t)
+            try: rss = int(open("/proc/self/statm").read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 1e9
+            except Exception: rss = float("nan")
+            print(f"progress: {n_rows:,} trades read, {len(out):,} copies, {len(FL.FS):,} coins held, memory {rss:.2f} GB", file=sys.stderr, flush=True)
 settle(t_last - WIN)   # the last 31 minutes stay out: not finished
 print(f"tape: {len(files)} files, {n_rows:,} trades, {t_first} to {t_last} ({(t_last - t_first) / 3600:.1f} h); "
       f"{len(out):,} copies of first buys of {MIN_SOL}+ SOL ({sum(1 for x in out if x[3] == 'refused'):,} refused over {PMAX}x)")
