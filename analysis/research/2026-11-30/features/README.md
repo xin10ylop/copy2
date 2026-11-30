@@ -20,6 +20,18 @@ are other metrics we never tested that might be super important, how can we disc
    mean in that half: better coins of the same wallet, not just better wallets), is again 3+ points over (under) the
    average on half 2. Then the counted groups on our running units' slices.
 
+3. **v2 (the owner: "it will test everything yeah? ... holders, topholders, wallets ... buying and selling to itself on the
+   same coin, kol wallets, the features we already have"):** at the buy, the holders as the tape's trades leave them
+   (wallets holding, the top 10's share, the creator's share, the share of traders who sold), round trips (a wallet
+   selling within 60 s of its own buy: wash or flipper bots; their count and share of the SOL traded), the launch bundle
+   (different buyers in the coin's first slot, their share held), repeat buyers (3+ buys); holder measurements only for
+   coins seen from their start. **And 58 exits on the coin's behaviour, no timer:** the creator sells, one of the 5
+   biggest holders at our buy sells, one of our screened wallets sells, a sale of 1 / 2 / 5+ SOL, no buy for 30 / 60 /
+   120 s, net selling of 0.5 / 1 / 2 SOL over 30 / 60 / 120 s, a trailing stop (from 1.3 / 1.5 / 2x, 20 / 30 / 40% under
+   the peak), 5 / 10 sales in 60 s; each with tp 3x, alone and with the stall rule; against today's standard and wallet 4's
+   exits (which carry the sell-pressure and stall rules), picked on half 1 and scored on half 2, on our running units'
+   slices and on a fixed 3% sample of every other wallet's coins (the memory limit).
+
 Not on the tape, so not here: social signals (X, Telegram calls), holder lists (need an RPC per coin), coins after they
 leave the curve (PumpSwap). Tested by a synthetic tape only before the first run.
 

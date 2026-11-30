@@ -48,4 +48,17 @@ half 1 +9.57, half 2 +0.36 (from Nov 27 06:48 UTC). Every rule fails the pass ma
 | at most 3 buys an hour a unit | +11.35 | -10.75 | -6.31 | -3.78 | +10.00 / +1.35 |
 
 The -1.5 stakes pause kept the total and nearly halved the worst day, but cut the deepest drawdown by 6%, not 25%, on 36
-skipped trades: it fails the mark set before the run. The tape run is next (it waited behind a float check).
+skipped trades: it fails the mark set before the run. (Rerun at 692 trades: plain +8.61, worst day -5.33; the -1.5 pause
++10.18, worst day -3.63, dd -5.32 against -6.39: still no.)
+
+**The tape (222 h, the running units' slices as if they had run it all, 1,272 model copies at today's stakes): no rule
+passes, and losses do NOT come in runs there:** the next copy after 1 / 2 / 3 / 4 losses in a row made +13.1% / +14.2% /
++15.3% / +18.5% against +11.7% / +11.5% / +11.7% / +11.5% for the rest; the hour after a -1 SOL hour +0.246 SOL against
++0.500. A pause after losses skips the better copies. The plain copy +108.66 (w/o 2% +54.25), dd -8.38, worst day -3.64.
+The unit pause at -1.5 stakes: +102.94 (-5.72 against plain; on the live trades +1.57): the two disagree. The book pause at
+-3 SOL in 6 h: +113.25, dd -6.33, worst day +1.05, but it never fired on half 1 (dd -3.65 both) and on the live trades it
+lost -1.49 against plain. A cap of 3 buys an hour: dd -6.49, worst day -1.86, but -8.34 SOL on the tape.
+
+**Verdict: no rule. Nothing that pauses or caps a unit cuts the bad days on both records without costing winnings; the
+size of a bad day is set by the stake.** (The tape's +108.66 is not comparable with live's +8.61: jam and nnn count 9
+days of copies there, a few hours or days live; the stopped units' losses are live only.)

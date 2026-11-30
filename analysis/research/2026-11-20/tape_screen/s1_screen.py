@@ -175,6 +175,7 @@ def model(tr, k, rate, user):
         fl = np.array([(e[4] if e[3] else -e[4]) * rate / 1e9 for e in rest], float); cf = np.concatenate([[0], np.cumsum(fl)])
         f60 = cf[1:] - cf[np.searchsorted(age, age - 60, side="left")]; sellers = trig(first((age >= 30) & (f60 <= -1.0)))
         o["x_flow"] = float(val[min(sellers, tp3, end)]); o["x_flow_stall"] = float(val[min(sellers, tp3, st240, end)])
+        if FL.CUR and FL.CUR[2]: o["_xs"] = FL.xexits(rest, user, age, px, pk, prem, val, trig, first, tp3, st240, end, rate)
     return o
 EX = ["w4", "its", "tp2", "held", "scalp"]
 def settle(now):
@@ -186,6 +187,7 @@ def settle(now):
             if idx is None: continue
             w = ws.pop(idx)
         user, k, t0, _, rate, sol = w; tr = buf[m]
+        if FEAT: FL.CUR = FL.cur(user, m)
         r = model(tr, k, rate, user)
         if user in GRIDW: gpaths.setdefault(user, []).append((t0, sol, rate, rate == 1.0, m, tr[k:]))
         if r is not None and sol >= MIN_SOL - 1e-9: out.append((user, t0, sol, r, m, rate == 1.0))

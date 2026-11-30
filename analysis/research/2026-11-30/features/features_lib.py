@@ -17,12 +17,18 @@
 # coins of the same wallet, or only better wallets?). A measurement COUNTS only if the group best on half 1 (within the
 # wallet) is again 3+ points over the average on half 2, or the group worst on half 1 again 3+ under: then skipping that
 # group, or buying only it, would have helped on data it never saw. Then the same groups on our running units' slices.
-import array, collections
+import array, collections, heapq, zlib
 import numpy as np
 
 NAMES = ["coin_age_s", "mcap_sol", "trades", "buyers", "buy_share", "flow30_sol", "flow120_sol", "buys30", "mom30",
          "mom120", "from_high", "dev_sold", "dev_buy_sol", "max_buy_sol", "its_sol", "its_vs_mcap", "known_before",
-         "big_before", "new_coins_10m", "tape_trades_60s", "hour_utc", "its_buys_10m"]
+         "big_before", "new_coins_10m", "tape_trades_60s", "hour_utc", "its_buys_10m",
+         # v2 (the owner: "holders, topholders, wallets transferring buying and selling to itself on the same coin"): the
+         # holders as the tape's trades leave them (tokens bought minus sold by each wallet; transfers between wallets are
+         # not trades and not seen), the round trips (a wallet selling within 60 s of its own buy: wash or a flipper bot),
+         # the launch bundle (the different buyers in the coin's first slot) and repeat buyers
+         "holders", "top10_share", "dev_share", "sellers_share", "wash_trips", "wash_share", "bundle_n", "bundle_held",
+         "repeat_buyers"]
 WHAT = {"coin_age_s": "seconds since the coin's first trade on the tape", "mcap_sol": "the curve's SOL (how far along)",
         "trades": "trades in the coin so far", "buyers": "different buyers so far (to 300)", "buy_share": "buys / trades",
         "flow30_sol": "SOL bought minus sold, last 30 s", "flow120_sol": "the same, last 120 s", "buys30": "buys, last 30 s",
@@ -32,6 +38,11 @@ WHAT = {"coin_age_s": "seconds since the coin's first trade on the tape", "mcap_
         "known_before": "our screened wallets that bought it before", "big_before": "buys of 0.5+ SOL before",
         "new_coins_10m": "new coins on the tape, last 10 min", "tape_trades_60s": "trades on the tape, last 60 s",
         "hour_utc": "hour of the day (UTC)", "its_buys_10m": "the wallet's first buys, last 10 min",
+        "holders": "wallets holding it (by the tape's trades)", "top10_share": "the 10 biggest holders' share of what wallets hold",
+        "dev_share": "its creator's share of what wallets hold", "sellers_share": "traders who sold some / all traders",
+        "wash_trips": "sales within 60 s of the same wallet's buy", "wash_share": "the SOL of those round trips / all SOL traded",
+        "bundle_n": "different buyers in the coin's first slot", "bundle_held": "their share of what wallets hold",
+        "repeat_buyers": "wallets with 3+ buys of it",
         "smart_before": "first-half winners among its earlier buyers (half 2 only)"}
 
 FS = {}                                  # coin -> state
@@ -44,13 +55,56 @@ FLAT = array.array("f"); EOFF = array.array("i"); ELEN = array.array("i"); EFLAT
 NF = len(NAMES)
 WID = {}
 KNOWN = set()
+TOPS = {}                                # (wallet, coin) -> its 5 biggest other holders at the buy (the exits' copies only)
+CUR = None                               # set by s1_screen's settle() before each model(): (creator, top holders, exits on)
+# the exits on the coin's behaviour are computed for our running units' and screened wallets' copies and a fixed 3% of
+# the other coins (by the coin's address), to stay inside the screen's memory
+EXT = lambda u, m: u in KNOWN or zlib.crc32(m.encode()) % 100 < 3
+
+
+def cur(u, m):
+    s = FS.get(m)
+    return (s["dev"] if s else None, set(TOPS.get((u, m), ())), EXT(u, m))
+
+
+# the exits on the coin's behaviour (v2): each signal alone with tp 3x and no timer (to the tape's ~30 min after the buy),
+# and the same with the stall rule (240 s without a new high above our fill)
+SIGNALS = ([("dev_sells", None), ("top_holder_sells", None), ("known_wallet_sells", None)]
+           + [(f"big_sell_{x}", x) for x in (1, 2, 5)] + [(f"no_buy_{x}s", x) for x in (30, 60, 120)]
+           + [(f"net_sell_{w}s_{x}", (w, x)) for w in (30, 60, 120) for x in (0.5, 1, 2)]
+           + [(f"trail_{a}x_{int(d * 100)}", (a, d)) for a in (1.3, 1.5, 2.0) for d in (0.2, 0.3, 0.4)]
+           + [(f"sells_60s_{x}", x) for x in (5, 10)])
+XNAMES = [n + sfx for n, _ in SIGNALS for sfx in ("", "+stall")]
+
+
+def xexits(rest, user, age, px, pk, prem, val, trig, first, tp3, st240, end, rate):
+    dev, tops, _ = CUR
+    users = [e[2] for e in rest]; isb = np.array([e[3] for e in rest], bool); sell = ~isb
+    qa = np.array([e[4] for e in rest], float) * rate / 1e9
+    cf = np.concatenate([[0], np.cumsum(np.where(isb, qa, -qa))]); cs = np.concatenate([[0], np.cumsum(sell)])
+    lastbuy = np.maximum.accumulate(np.where(isb, age, 0.0)); lbp = np.concatenate([[0.0], lastbuy[:-1]])
+    lo = {w: np.searchsorted(age, age - w, side="left") for w in (30, 60, 120)}
+    out = []
+    for name, a in SIGNALS:
+        if name == "dev_sells": c = sell & np.array([x == dev for x in users])
+        elif name == "top_holder_sells": c = sell & np.array([x in tops for x in users])
+        elif name == "known_wallet_sells": c = sell & np.array([x in KNOWN and x != user for x in users])
+        elif name.startswith("big_sell"): c = sell & (qa >= a)
+        elif name.startswith("no_buy"): c = (age >= 30) & (age - lbp >= a)
+        elif name.startswith("net_sell"): c = (age >= 30) & (cf[1:] - cf[lo[a[0]]] <= -a[1])
+        elif name.startswith("trail"): c = (pk >= a[0] * prem) & (px <= (1 - a[1]) * pk)
+        else: c = (cs[1:] - cs[lo[60]]) >= a
+        i = trig(first(c))
+        out += [val[min(i, tp3, end)], val[min(i, tp3, st240, end)]]
+    return np.array(out, dtype=np.float32)
 
 
 def _st(m, t, user):
     s = FS.get(m)
     if s is None:
-        s = FS[m] = {"t0": t, "n": 0, "nu": 0, "buyers": set(), "nbuy": 0, "dev": user, "devtok": 0.0, "devsold": 0.0,
-                     "devsol": 0.0, "hi": 0.0, "px": 0.0, "vq": 0.0, "rate": 1.0, "maxb": 0.0, "big": [], "rec": collections.deque()}
+        s = FS[m] = {"t0": t, "n": 0, "nu": 0, "buyers": {}, "nbuy": 0, "dev": user, "devtok": 0.0, "devsold": 0.0,
+                     "devsol": 0.0, "hi": 0.0, "px": 0.0, "vq": 0.0, "rate": 1.0, "maxb": 0.0, "big": [], "rec": collections.deque(),
+                     "slot0": None, "bund": set(), "rt": 0, "rtvol": 0.0, "vol": 0.0, "rep": 0}
         NEWC.append(t)
     return s
 
@@ -67,8 +121,8 @@ def feat(r, sol, rate, t_first):
     nan = float("nan")
     if s is None:   # its buy is the coin's first trade on the tape (the creator's own, or the tape's start)
         f = [0.0 if t > t_first + 1800 else nan, nan, 0, 0, nan, 0.0, 0.0, 0, nan, nan, nan, nan, nan, 0.0, sol, nan, 0, 0,
-             len(NEWC), len(TAPE), (t // 3600) % 24, len(wb)]
-        early = []
+             len(NEWC), len(TAPE), (t // 3600) % 24, len(wb)] + [nan] * 9
+        early = []; tops = ()
     else:
         rec = s["rec"]
         while rec and rec[0][0] < t - 120: rec.popleft()
@@ -80,7 +134,18 @@ def feat(r, sol, rate, t_first):
              f30, f120, b30, s["px"] / p30 if p30 else nan, s["px"] / p120 if p120 else nan, s["px"] / s["hi"] if s["hi"] else nan,
              s["devsold"] / s["devtok"] if s["devtok"] else nan, s["devsol"], s["maxb"], sol, sol / mcap if mcap else nan,
              sum(1 for w in set(s["big"]) if w in KNOWN), len(s["big"]), len(NEWC), len(TAPE), (t // 3600) % 24, len(wb)]
+        h = s["buyers"]; whole = s["t0"] > t_first + 1800   # holders only for coins seen from their start
+        if h is not None and whole:
+            pos = [v[0] for v in h.values() if v[0] > 0]; held = sum(pos)
+            top = heapq.nlargest(10, pos)
+            f += [len(pos), sum(top) / held if held else nan, max(0.0, h.get(s["dev"], (0,))[0]) / held if held else nan,
+                  sum(1 for v in h.values() if v[2]) / len(h) if h else nan, s["rt"], s["rtvol"] / s["vol"] if s["vol"] else nan,
+                  len(s["bund"]), sum(max(0.0, h[w][0]) for w in s["bund"] if w in h) / held if held else nan, s["rep"]]
+            tops = tuple(w for w, v in heapq.nlargest(6, h.items(), key=lambda kv: kv[1][0]) if w != u)[:5] if EXT(u, m) else ()
+        else:
+            f += [nan] * 9; tops = ()
         early = [WID.setdefault(w, len(WID)) for w in s["big"][:30]]
+    if tops: TOPS[(u, m)] = tops
     FEATS[(u, m)] = len(EOFF)
     FLAT.extend(f); EOFF.append(len(EFLAT)); ELEN.append(len(early)); EFLAT.extend(early)
     wb.append(t)
@@ -95,18 +160,30 @@ def upd(r, rate):
     vt, vq = r["vtok"] or 0, r["vquote"] or 0
     s["n"] += 1; s["vq"] = vq; s["rate"] = rate or s["rate"]
     if vt: s["px"] = vq / vt; s["hi"] = max(s["hi"], s["px"])
+    if s["slot0"] is None: s["slot0"] = r["slot"]
+    s["vol"] += q
+    b = s["buyers"]   # wallet -> [tokens held by the tape's trades, its last buy's time, sold any, buys]
     if r["is_buy"]:
         s["nbuy"] += 1
-        b = s["buyers"]
+        if r["slot"] == s["slot0"]: s["bund"].add(u)
         if b is None: s["nu"] += 1                     # (after a prune: counted, maybe twice)
-        elif s["nu"] < 300 and u not in b: b.add(u); s["nu"] += 1
+        else:
+            v = b.get(u)
+            if v is None: v = b[u] = [0.0, t, False, 0]; s["nu"] += 1
+            v[0] += tok; v[1] = t; v[3] += 1
+            if v[3] == 3: s["rep"] += 1
         s["maxb"] = max(s["maxb"], q)
         if q >= 0.5 and len(s["big"]) < 60: s["big"].append(u)
         if u == s["dev"]:
             s["devtok"] += tok
             if s["devsol"] == 0: s["devsol"] = q
-    elif u == s["dev"]:
-        s["devsold"] += tok
+    else:
+        if u == s["dev"]: s["devsold"] += tok
+        if b is not None:
+            v = b.get(u)
+            if v is None: v = b[u] = [0.0, 0.0, False, 0]
+            v[0] -= tok; v[2] = True
+            if v[3] and t - v[1] <= 60: s["rt"] += 1; s["rtvol"] += q
     s["rec"].append((t, q if r["is_buy"] else -q, s["px"]))
     if s["n"] % 2000 == 0:   # an old busy coin: keep its counts, let its recent trades go
         while s["rec"] and s["rec"][0][0] < t - 120: s["rec"].popleft()
@@ -143,9 +220,48 @@ def exits(ok, by, mid, STAKE, units):
         print(f"  {e:16s} {line(ok, e):>44s}   {line(ours, e):>44s}   {what}")
 
 
+def xreport(ok, by, mid, STAKE, units):
+    """v2: the exits on the coin's behaviour, every signal with and without the stall rule, against today's exits on the
+    same copies; the pick on half 1 scored on half 2 (walk-forward), on our running units' slices and on the 3% sample"""
+    kinds = {"all": lambda x: True, "SOL": lambda x: x[5], "token": lambda x: not x[5]}
+    ours = [x for cmd, W_, kn, fl, e in units for x in by.get(W_, []) if x[3] != "refused" and x[2] >= fl - 1e-9 and kinds[kn](x) and "_xs" in x[3]]
+    uw = {W_ for cmd, W_, kn, fl, e in units}
+    samp = [x for x in ok if "_xs" in x[3] and x[0] not in uw and x[0] not in KNOWN]
+    names = ["std", "w4"] + XNAMES
+    def mat(xs):
+        if not xs: return None, None
+        M = np.array([[x[3]["std"], x[3]["w4"]] + list(x[3]["_xs"]) for x in xs], float) / STAKE * 100
+        return np.minimum(M, 1000), np.array([x[1] >= mid for x in xs])
+    def wo(a):
+        a = np.sort(a); k = max(1, round(0.02 * len(a))); return a[:-k].mean() if len(a) > k else float("nan")
+    print("\nTHE EXITS ON THE COIN'S BEHAVIOUR (v2; % a copy; no timer: each signal with tp 3x, '+stall' adds the stall rule)")
+    for lab, xs in (("our running units' slices", ours), ("a 3% sample of every other wallet's copies", samp)):
+        M, h = mat(xs)
+        if M is None or (~h).sum() < 20 or h.sum() < 20: print(f"  {lab}: too few copies"); continue
+        m1, m2 = M[~h].mean(0), M[h].mean(0); w1 = np.array([wo(M[~h][:, j]) for j in range(len(names))]); w2 = np.array([wo(M[h][:, j]) for j in range(len(names))])
+        print(f"\n  {lab}: {(~h).sum()} copies in half 1, {h.sum()} in half 2;  exit: half 1 (w/o 2%) | half 2 (w/o 2%)")
+        order = np.argsort(-m1)
+        for j in list(range(2)) + [j for j in order if j >= 2][:12]:
+            print(f"    {names[j]:28s} {m1[j]:+7.1f} ({w1[j]:+6.1f}) | {m2[j]:+7.1f} ({w2[j]:+6.1f})" + ("   (today's)" if j < 2 else ""))
+        b = int(np.argmax(np.where(np.arange(len(names)) >= 2, m1, -1e9))); bw = int(np.argmax(np.where(np.arange(len(names)) >= 2, w1, -1e9)))
+        for tag, j in (("best on half 1", b), ("best on half 1 without the best 2%", bw)):
+            ok_ = m2[j] > m2[0] and m2[j] > m2[1] and w2[j] > w2[0] and w2[j] > w2[1]
+            print(f"  walk-forward, {tag}: {names[j]}: on half 2 {m2[j]:+.1f} (w/o 2% {w2[j]:+.1f}) against std {m2[0]:+.1f} ({w2[0]:+.1f}), "
+                  f"w4 {m2[1]:+.1f} ({w2[1]:+.1f})  -> " + ("BEATS today's exits on the half it never saw" if ok_ else "does not beat today's exits on half 2"))
+    if ours:
+        M, h = mat(ours); j = int(np.argmax(np.where(np.arange(len(names)) >= 2, M[~h].mean(0), -1e9)))
+        print(f"\n  each unit on half 2, its own exit against the units' half-1 pick ({names[j]}):")
+        for cmd, W_, kn, fl, e in units:
+            xs = [x for x in ours if x[0] == W_ and x[1] >= mid]
+            if len(xs) < 5: continue
+            own_ = np.mean([x[3][e] for x in xs]) / STAKE * 100; pk_ = np.mean([min(1000, x[3]["_xs"][j - 2] / STAKE * 100) for x in xs])
+            print(f"    {cmd:4s} {W_[:8]} {len(xs):4d} copies: its exit ({e}) {own_:+6.1f}%, the pick {pk_:+6.1f}%")
+
+
 def report(out, own, by, mid, t_first, STAKE, units):
     """units: [(cmd, wallet, kind filter, floor, exit)]"""
     exits([x for x in out if x[3] != "refused"], by, mid, STAKE, units)
+    xreport([x for x in out if x[3] != "refused"], by, mid, STAKE, units)
     ok = [x for x in out if x[3] != "refused" and (x[0], x[4]) in FEATS]
     print(f"\nthe feature test: {len(ok):,} copies of every wallet on the tape with their measurements, % of the stake with the "
           f"standard exit; halves split at {__import__('datetime').datetime.fromtimestamp(mid, __import__('datetime').timezone.utc):%m-%d %H:%M} UTC")
