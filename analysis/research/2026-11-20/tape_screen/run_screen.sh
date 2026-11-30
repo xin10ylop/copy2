@@ -177,7 +177,7 @@ if [ "$1" = all ]; then
 fi
 if [ "$1" = wallets ]; then
   UW=rugsnipe-screen-w; WO=$D/wallets.txt
-  wshow() { if grep -q '^the feature test' $WO 2>/dev/null; then sed -n '/^the feature test/,$p' $WO;
+  wshow() { if grep -q '^the feature test' $WO 2>/dev/null; then sed -n '/^THE EXITS WITHOUT THE CLOCK/,$p' $WO | grep -v '^progress:';
     elif grep -q '^the risk rules on the tape' $WO 2>/dev/null; then sed -n '/^the risk rules on the tape/,$p' $WO;
     elif grep -q '^the float check' $WO 2>/dev/null; then cat $D/floats_journal.txt 2>/dev/null; sed -n '/^the float check/,$p' $WO | sed "$NAMES";
     elif grep -q '^slices on the tape' $WO 2>/dev/null; then sed -n '/^slices on the tape/,$p' $WO;
@@ -202,7 +202,7 @@ if [ "$1" = wallets ]; then
   while systemctl is-active --quiet $UW; do
     m=$(systemctl show -p MemoryCurrent --value $UW 2>/dev/null); case $m in ''|*[!0-9]*) mem="?";; *) mem=$(awk -v b="$m" 'BEGIN{printf "%.1f", b/1e9}');; esac
     echo "$(date '+%H:%M') running, $(( ($(date +%s) - $(cat $D/wallets.start 2>/dev/null || date +%s)) / 60 )) min, memory $mem GB of 12"; sleep 60; done
-  sudo journalctl -u $UW --no-pager -n 5 2>/dev/null | grep -q oom-kill && echo "STOPPED: out of memory (the 12 GB limit)"
+  sudo journalctl -u $UW --no-pager --since "@$(cat $D/wallets.start 2>/dev/null || echo 0)" 2>/dev/null | grep -q oom-kill && echo "STOPPED: out of memory (the 12 GB limit)"   # (this run's lines only)
   wshow; exit 0
 fi
 
