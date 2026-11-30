@@ -163,7 +163,7 @@ def model(tr, k, rate, user):
     o["_fill"] = float((net_in / tok) / (vqa / vta)) if tok > 0 else float("nan")
     o["_fill0"] = float((ni0 / tk0) / (vqa / vta)) if tk0 > 0 else float("nan")
     w420 = age < 420; o["_pk"] = float(px[w420].max() / prem) if w420.any() else 1.0
-    if FEAT:
+    if FEAT and FL.CUR and FL.CUR[2]:   # (the sampled copies only: 7 more numbers on 2 million copies ran the screen out of memory)
         # Nov 30 (the owner: "i dont know why the time filter is super bad, these are memecoins, time is irrelevant"): the exit
         # search tried timers of 60-600 s only. Exits with a longer timer or none (the tape keeps each coin ~30 min after the
         # buy), and exits on the market instead of the clock: a trailing stop, the coin's net SOL flow turning to sellers
@@ -175,7 +175,7 @@ def model(tr, k, rate, user):
         fl = np.array([(e[4] if e[3] else -e[4]) * rate / 1e9 for e in rest], float); cf = np.concatenate([[0], np.cumsum(fl)])
         f60 = cf[1:] - cf[np.searchsorted(age, age - 60, side="left")]; sellers = trig(first((age >= 30) & (f60 <= -1.0)))
         o["x_flow"] = float(val[min(sellers, tp3, end)]); o["x_flow_stall"] = float(val[min(sellers, tp3, st240, end)])
-        if FL.CUR and FL.CUR[2]: o["_xs"] = FL.xexits(rest, user, age, px, pk, prem, val, trig, first, tp3, st240, end, rate)
+        o["_xs"] = FL.xexits(rest, user, age, px, pk, prem, val, trig, first, tp3, st240, end, rate)
         if FL.CUR and FL.CUR[3]: FL.key_rate[0] = rate; FL.exit_rows(rest, user, age, px, pk, lasthi, prem, val, n, tp3, end, its_sell, o["std"], o["w4"], trig(first(px >= 5)))
     return o
 EX = ["w4", "its", "tp2", "held", "scalp"]

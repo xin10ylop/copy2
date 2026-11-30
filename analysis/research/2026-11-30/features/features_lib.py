@@ -204,14 +204,20 @@ def _st(m, t, user):
         s = FS[m] = {"t0": t, "n": 0, "nu": 0, "buyers": {}, "nbuy": 0, "dev": user, "devtok": 0.0, "devsold": 0.0,
                      "devsol": 0.0, "hi": 0.0, "px": 0.0, "vq": 0.0, "rate": 1.0, "maxb": 0.0, "big": [], "rec": collections.deque(),
                      "slot0": None, "bund": set(), "rt": 0, "rtvol": 0.0, "vol": 0.0, "rep": 0, "tl": t, "hm": 0.0}
-        NEWC.append(t)
+        if m in GONE: s["reborn"] = True
+        else: NEWC.append(t)
         c = CRE.setdefault(user, [])
         if len(c) < 50: c.append(m)
     return s
 
 
+GONE = set()                             # coins dropped after 6 quiet hours (a later buy sees them as new: no age, no holders)
+
+
 def feat(r, sol, rate, t_first):
     if (r["user"], r["mint"]) in FEATS: return
+    if not EXT2(r["user"], r["mint"]):   # Nov 30: the measurements on our units' and screened wallets' copies and a fixed 25% of
+        WB[r["user"]].append(r["ts"]); return   # the other coins (every copy ran the 8 GB screen out of memory after 47 min)
     """the measurements for a copied buy (r = the wallet's buy), from the coin's state before it"""
     m, t, u = r["mint"], r["ts"], r["user"]
     s = FS.get(m)
@@ -231,11 +237,11 @@ def feat(r, sol, rate, t_first):
         b30 = sum(1 for x in rec if x[0] >= t - 30 and x[1] > 0)
         p30 = next((x[2] for x in rec if x[0] >= t - 30), s["px"]); p120 = next((x[2] for x in rec if x[0] >= t - 120), s["px"])
         mcap = s["vq"] * s["rate"] / 1e9
-        f = [t - s["t0"] if s["t0"] > t_first + 1800 else nan, mcap, s["n"], s["nu"], s["nbuy"] / max(1, s["n"]),
+        f = [t - s["t0"] if s["t0"] > t_first + 1800 and not s.get("reborn") else nan, mcap, s["n"], s["nu"], s["nbuy"] / max(1, s["n"]),
              f30, f120, b30, s["px"] / p30 if p30 else nan, s["px"] / p120 if p120 else nan, s["px"] / s["hi"] if s["hi"] else nan,
              s["devsold"] / s["devtok"] if s["devtok"] else nan, s["devsol"], s["maxb"], sol, sol / mcap if mcap else nan,
              sum(1 for w in set(s["big"]) if w in KNOWN), len(s["big"]), len(NEWC), len(TAPE), (t // 3600) % 24, len(wb)]
-        h = s["buyers"]; whole = s["t0"] > t_first + 1800   # holders only for coins seen from their start
+        h = s["buyers"]; whole = s["t0"] > t_first + 1800 and not s.get("reborn")   # holders only for coins seen from their start
         if h is not None and whole:
             pos = [v[0] for v in h.values() if v[0] > 0]; held = sum(pos)
             top = heapq.nlargest(10, pos)
@@ -300,6 +306,7 @@ def prune(t):
     for m in [m for m, s in FS.items() if s["buyers"] is not None and s["tl"] < t - 7200]:
         s = FS[m]; s["rec"] = collections.deque(); s["buyers"] = None; s["big"] = s["big"][:30]
     for w in [w for w, lt in RECENTW.items() if lt < t - 7200]: del RECENTW[w]
+    for m in [m for m, s in FS.items() if s["tl"] < t - 6 * 3600]: del FS[m]; GONE.add(m)   # 300,000+ coins in 9 days
 
 
 EXITS = [("std", "today's standard: tp 3x, 420 s, stall 240"), ("w4", "wallet 4's: tp 4x, 600 s, sell pressure, stall 180, its early sale"),
