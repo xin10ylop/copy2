@@ -98,6 +98,20 @@ matchspec() {   # $1 = the units (check commands); prints the MATCH spec, copyin
   echo "${spec#,}"
 }
 RUNNING_UNITS=qqq,rrr,ttt,yyy,uuu,iii,hhh,kkk,xxx,nnn,jam
+# Nov 30: sss risk  can a rule cut the bad days and keep the winnings? (../../2026-11-30/risk/): at once, the rules on every
+# unit's live trades (stopped units too: real money); then in the background the same rules on the tape (the running units'
+# slices with their exits), about 20 minutes; `sss risk show` prints both again
+if [ "$1" = risk ]; then
+  if [ "$2" = show ]; then
+    cat $D/risk_live.txt 2>/dev/null; echo; set -- wallets show
+  else
+    cd ~/rugsnipe || exit 1; git pull --ff-only -q && git log --oneline -1; sudo -v || exit 1; sudo install -d -m 755 $D
+    sudo bash -c "/opt/rugsnipe/venv/bin/python -I ~ops/rugsnipe/analysis/research/2026-11-30/risk/risk_rules.py /var/lib/rugsnipe-long*/closed.jsonl" | sudo tee $D/risk_live.txt
+    echo; echo "now the same on the tape:"
+    set -- wallets "$(matchspec "$RUNNING_UNITS")"
+  fi
+  MODEVAR=RISK; MODEPAT='^the risk rules on the tape'
+fi
 if [ "$1" = match ]; then
   sudo -v || exit 1; spec=$(matchspec "${2:-$RUNNING_UNITS}")
   ENTRY=next   # match compares the entries itself; its second column is the slot after
@@ -139,7 +153,8 @@ if [ "$1" = all ]; then
 fi
 if [ "$1" = wallets ]; then
   UW=rugsnipe-screen-w; WO=$D/wallets.txt
-  wshow() { if grep -q '^the float check' $WO 2>/dev/null; then cat $D/floats_journal.txt 2>/dev/null; sed -n '/^the float check/,$p' $WO | sed "$NAMES";
+  wshow() { if grep -q '^the risk rules on the tape' $WO 2>/dev/null; then sed -n '/^the risk rules on the tape/,$p' $WO;
+    elif grep -q '^the float check' $WO 2>/dev/null; then cat $D/floats_journal.txt 2>/dev/null; sed -n '/^the float check/,$p' $WO | sed "$NAMES";
     elif grep -q '^slices on the tape' $WO 2>/dev/null; then sed -n '/^slices on the tape/,$p' $WO;
     elif grep -q '^live against the model' $WO 2>/dev/null; then sed -n '/^live against the model/,$p' $WO;
     elif grep -q '^the exit and rule search on the tape' $WO 2>/dev/null; then sed -n '/^the exit and rule search on the tape/,$p' $WO;

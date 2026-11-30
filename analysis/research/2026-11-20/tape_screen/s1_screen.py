@@ -429,6 +429,27 @@ if GRID:
             o_ = subprocess.run([sys.executable, "-I", os.path.join(EXD, scr), GO, lab], capture_output=True, text=True)
             print(f"--- {W_[:8]} {scr}\n" + o_.stdout + (o_.stderr[-1500:] if o_.returncode else ""))
     sys.exit()
+RISK = os.environ.get("RISK")
+if RISK:
+    # Nov 30 (the owner, after qqq -2.42 and uuu -2.47 SOL on one day: "find a solution ... to no longer lose this much and not
+    # affect the winnings"): the rules of ../../2026-11-30/risk/risk_rules.py on the tape, each running unit's slice with its
+    # exit as if it had run the whole tape, at its live stake (the copy closed at its buy + 600 s), then on its live trades.
+    # RISK = the MATCH spec (WALLET:KIND:FLOOR:EXIT=PATH,...).
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../2026-11-30/risk")); import risk_rules as RR
+    kinds = {"all": lambda x: True, "SOL": lambda x: x[5], "token": lambda x: not x[5]}
+    tr_ = []; paths = []
+    for sp_ in RISK.split(","):
+        spec, path = sp_.split("=", 1); W_, kn, fl, e = spec.split(":"); fl = float(fl); paths.append(path)
+        u = os.path.basename(path).replace("match_", "").replace(".jsonl", "")
+        live = RR.load_live([path]); stake = live[-1][3] if live else 0.5
+        for x in by.get(W_, []):
+            if x[2] >= fl - 1e-9 and kinds[kn](x):
+                v = (x[3][e] if x[3] != "refused" else -0.0004) / STAKE * stake
+                tr_.append((u, x[1], x[1] + 600, stake, v))
+    tr_.sort(key=lambda x: x[1])
+    print(f"the risk rules on the tape ({(t_last - t_first) / 3600:.0f} h)")
+    RR.verdict(tr_, "THE TAPE (the running units' slices, model copies at today's stakes)")
+    sys.exit()
 MATCH = os.environ.get("MATCH")
 if MATCH:
     # Nov 29 (the owner: "but it still makes us money...", qqq dropped as a launch bundle while it earns most live; its live
