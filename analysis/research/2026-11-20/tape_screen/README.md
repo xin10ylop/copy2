@@ -890,3 +890,11 @@ The pieces still run alone.
 - **The exit search:** 8Mdf76LG x2 B (follow its early sale under 1.5x: +12.6% against +8.4%), x4 A (all coins of 1.0+, limit
   1.25x, token coins tp 1.75x / 420 s / sp 5/30 / stall 240, SOL coins no tp / 240 s / sp 10/120 / stall 180). JAmx4Wsh x2 B (tp
   4x: +10.2% against +7.2%), x4 B (limit 1.25x).
+
+**Nov 30: JAmx4Wsh at 0.5 SOL (`jam`, the owner's call), and THE RUNNING UNITS' REVIEW in `sss all` / `sss match`.** Each running
+unit, by rules fixed before they were applied (s1_screen.py `unit_review`): STOP at -4 stakes in all, or 20+ trades negative in all
+with the tape on its slice no longer positive; CUT to half the stake (STOP at 0.25) at 20+ trades negative in all; WATCH when its
+last 20 trades are negative, the tape on its slice is not positive or positive in under 3 of 4 blocks, or it is negative on under 20
+trades; KEEP otherwise ("could raise" at 20+ trades positive in all and in its last 20, the tape in 3+ blocks, under 1 SOL). The
+money decides, the tape only warns (it undercounts qqq). Units whose live exit the model lacks (ttt's tp 5x, hhh's SOL-coin exit) are
+read on the standard exit.

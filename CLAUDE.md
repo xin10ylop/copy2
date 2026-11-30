@@ -63,7 +63,7 @@ Wallet 4's strategies:
   the SAME exit, `sol_exits = false`; `config/long-cgy.live.example.toml`; the test in
   `analysis/research/2026-11-20/tape_screen/` README: it fails the 48-setting pick, passes the pick on all coins, and the
   fixed exit is +12.1% a copy blind; the three units skip each other's coins; check command `eee`, `ggg` still works). **On the Frankfurt box: `qqq` =
-  wallet 4, `www` = CqCAzte8, `eee` = CgyPomTG, `rrr` = 3XeFcZKS, `ttt` = 6LwMLkCe, `yyy` = 6nNzEg86, `uuu` = GqWfqfG6, `iii` = Bing35WC (since Nov 25 night; `aaa` before, still works), `ooo` = HtHkKxYN, `ppp` = 3SiQo8MJ, `ddd` = E2XwSeqe, `fff` = E5CLHHz6, `hhh` = 2GJUPUrk, `jjj` = 6K5GCZem, `kkk` = CNQQuavw, `lll` = wik1TBPz, `zzz` = 7ESujFzt, `xxx` = HLZ3wicH, `vvv` = 45JhwE8F, `bbb` = D9UiteKB, `nnn` = 6HpWkb1D, `mmm` = 2AAyebZF, `pnl` = every unit's result in
+  wallet 4, `www` = CqCAzte8, `eee` = CgyPomTG, `rrr` = 3XeFcZKS, `ttt` = 6LwMLkCe, `yyy` = 6nNzEg86, `uuu` = GqWfqfG6, `iii` = Bing35WC (since Nov 25 night; `aaa` before, still works), `ooo` = HtHkKxYN, `ppp` = 3SiQo8MJ, `ddd` = E2XwSeqe, `fff` = E5CLHHz6, `hhh` = 2GJUPUrk, `jjj` = 6K5GCZem, `kkk` = CNQQuavw, `lll` = wik1TBPz, `zzz` = 7ESujFzt, `xxx` = HLZ3wicH, `vvv` = 45JhwE8F, `bbb` = D9UiteKB, `nnn` = 6HpWkb1D, `mmm` = 2AAyebZF, `jam` = JAmx4Wsh, `pnl` = every unit's result in
   one line each and the total (`deploy/bin/rugsnipe-pnl`), `opn` = every running unit's open positions (`deploy/bin/rugsnipe-open`, Nov 29), `sss` = the weekly wallet screen, `sss all` = everything in one go (the forward test, live against the model, the screen,
   the candidates' tape verdicts and the exit search on those that pass; Nov 30); on the Chicago box `www` is still
   the Robinhood copier.**
@@ -177,6 +177,11 @@ Wallet 4's strategies:
   `analysis/research/2026-11-26/small_buys/`): `ppp` (3SiQo8MJ) `min_sol = 0.1` (its 0.1-0.25 SOL buys +10.6% a copy on 168,
   both halves positive), `yyy` (6nNzEg86) `min_sol = 0.25` (its 0.25-0.5 SOL buys +23.2% on 51, one block carrying it). Every
   other unit's smaller buys replayed flat or negative: their floors stay.
+  **Since Nov 30 (the owner: "build JAmx at 0.5"): unit 24, `rugsnipe-long-jam` (JAmx4Wsh, `jam`), 0.5 SOL, its buys of 0.5+ SOL, all coins,
+  tp 4x / 420 s / stall 240, max_premium 0.25, daily stop 1.0, stopped at -2.0 SOL in all, judged at 40 trades** (`config/long-jam.live.example.toml`;
+  the first `sss all`: the tape verdict PASS, +7.4% a copy on 299, 4 of 4 blocks; its exit search x2 B tp 4x, x4 B limit 1.25x). The 24 units
+  skip each other's coins. **And `sss all` / `sss match` end with THE RUNNING UNITS' REVIEW** (the owner: "should we exclude any? do that
+  too everytime"): each running unit STOP / CUT / WATCH / KEEP by rules fixed Nov 30 in s1_screen.py (live money first, the tape second).
   **Since Nov 30: hhh's SOL coins (all of its copies so far) on their own exit, tp 1.5x / 600 s / sell pressure 10/120 / no stall**
   (`sol_exits`; `sss grid` on the tape, x4: +1.11 stakes blind against -0.00, 3 of 3; its edge on the last three blocks near zero,
   judged at 20 trades). kkk's grid kept its exit and rule (C / C: +18.6% a copy on 116, 4 of 4 blocks).

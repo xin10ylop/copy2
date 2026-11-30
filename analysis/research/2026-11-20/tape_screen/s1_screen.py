@@ -444,6 +444,42 @@ if MATCH:
     def mm_(v): return f"{np.mean(v):+6.1f}%" if len(v) else "     - "
     def md_(v): return f"{np.median(v):5.2f}x" if len(v) else "   -  "
     first_of = {(x[0], x[4]): x for x in out}
+    # Nov 30 (the owner: "for the rest of our bots, should we exclude any? do that too everytime"): every running unit judged by
+    # rules written before they were applied: its live trades (the money) first, the tape on its own slice and exit second.
+    #   STOP    its live result at or under -4 stakes (the trials' stop rule: -1.0 SOL at 0.25), or 20+ trades, negative in all
+    #           AND the tape on its slice no longer positive
+    #   CUT     20+ trades and negative in all: half the stake (at 0.25: STOP)
+    #   WATCH   its last 20 trades negative, or the tape on its slice not positive or positive in under 3 of 4 blocks, or under
+    #           20 trades and negative
+    #   KEEP    otherwise; "could raise" when 20+ trades, positive in all and in its last 20, the tape positive in 3+ blocks, under 1 SOL
+    # The tape undercounts some wallets (qqq: live +15.8% against the model's +11.5%): the money decides, the tape only warns.
+    def unit_review(cmd, W_, kn, fl, e, live):
+        n = len(live); net = [q["net_lamports"] / 1e9 for q in live]
+        pct = [q["net_lamports"] / max(1, q["stake_lamports"]) * 100 for q in live]
+        stake = max([q["stake_lamports"] for q in live[-20:]] or [0]) / 1e9
+        tot = sum(net); l20 = float(np.mean(pct[-20:])) if pct else float("nan")
+        xs = sorted((x for x in by.get(W_, []) if x[2] >= fl - 1e-9 and kinds[kn](x) and x[3] != "refused"), key=lambda x: x[1])
+        tv = np.array([x[3][e] / STAKE * 100 for x in xs]); tm = float(tv.mean()) if len(tv) else float("nan")
+        bp = 0
+        if len(tv) >= 8:
+            tt = np.array([x[1] for x in xs]); qs = np.quantile(tt, [.25, .5, .75]); bk = np.clip(np.searchsorted(qs, tt, side="right"), 0, 3)
+            bp = sum(1 for i in range(4) if (bk == i).any() and tv[bk == i].mean() > 0)
+        o_ = np.sort(tv); wo1 = float(o_[:-1].mean()) if len(o_) > 1 else float("nan")
+        why = []
+        if n == 0: v = "KEEP"; why.append("no live trade yet")
+        elif stake and tot <= -4 * stake: v = "STOP"; why.append(f"{tot:+.2f} SOL is past -4 stakes ({-4 * stake:.2f})")
+        elif n >= 20 and tot < 0 and not (tm > 0): v = "STOP"; why.append("20+ trades, negative in all, the tape no longer positive")
+        elif n >= 20 and tot < 0: v = "STOP" if stake <= 0.25 + 1e-9 else f"CUT to {max(0.25, stake / 2):.2f}"; why.append("20+ trades, negative in all")
+        else:
+            w = []
+            if pct and l20 < 0: w.append(f"its last {min(20, n)} trades {l20:+.1f}% a copy")
+            if not (tm > 0): w.append("the tape on its slice not positive")
+            elif bp < 3: w.append(f"the tape positive in {bp} of 4 blocks")
+            if n < 20 and tot < 0: w.append(f"{n} trades, negative so far")
+            v = "WATCH" if w else "KEEP"; why += w
+            if v == "KEEP" and n >= 20 and tot > 0 and l20 > 0 and bp >= 3 and stake < 1.0 - 1e-9: v = "KEEP (could raise)"
+        return (cmd, W_, n, tot, float(np.mean(pct)) if pct else float("nan"), l20, stake, len(tv), tm, wo1, bp, v, "; ".join(why))
+    review = []
     print("\nlive against the model, the same buys (% a copy; model = 0.5 SOL copies, live = the unit's stake)")
     pooled = []
     for sp_ in MATCH.split(","):
@@ -456,6 +492,7 @@ if MATCH:
             live.append(q)
         live.sort(key=lambda q: q["seen_ms"])
         t_live0 = live[0]["seen_ms"] / 1000 if live else 0
+        review.append(unit_review(os.path.basename(path).replace("match_", "").replace(".jsonl", ""), W_, kn, fl, e, live))
         rows_ = []; nomatch = 0; refused = 0
         for q in live:
             x = first_of.get((W_, q["mint"]))
@@ -499,6 +536,11 @@ if MATCH:
         ds = [r[10] for r in pooled if r[10] is not None]
         if ds: print(f"  where our buy landed ({len(ds)}): its own slot {sum(1 for d in ds if d == 0)}, the next {sum(1 for d in ds if d == 1)}, "
                      f"2 later {sum(1 for d in ds if d == 2)}, 3+ later {sum(1 for d in ds if d >= 3)}")
+    if review:
+        print("\nTHE RUNNING UNITS' REVIEW (live first; the tape on the unit's own slice and exit second; the rules: s1_screen.py, Nov 30)")
+        print(f"  {'unit':4s} {'wallet':8s} {'trades':>6s} {'SOL':>8s} {'% a copy':>8s} {'last 20':>8s} {'stake':>5s}   tape: {'copies':>6s} {'% a copy':>8s} {'w/o best':>8s} blocks   verdict")
+        for cmd, W_, n, tot, mp, l20, stake, tn, tm, wo1, bp, v, why in review:
+            print(f"  {cmd:4s} {W_[:8]:8s} {n:6d} {tot:+8.3f} {mp:+7.1f}% {l20:+7.1f}% {stake:5.2f}   tape: {tn:6d} {tm:+7.1f}% {wo1:+7.1f}%   {bp}/4   {v}" + (f"  ({why})" if why else ""))
     if not ALL: sys.exit()
 # each wallet tuned on half 1 (the owner: "each wallet can be tweaked"): its buy floor 0.5 / 1 / 1.5 / 2 SOL x the coins
 # all / SOL-quoted / token-quoted x the five exits = 60 choices, a choice needing 5+ copies in each half; scored on half 2
@@ -686,7 +728,7 @@ OURS = [W4, "3XeFcZKSn8WzqoDAm5vvgbdfkU82rMmhJfp1q4LXtnX6", "6LwMLkCeEAqYp9Pv33u
         "6nNzEg86rbY4J1Z6euDn9iQoih8uaSj6ZVZHZVvFxjJf", "GqWfqfG6Mt6RL8BKUWiBkirqzycUc15bgZVtFERQzxJ8", "Bing35WCqmhUwFBJ9xVNfMoNpECj8vdWEr5hD5wYyobc",
         "2GJUPUrkxs6RZfJCgRncf1Xq9Xe6MbuDynVaoiiPKoJ4", "CNQQuavwL3WgXfvV51gGcT36dCVYAW7CuAhPgDgqKmKk",
         "HLZ3wicHLAAj9adoAZtwKpRZvjmCdwVRZddsdN2hDUs7", "45JhwE8FLmmDG2y437sjVsWVVJ3jmJuqF78XCCK4AVQH",
-        "6HpWkb1DEyTFsn8rQvPWWgV2bDP3mkJjAtozmwRbP72Q", "2AAyebZFZDG4FowehKQwcofQaZ8dWD7KhEuS1QsyoymZ"]   # Nov 29: the running units (ooo stopped Nov 29 evening, eee Nov 30)
+        "6HpWkb1DEyTFsn8rQvPWWgV2bDP3mkJjAtozmwRbP72Q", "JAmx4Wsh7cWXRzQuVt3TCKAyDfRm9HA7ztJa4f7RM8h9"]   # Nov 29: the running units (ooo stopped Nov 29 evening, eee Nov 30)
 print(f"\nagreement: copies of a good wallet's buy by how many OTHER good wallets bought the coin in the hour before (5-exit mean, % a copy):")
 for lab, G, lo, hi in (("top %d by consistency on half 1, scored on half 2" % AN, half_rank(t_lo, t_mid), t_mid, t_hi),
                        ("top %d by consistency on half 2, scored on half 1" % AN, half_rank(t_mid, t_hi), t_lo, t_mid),
@@ -700,7 +742,7 @@ BENCH = [("qqq wallet 4", W4, "token", 1.3),
          ("iii Bing35WC", "Bing35WCqmhUwFBJ9xVNfMoNpECj8vdWEr5hD5wYyobc", "all", 0.5),
          ("hhh 2GJUPUrk", "2GJUPUrkxs6RZfJCgRncf1Xq9Xe6MbuDynVaoiiPKoJ4", "all", 0.5), ("kkk CNQQuavw", "CNQQuavwL3WgXfvV51gGcT36dCVYAW7CuAhPgDgqKmKk", "all", 1.0),
          ("xxx HLZ3wicH", "HLZ3wicHLAAj9adoAZtwKpRZvjmCdwVRZddsdN2hDUs7", "all", 0.5), ("vvv 45JhwE8F", "45JhwE8FLmmDG2y437sjVsWVVJ3jmJuqF78XCCK4AVQH", "all", 0.5),
-         ("nnn 6HpWkb1D", "6HpWkb1DEyTFsn8rQvPWWgV2bDP3mkJjAtozmwRbP72Q", "all", 0.5), ("mmm 2AAyebZF", "2AAyebZFZDG4FowehKQwcofQaZ8dWD7KhEuS1QsyoymZ", "all", 0.5)]
+         ("nnn 6HpWkb1D", "6HpWkb1DEyTFsn8rQvPWWgV2bDP3mkJjAtozmwRbP72Q", "all", 0.5), ("jam JAmx4Wsh", "JAmx4Wsh7cWXRzQuVt3TCKAyDfRm9HA7ztJa4f7RM8h9", "all", 0.5)]
 # Nov 29: the running units (ooo stopped Nov 29 evening, eee Nov 30) (www and ppp stopped; hhh, kkk, xxx, vvv added; rrr all coins since Nov 27). The tape
 # holds buys of MIN_SOL+ only, so xxx's and vvv's 0.1+ and yyy's 0.25+ show here from 0.5.
 rank_mean = {r_[1]: i + 1 for i, r_ in enumerate(rk)}; rank_cons = {r_[2]: i + 1 for i, r_ in enumerate(cr)}

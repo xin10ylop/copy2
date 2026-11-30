@@ -86,6 +86,7 @@ matchspec() {   # $1 = the units (check commands); prints the MATCH spec, copyin
       xxx) u=long-hlz; s=HLZ3wicHLAAj9adoAZtwKpRZvjmCdwVRZddsdN2hDUs7:all:0.5:std;;
       vvv) u=long-45j; s=45JhwE8FLmmDG2y437sjVsWVVJ3jmJuqF78XCCK4AVQH:all:0.5:std;;
       nnn) u=long-6hp; s=6HpWkb1DEyTFsn8rQvPWWgV2bDP3mkJjAtozmwRbP72Q:all:0.5:w4;;
+      jam) u=long-jam; s=JAmx4Wsh7cWXRzQuVt3TCKAyDfRm9HA7ztJa4f7RM8h9:all:0.5:std;;
       mmm) u=long-2aa; s=2AAyebZFZDG4FowehKQwcofQaZ8dWD7KhEuS1QsyoymZ:all:0.5:std;;
       *) echo "unknown unit $c" >&2; continue;;
     esac
@@ -94,7 +95,7 @@ matchspec() {   # $1 = the units (check commands); prints the MATCH spec, copyin
   done
   echo "${spec#,}"
 }
-RUNNING_UNITS=qqq,rrr,ttt,yyy,uuu,iii,hhh,kkk,xxx,vvv,nnn
+RUNNING_UNITS=qqq,rrr,ttt,yyy,uuu,iii,hhh,kkk,xxx,vvv,nnn,jam
 if [ "$1" = match ]; then
   sudo -v || exit 1; spec=$(matchspec "${2:-$RUNNING_UNITS}")
   ENTRY=next   # match compares the entries itself; its second column is the slot after
