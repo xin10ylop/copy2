@@ -31,4 +31,21 @@ close times), then in the background on the tape (the running units' slices with
 
 ## Results
 
-(to fill from the box)
+**The live trades (Nov 30 evening, 686 real trades of 22 units, Nov 21-30): no rule passes.**
+
+Losses barely come in runs: a unit's next trade after 1 / 2 / 3 / 4 losses in a row made +1.8% / +0.0% / +0.9% / -0.5% a
+copy against +1.6% / +2.8% / +2.0% / +2.1% for the rest, won 35% / 32% / 33% / 32% against 33-36%. The book: the hour after
+a -1 SOL hour -0.566 SOL an hour, against +0.040 after the others, but only 6 such hours.
+
+The plain copy: +9.92 SOL, **-14.22 without its best 2% (14 trades)**, deepest drawdown -5.68, worst day -4.01 (Nov 30);
+half 1 +9.57, half 2 +0.36 (from Nov 27 06:48 UTC). Every rule fails the pass mark. The nearest:
+
+| rule | total | w/o 2% | dd | worst day | half 1 / half 2 |
+|---|---|---|---|---|---|
+| plain copy | +9.92 | -14.22 | -5.68 | -4.01 | +9.57 / +0.36 |
+| shadow pause a unit, -1.5 stakes in 6 h | +11.50 | -11.64 | -5.32 | -2.31 | +9.60 / +1.90 |
+| shadow pause a unit, 4 losses in a row | +10.22 | -8.16 | -4.95 | -2.04 | +7.65 / +2.69 |
+| at most 3 buys an hour a unit | +11.35 | -10.75 | -6.31 | -3.78 | +10.00 / +1.35 |
+
+The -1.5 stakes pause kept the total and nearly halved the worst day, but cut the deepest drawdown by 6%, not 25%, on 36
+skipped trades: it fails the mark set before the run. The tape run is next (it waited behind a float check).
