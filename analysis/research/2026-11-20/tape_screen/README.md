@@ -871,3 +871,22 @@ rules) on the screen's candidates: the consistency list's top 15, stakes a day's
 and the wallets stopped for losing live left out, at most 15. Step 2, a second load: the exit and rule search (`sss grid`) on up
 to 4 that pass (the standard exit, or wallet 4's when only that passes; not QUIET). `sss all show` prints the five parts.
 The pieces still run alone.
+
+**The first `sss all` (Nov 30 18:42-19:55 box time, 219 h of tape; the owner's paste).**
+- **The forward test** (copies after a wallet was put on the watch list): positive only for 6HpWkb1D (nnn; 17 copies since Nov
+  29, +51.9% a copy, +32.0% without the best 2%), 8nNZEuuA (142 since Nov 28, +31.5%, +26.3%, its sale as the exit) and 6WEhBp8X
+  (12, +33.8%, +8.0%); flat 8Mdf76LG (32, +1.2%); negative D4CSsDUs (80, -12.0%), 9omZBh9v (6, -39.8%), 5W9K5iRW, 5iRNttew,
+  8cztdSB5, HHJaweKn, DCgZR7U5, 3MvdJEq5, HbSmPSdL; no copies since (quiet) 7ESujFzt, BD22y8AN, BBYmAj5w, 2yHv3gsg. Most tape picks
+  fade after the pick: the reason for the 0.25 SOL trials and the stop rule.
+- **Live against the model, 312 trades of the running units:** live +12.2% a copy, the model (own slot) +10.1%, right behind
+  +17.2%; we landed in its own slot 182, the next 128. qqq +15.8 / +11.5, rrr +18.9 / +21.4, kkk +17.1 / +15.9, nnn +21.9 / +20.5,
+  hhh -0.3 / -0.0, uuu +6.7 / +4.8. The model stays fair and a little under live.
+- **The screen:** consistency rrr #1, kkk #4, uuu #15, xxx #24, hhh #28; the method test's blind picks +1.4% / -1.0% a copy
+  against random's -11.4% / -10.9%.
+- **The tape verdicts (15 candidates):** PASS 8Mdf76LG (125 copies, +7.3% a copy, +5.3% without its best coin, 3/4 blocks, a
+  launch buyer, own +13.73 SOL; but +1.2% on its 32 copies since the watch list) and JAmx4Wsh (299, +7.4%, +6.6%, 4/4 blocks, 2x+
+  on 8 of 8 days, about 37 copies a day, own -0.93 SOL, its buys of 0.1-0.5 SOL -26.0%). The rest fail R3 (under 40 copies or 4
+  days), are QUIET, or fail R1 (8nNZEuuA's standard exit -7.8%; its own sale as the exit +10.3% passes R1).
+- **The exit search:** 8Mdf76LG x2 B (follow its early sale under 1.5x: +12.6% against +8.4%), x4 A (all coins of 1.0+, limit
+  1.25x, token coins tp 1.75x / 420 s / sp 5/30 / stall 240, SOL coins no tp / 240 s / sp 10/120 / stall 180). JAmx4Wsh x2 B (tp
+  4x: +10.2% against +7.2%), x4 B (limit 1.25x).
