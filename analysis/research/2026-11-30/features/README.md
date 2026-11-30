@@ -66,9 +66,32 @@ are other metrics we never tested that might be super important, how can we disc
 Not on the tape, so not here: social signals (X, Telegram calls), holder lists (need an RPC per coin), coins after they
 leave the curve (PumpSwap). Tested by a synthetic tape only before the first run.
 
-## Results
+## Results (Dec 1, the box's tape, 222 h; the run of `071231c`)
 
-(to fill from the box)
+**The measurements at the buy: almost nothing.** 541,759 copies (our units' and screened wallets' and 25% of the coins).
+Within the wallet nearly every measurement moves the half-2 result 1-3 points. Two pass the 3-point mark: `its_buys_10m`
+3+ (the wallet's third first buy or more in 10 min: a burst) -3.4, on our units +4.8% a copy on 126 against +12.8%;
+`big_before` under 4 (few 0.5+ SOL buys before it) -3.1, on our units +8.4% on 189 against +12.6%. Both still profitable
+on our units: no skip rule. Near the mark: `top10_share` near 1 (-2.7), `mcap_sol` top fifth (+2.5). The wallet's pick
+already holds what these show.
+
+**The exits without the clock, our units' slices (1,284 copies), half 1 | half 2 (w/o 2%):** standard +12.5 (+8.1) |
++9.3 (+5.2); tp 3x with 900 s +11.2 | +9.0, with 1800 s +10.9 | +9.4; tp 3x with no timer and no stall +5.6 | +2.0;
+trailing without a timer +7.0 | +7.8 (-0.5); net selling +6.7 | +2.4. **The clock's length hardly matters once the stall
+rule is there (420, 900, 1800 s within a point); removing both loses ~7 points: the stall (no new high for 240 s) is what
+sells the dying coins.**
+
+**The coin-behaviour rule exits, our units:** the half-1 pick `no_buy_30s+stall` (sell when no buy for 30 s, or the
+stall) +9.8 (+5.7) on half 2 against the standard +9.3 (+5.2): half a point, worse on qqq, ttt, yyy, better on kkk, nnn,
+iii. Not worth a change. On every other wallet (3% sample) `top_holder_sells` cuts the loss from -13.6 to -3.5 a copy: on
+bad wallets' coins, a top holder selling is the exit; our wallets' coins do not need it.
+
+**The exit model (d3), taught on every wallet:** half 2 -2.4% a copy (w/o 2% -6.2) against standard -4.1 (-11.3) and
+wallet 4's -2.0 (-9.5); +3.1 points over the shuffled run (+9.9 w/o 2%); walk-forward better than both on 5 of 8 days.
+A real signal, a loss-cutter: on our units' half-2 copies about +2.5% a copy against +8.8% with their own exits (nnn -0.7
+against +24.2). It leans on: trading slowing (the rate halving: waiting 180 s -5.2), the price -20% in 2 min (-4.4), at
+40-60% of its peak (-5.1), a 2+ SOL sale in the last minute (-3.7). **Not built.** Next: `d3_exit.py exits.npz units`,
+taught and judged on our units' copies only.
 
 ## Next, if the exit model passes (the owner, Nov 30)
 

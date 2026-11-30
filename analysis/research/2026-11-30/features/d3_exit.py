@@ -30,12 +30,27 @@ X, names, sell, age, cp = d["X"], list(d["names"]), d["sell"], d["age"], d["copy
 Y = {60: np.clip(d["y"], -100, 100), 180: np.clip(d["y180"], -100, 100)}; y = Y[60]
 ct, tp3a, tp3v, cstd, cw4, cu, cuv, units, mid = (d["c_t"], d["c_tp3_age"], d["c_tp3_val"], d["c_std"], d["c_w4"], d["c_unit"],
                                                  d["c_unitval"], list(d["units"]), float(d["mid"]))
-NC = len(ct); h2c = ct >= mid; h2r = h2c[cp]
+NC = len(ct)
+# Dec 1 (the first run: taught on every wallet, the model cut losers well but sold our units' winners early: +2.5% a copy
+# against +8.8% with their own exits on half 2): `d3_exit.py exits.npz units` teaches and judges on our running units'
+# copies only (the coins good wallets pick behave differently); fewer copies, so smaller leaves and an earlier walk-forward
+UNITS_ONLY = len(sys.argv) > 2 and sys.argv[2] == "units"
+LEAF, WF_MIN = 400, 5000
+if UNITS_ONLY:
+    kc = np.flatnonzero(cu >= 0); newid = np.full(NC, -1); newid[kc] = np.arange(len(kc)); kr = np.flatnonzero(cu[cp] >= 0)
+    X, sell, age, cp = X[kr], sell[kr], age[kr], newid[cp[kr]]; Y = {k_: v_[kr] for k_, v_ in Y.items()}; y = Y[60]
+    ct, tp3a, tp3v, cstd, cw4, cu, cuv = (a[kc] for a in (ct, tp3a, tp3v, cstd, cw4, cu, cuv))
+    _caps = {k_: d[k_][kc] for k_ in ("c_tp3_age", "c_tp3_val", "c_tp5_age", "c_tp5_val", "c_end_val")}
+    NC = len(kc); LEAF, WF_MIN = 60, 1000
+    print(f"OUR UNITS' COPIES ONLY: {NC:,} copies, {len(y):,} checkpoints")
+else:
+    _caps = {k_: d[k_] for k_ in ("c_tp3_age", "c_tp3_val", "c_tp5_age", "c_tp5_val", "c_end_val")}
+h2c = ct >= mid; h2r = h2c[cp]
 # Nov 30 (the owner: "if buy pressure is strong, keep raising tp, when it drops sell"; "even without timer, i think timer is
 # the worst thing"): the take profit is the model's to choose too: 3x, 5x, or none (it holds until it predicts a loss, to
 # the tape's ~30 min); there is no timer in its exit
-CAPS = {"tp 3x": (d["c_tp3_age"], d["c_tp3_val"]), "tp 5x": (d["c_tp5_age"], d["c_tp5_val"]),
-        "no tp": (np.full(NC, np.inf, np.float32), d["c_end_val"])}
+CAPS = {"tp 3x": (_caps["c_tp3_age"], _caps["c_tp3_val"]), "tp 5x": (_caps["c_tp5_age"], _caps["c_tp5_val"]),
+        "no tp": (np.full(NC, np.inf, np.float32), _caps["c_end_val"])}
 day = np.array([dt.datetime.fromtimestamp(v, dt.timezone.utc).strftime("%m-%d") for v in ct])
 starts = np.searchsorted(cp, np.arange(NC), side="left"); ends = np.searchsorted(cp, np.arange(NC), side="right")
 print(f"the exit model: {NC:,} copies, {len(y):,} checkpoints ({int((~h2c).sum()):,} copies in half 1, {int(h2c.sum()):,} in half 2); "
@@ -43,7 +58,7 @@ print(f"the exit model: {NC:,} copies, {len(y):,} checkpoints ({int((~h2c).sum()
 
 
 def fit(rows, target):
-    m = HistGradientBoostingRegressor(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=400,
+    m = HistGradientBoostingRegressor(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=LEAF,
                                       l2_regularization=1.0, early_stopping=True, validation_fraction=0.2, random_state=1)
     m.fit(X[rows], target[rows]); return m
 
@@ -88,7 +103,7 @@ c2 = np.flatnonzero(h2c); mine = run(pred, c2, thr, cap)
 print(f"\n1. HALF 2 (never seen; chosen inside half 1: waiting {hz} s, {cap}, threshold {thr}), {len(c2):,} copies, % a copy (without the best 2%):")
 for lab, v in ((f"the model's exit (no timer, no stall, {cap})", mine), ("today's standard (tp 3x, 420 s, stall 240)", cstd[c2]),
                ("wallet 4's (tp 4x, 600 s, sell pressure, stall 180)", cw4[c2]), ("hold to tp 3x or ~30 min (nothing else)", tp3v[c2]),
-               ("hold ~30 min, no tp (nothing else)", d["c_end_val"][c2])):
+               ("hold ~30 min, no tp (nothing else)", _caps["c_end_val"][c2])):
     print(f"   {lab:52s} {v.mean():+7.1f}  ({wo(v):+7.1f})")
 days = sorted(set(day[c2]))
 print("   by day (model / standard / wallet 4's): " + "  ".join(
@@ -107,7 +122,7 @@ print("\n3. WALK-FORWARD by day (each day scored by a model taught only on the d
 alld = sorted(set(day)); wf = []
 for dd in alld[2:]:
     tr_ = np.flatnonzero(day[cp] < dd); te_c = np.flatnonzero(day == dd)
-    if len(tr_) < 5000 or len(te_c) < 30: continue
+    if len(tr_) < WF_MIN or len(te_c) < 15: continue
     mm = fit(tr_, Y[hz]); rr = np.flatnonzero(np.isin(cp, te_c)); pp = np.full(len(y), np.nan); pp[rr] = mm.predict(X[rr])
     v = run(pp, te_c, thr, cap); wf.append((dd, v.mean(), cstd[te_c].mean(), cw4[te_c].mean(), len(te_c)))
     print(f"   {dd}: model {v.mean():+6.1f}  standard {cstd[te_c].mean():+6.1f}  wallet 4's {cw4[te_c].mean():+6.1f}  ({len(te_c)} copies)")
@@ -126,6 +141,9 @@ for j in np.argsort(-pi.importances_mean)[:15]:
     print(f"   {names[j]:20s} {pi.importances_mean[j]:+.4f}   edges {'/'.join(f'{v:.3g}' for v in e):>30s}   " + " ".join(cells))
 
 print("\n5. our running units' copies on half 2: the model's exit against each unit's own exit")
+if UNITS_ONLY:
+    print(f"   all our units together: the model {mine.mean():+.1f}% (w/o 2% {wo(mine):+.1f}), their own exits {np.nanmean(cuv[c2]):+.1f}% "
+          f"(w/o 2% {wo(cuv[c2]):+.1f}) on {len(c2)} copies")
 for i, u in enumerate(units):
     cc = c2[cu[c2] == i]
     if len(cc) < 5: continue
