@@ -2,7 +2,7 @@
 # sss: THE wallet screen on the Frankfurt box (the alias `sss`). Since Dec 1 one pipeline, ../../2026-12-01/sss/sss.py (the owner:
 # "so we dont have many sss ... isnt it just simply check the best wallets over the whole tape, with the fixed landing blocks,
 # then the hybrid model and full exit engineering, without timer, and then evaluate wallets?"):
-#   sss          run it in the background (rugsnipe-screen, 12 GB at most); a line a minute; a closed window loses nothing
+#   sss [0.25]   run it in the background (a number: the wallets' buy floor, default 0.5; its own folder) (rugsnipe-screen, 12 GB at most); a line a minute; a closed window loses nothing
 #   sss show     print the last result again
 #   sss enter    wait, then enter? (../../2026-12-01/sss/enter.py): from the copies the last sss saved, a few minutes
 #   sss check [config]  live against the tape's replay, trade by trade (../../2026-12-01/sss/calib.py; default qqq's long.toml)
@@ -12,6 +12,12 @@
 # The 12 modes before (all, wallets, slices, grid, match, features, discover, paths, pick, risk, floats, the old screen) are
 # gone from the command; their scripts stay in git (this file's history up to Dec 1).
 D=/var/lib/rugsnipe-screen; O=$D/sss; U=rugsnipe-screen
+# a number among the arguments = the wallets' buy floor (Dec 1 night; the owner: "why havent you ranked at 0.25+?"): sss 0.25,
+# sss proof 0.25, sss own 0.25 ... run and read their own folder (sss_0.25), so the 0.5 run stays as it was
+SSS_FLOOR=0.5; ARGS=(); ORIG=("$@")
+for a in "$@"; do case $a in ''|*[!0-9.]*) ARGS+=("$a");; *) SSS_FLOOR=$a;; esac; done
+[ "$SSS_FLOOR" != 0.5 ] && O=$D/sss_$SSS_FLOOR
+set -- "${ARGS[@]}"
 # the running units, check command:config file (Dec 1: xxx, uuu, hhh, w2k and w78 stopped; wcy, w2x and the token portfolio added)
 RUNNING_UNITS=qqq:long,rrr:long-3xe,ttt:long-6lw,yyy:long-6nn,iii:long-bng,kkk:long-cnq,wcy:long-cya,w2x:long-2xk,tgu:long-guw,tgr:long-gr2,tcp:long-cpx,tbv:long-bv6,tcm:long-cmc,tvj:long-vjs,tdk:long-dak,t3t:long-3tb
 
@@ -20,7 +26,7 @@ RUNNING_UNITS=qqq:long,rrr:long-3xe,ttt:long-6lw,yyy:long-6nn,iii:long-bng,kkk:l
 if [ -z "$SSS_PULLED" ] && [ "$1" != show ]; then
   cd ~/rugsnipe || exit 1
   git pull --ff-only -q && git log --oneline -1
-  SSS_PULLED=1 exec bash ~/rugsnipe/analysis/research/2026-11-20/tape_screen/run_screen.sh "$@"
+  SSS_PULLED=1 exec bash ~/rugsnipe/analysis/research/2026-11-20/tape_screen/run_screen.sh "${ORIG[@]}"
 fi
 if [ "$1" = show ]; then
   [ -s $O/sss.txt ] && cat $O/sss.txt || echo "no result yet"
@@ -57,7 +63,7 @@ if systemctl is-active --quiet $U; then
   echo "sss is already running: following it (not restarted)"
 else
   sudo install -d -m 755 $D $O; date +%s | sudo tee $O/start > /dev/null
-  sudo systemd-run --unit=$U --collect -q -p MemoryMax=12G -p Nice=19 --setenv=RUNNING="$RUNNING_UNITS" \
+  sudo systemd-run --unit=$U --collect -q -p MemoryMax=12G -p Nice=19 --setenv=RUNNING="$RUNNING_UNITS" --setenv=FLOOR="$SSS_FLOOR" \
     /opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-12-01/sss/sss.py /var/lib/rugsnipe-tape $O || exit 1
   echo "sss started in the background (about 40-70 minutes). If this window closes, nothing is lost: sss show when done."
 fi
