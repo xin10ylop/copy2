@@ -294,7 +294,13 @@ def procedure(shuffle=False):
 # more than they bought, or K more sales than buys, since that high; added to the standard exit (the earlier wins), the sale
 # one slot after the decision. Every setting fixed before the run; the pick on half 1 (the good wallets' copies), half 2 per
 # unit. `d4_paths.py paths.npz ath` runs this alone, in minutes (no model).
-def ath_exits(c, rules):
+# (the owner: "you have excluded timers correct?") each rule also with NO TIMER (tp 3x and the stall as the only backstops,
+# to ~30 min) and ALONE (nothing else: held until the rule fires or ~30 min); and its sale at the very next trade (faster
+# than a bot can be: an upper bound) besides one slot after the deciding trade
+BASES = ("standard (tp 3x, 420 s, stall 240)", "no timer (tp 3x, stall 240)", "the rule alone (no tp, no timer, no stall)")
+
+
+def ath_exits(c, rules, dslot=1):
     o, n, e = int(d["c_off"][c]), int(d["c_n"][c]), int(d["c_entry"][c]); x = CD[c]
     a, b_, q, p, u = AGE[o + e:o + n], ISB[o + e:o + n].astype(bool), SOL[o + e:o + n], PXI[o + e:o + n], UID[o + e:o + n]
     prem = float(d["c_prem"][c]); oth = u != int(cw[c]); nr = len(a)
@@ -302,29 +308,39 @@ def ath_exits(c, rules):
     h = np.maximum.accumulate(np.where(newhi, ia, 0))
     C = np.concatenate([[0.0], np.cumsum(np.where(oth & ~b_, q, 0.0) - np.where(oth & b_, q, 0.0))])
     K = np.concatenate([[0], np.cumsum((oth & ~b_).astype(int) - (oth & b_).astype(int))])
-    net = C[ia + 1] - C[h + 1]; cnt = K[ia + 1] - K[h + 1]; since = a - a[h]; std_i = x["std"][1]; out = []
+    net = C[ia + 1] - C[h + 1]; cnt = K[ia + 1] - K[h + 1]; since = a - a[h]; out = []
+    lasthi = np.maximum.accumulate(np.where(newhi, a, -1e9)); tp3 = first(p >= 3); stl = first((pk >= prem) & (a - lasthi >= 240))
+    bk = [x["std"][dslot], min([exec_at_(x, i_, dslot) for i_ in (tp3, stl) if i_ is not None] + [nr - 1]), nr - 1]
     for W, kind, X, A in rules:
         cond = (since <= W) & (pk / prem >= A) & ((net >= X) if kind == "sol" else (cnt >= X)) & (ia > h)
-        i = first(cond)
-        out.append(pc(x["vr"][min(exec_at_(x, i, 1), std_i) if i is not None else std_i]))
+        i = first(cond); ri = exec_at_(x, i, dslot) if i is not None else None
+        out += [pc(x["vr"][min(ri, b0) if ri is not None else b0]) for b0 in bk]
     return out
 
 
 RULES = [(W, kind, X, A) for W in (10, 30, 60) for kind, Xs in (("sol", (0.5, 1.0, 2.0)), ("count", (3, 5, 10))) for X in Xs
          for A in (1.0, 1.3, 1.5, 2.0)]
 if len(sys.argv) > 2 and sys.argv[2] == "ath":
-    print(f"\n11. SELLERS AT A NEW ALL-TIME HIGH ({len(RULES)} rules, each added to the standard exit; % a copy, without the best 2%):")
+    print(f"\n11. SELLERS AT A NEW ALL-TIME HIGH ({len(RULES)} rules x {len(BASES)} backstops: {'; '.join(BASES)}; checked at every trade, "
+          f"the sale one slot after the deciding trade; % a copy, without the best 2%):")
     R1 = np.array([ath_exits(c, RULES) for c in h1]); R2 = np.array([ath_exits(c, RULES) for c in h2]); RU = np.array([ath_exits(c, RULES) for c in u2])
+    RULES_ = [(r, b0) for r in RULES for b0 in range(len(BASES))]
     s1_ = np.array([pc(CD[c]["vr"][CD[c]["std"][1]]) for c in h1]); s2_ = np.array([pc(CD[c]["vr"][CD[c]["std"][1]]) for c in h2])
     su_ = np.array([pc(CD[c]["vr"][CD[c]["std"][1]]) for c in u2])
-    lab_ = lambda r: f"within {r[0]:2d} s of a new high at {r[3]}x+: {'net ' + str(r[2]) + ' SOL sold' if r[1] == 'sol' else str(r[2]) + ' more sales than buys'}"
-    print(f"   {'the standard alone':58s} half 1 {s1_.mean():+6.1f} ({wo(s1_):+6.1f}) | half 2 {s2_.mean():+6.1f} ({wo(s2_):+6.1f}) | our units {su_.mean():+6.1f}")
-    for j in np.argsort(-R1.mean(0))[:12]:
-        print(f"   {lab_(RULES[j]):58s} half 1 {R1[:, j].mean():+6.1f} ({wo(R1[:, j]):+6.1f}) | half 2 {R2[:, j].mean():+6.1f} ({wo(R2[:, j]):+6.1f}) | our units {RU[:, j].mean():+6.1f}")
+    lab_ = lambda rb: (f"within {rb[0][0]:2d} s of a new high at {rb[0][3]}x+: {'net ' + str(rb[0][2]) + ' SOL sold' if rb[0][1] == 'sol' else str(rb[0][2]) + ' more sales than buys'}"
+                       + ["", ", no timer", ", ALONE"][rb[1]])
+    print(f"   {'the standard alone':68s} half 1 {s1_.mean():+6.1f} ({wo(s1_):+6.1f}) | half 2 {s2_.mean():+6.1f} ({wo(s2_):+6.1f}) | our units {su_.mean():+6.1f}")
+    for j in np.argsort(-R1.mean(0))[:15]:
+        print(f"   {lab_(RULES_[j]):68s} half 1 {R1[:, j].mean():+6.1f} ({wo(R1[:, j]):+6.1f}) | half 2 {R2[:, j].mean():+6.1f} ({wo(R2[:, j]):+6.1f}) | our units {RU[:, j].mean():+6.1f}")
     jb = int(np.argmax(R1.mean(0)))
-    print(f"   the pick on half 1: {lab_(RULES[jb])}: half 2 {R2[:, jb].mean():+.1f} ({wo(R2[:, jb]):+.1f}) against the standard {s2_.mean():+.1f} ({wo(s2_):+.1f}); "
+    for b0 in range(len(BASES)):   # the best rule of each backstop, picked on half 1
+        jj = max((j for j in range(len(RULES_)) if RULES_[j][1] == b0), key=lambda j: R1[:, j].mean())
+        print(f"   best with backstop '{BASES[b0]}' on half 1: {lab_(RULES_[jj])}: half 2 {R2[:, jj].mean():+.1f} ({wo(R2[:, jj]):+.1f}), our units {RU[:, jj].mean():+.1f}")
+    print(f"   the pick on half 1: {lab_(RULES_[jb])}: half 2 {R2[:, jb].mean():+.1f} ({wo(R2[:, jb]):+.1f}) against the standard {s2_.mean():+.1f} ({wo(s2_):+.1f}); "
           f"better on {sum(1 for x_ in sorted(set(day[h2])) if R2[day[h2] == x_, jb].mean() > s2_[day[h2] == x_].mean())} of {len(set(day[h2]))} days; "
-          f"rules better than the standard on half 2: {int((R2.mean(0) > s2_.mean()).sum())} of {len(RULES)}")
+          f"rules better than the standard on half 2: {int((R2.mean(0) > s2_.mean()).sum())} of {len(RULES_)}")
+    r0 = np.array([ath_exits(c, [RULES_[jb][0]], dslot=0)[RULES_[jb][1]] for c in h2])
+    print(f"   the same pick with its sale at the very next trade (faster than a bot can be): half 2 {r0.mean():+.1f} ({wo(r0):+.1f})")
     print("   our units one by one, half 2 (the half-1 pick against each unit's own exit):")
     for i_, un in enumerate(UN):
         cc = [k_ for k_, c in enumerate(u2) if unit_of[c] == i_]
