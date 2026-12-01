@@ -7,4 +7,13 @@ long-6nn    # yyy: -0.21 -> -0.22 on 23 (even; the tape slice better with it on 
 # off: long (qqq: +11.58 -> +6.57 SOL on 99 real trades: it cut wallet 4's runners), long-bng (iii: +0.53 -> -0.05 on 23),
 # long-6lw (ttt: +0.34 -> -0.13 on 7), long-cnq (kkk: +1.38 -> +1.23 on 22)
 long-2xk    # w2x, the 2xKDETTh trial (its token coins; sss section 10: +19.2 | +15.4 % a copy with the hybrid exit, qqq's exit -7.4)
-# not: long-cya (wcy, the CyaE1Vxv trial: wallet 4's exit +27.8 against the hybrid exit's +21.0 on the second half)
+# the token portfolio (Dec 1 night, sss proof: token coins, the picked exit, top 10 +6.0% a copy on unseen days):
+long-cya    # wcy, CyaE1Vxv (moved onto the picked exit)
+long-guw    # tgu, GuWqt1S6
+long-gr2    # tgr, GR2RsM31
+long-cpx    # tcp, Cpx7W5W2
+long-bv6    # tbv, Bv6jMTGv
+long-cmc    # tcm, CMCkuhr8
+long-vjs    # tvj, VJSDW6S7
+long-dak    # tdk, Dak1CNLh
+long-3tb    # t3t, 3tBPaKKy

@@ -11,8 +11,8 @@
 # The 12 modes before (all, wallets, slices, grid, match, features, discover, paths, pick, risk, floats, the old screen) are
 # gone from the command; their scripts stay in git (this file's history up to Dec 1).
 D=/var/lib/rugsnipe-screen; O=$D/sss; U=rugsnipe-screen
-# the running units, check command:config file (Dec 1: xxx, uuu, hhh, w2k and w78 stopped; wcy and w2x trials added)
-RUNNING_UNITS=qqq:long,rrr:long-3xe,ttt:long-6lw,yyy:long-6nn,iii:long-bng,kkk:long-cnq,wcy:long-cya,w2x:long-2xk
+# the running units, check command:config file (Dec 1: xxx, uuu, hhh, w2k and w78 stopped; wcy, w2x and the token portfolio added)
+RUNNING_UNITS=qqq:long,rrr:long-3xe,ttt:long-6lw,yyy:long-6nn,iii:long-bng,kkk:long-cnq,wcy:long-cya,w2x:long-2xk,tgu:long-guw,tgr:long-gr2,tcp:long-cpx,tbv:long-bv6,tcm:long-cmc,tvj:long-vjs,tdk:long-dak,t3t:long-3tb
 
 # (Dec 1: `git pull` replaced this file while bash was still reading the old one, so `sss` ran the old screen and `sss enter`
 # ran the copy from before `enter` existed: pull first, then start this script again from the pulled copy)

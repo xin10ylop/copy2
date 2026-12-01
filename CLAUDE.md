@@ -245,6 +245,14 @@ Wallet 4's strategies:
   (even) and the trials w2k, w78; OFF on qqq (+11.58 -> +6.57 on 99: it cut wallet 4's runners), iii (+0.53 -> -0.05), ttt (+0.34
   -> -0.13), kkk (+1.38 -> +1.23). The same run's method check was weaker: the top 5 / 10 / 20 of the first half +1.8 / +0.1 /
   +0.6 % a copy on the second (without the best 2% -4.1 / -4.7 / -3.6) against about -2.0 at random.
+  **Since Dec 1 night: THE TOKEN PORTFOLIO** (the owner: "push your limits"): the top 10 of `sss proof` section 3 (token coins, the
+  picked exit), less AmyhpdFR (quiet since Nov 28) and 2xKDETTh (already w2x): 8 new 0.25 SOL units, `rugsnipe-long-guw` (GuWqt1S6,
+  `tgu`), `-gr2` (GR2RsM31, `tgr`), `-cpx` (Cpx7W5W2, `tcp`), `-bv6` (Bv6jMTGv, `tbv`), `-cmc` (CMCkuhr8, `tcm`), `-vjs` (VJSDW6S7,
+  `tvj`), `-dak` (Dak1CNLh, `tdk`), `-3tb` (3tBPaKKy, `t3t`); with wcy and w2x, ten: their token coins of 0.5+ SOL, ONE open each,
+  join_others off (several of them buy the same coins together), the picked exit (the hybrid, tp 99x, trail [2.0, 0.4], 1790 s;
+  wcy moved onto it), daily stop 0.5, stopped at -1.0 SOL each; **judged as a group** at ~100 trades (its edge on unseen days
+  +1.6-1.8% a copy without the best 2%: no single wallet's 20 trades can tell it). The 36 units skip each other's coins
+  (config.rs test: every config lists the other 35).
   **Since Dec 1 night: `sss proof` (`analysis/research/2026-12-01/sss/proof.py`, README there): picking wallets MAKES MONEY on
   their TOKEN coins only** (the pick re-made each day on the days before only: token coins, the picked exit, top 10 / 20 +6.0 /
   +5.7% a copy, +1.8 / +1.6 without the best 2%, against -1.3 for the rest; all coins and SOL coins no money; the tape before a
