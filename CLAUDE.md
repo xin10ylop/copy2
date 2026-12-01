@@ -237,7 +237,9 @@ Wallet 4's strategies:
   three days of live hybrid trades. **kkk stays on the hybrid** (the owner: "better to have on em all"; off for minutes on Dec 1 evening: its own exit beat it in both
   halves of both sss runs, run 2 +17.7 | +8.1 % a copy against +10.3 | +5.7; the other units are mixed, one half each way, or
   better with it; `080e82e`'s message says "every other unit equal or better", which is wrong for hhh, iii and ttt). The 26 units skip each other's coins (config.rs test: every config lists the other 25).
-  **Since Dec 1 evening the hybrid runs only where it helped each unit's REAL trades** (sss section 8, the third Dec 1 run:
+  **Since Dec 1 15:41 UTC the hybrid runs only where it helped each unit's REAL trades** (sss section 8, the third Dec 1 run, checked
+  trade by trade with `analysis/research/2026-12-01/sss/trades.py`: on qqq it would have sold ringsy1T, B9mJvhSC, GrAViTyL and
+  6oC9Ka6A in their first seconds, coins that went on to 3.2-8.7x our fill;
   every real trade on the scored days replayed with the hybrid as it runs now and each day's walk-forward model; all units
   +16.40 SOL live against +16.20 with it, 303 trades): on rrr (+1.59 -> +3.59), uuu (+1.44 -> +4.73), hhh (-0.26 -> +0.47), yyy
   (even) and the trials w2k, w78; OFF on qqq (+11.58 -> +6.57 on 99: it cut wallet 4's runners), iii (+0.53 -> -0.05), ttt (+0.34
