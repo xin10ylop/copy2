@@ -115,3 +115,13 @@ causes apart from the copies the next `sss` saves: (A) on the coins qqq traded, 
 the tape's copy sold by the simulated rules (the first two close and the third far under = the replay's exit is wrong); (B) wallet
 4's copies qqq did not trade, by why (qqq full at max_open, not running, refused, free but skipped), against those it traded (far
 under = qqq trades a better subset).
+
+**The answer (the fifth Dec 1 run, 19:11 UTC tape, and `sss check`):** the replay was right; the slice was wrong. On the 102 coins
+qqq traded: live +17.1% a trade, the tape's copy sold when the bot sold +11.8, the replayed qqq exit +9.9, and the replayed exit
+took the bot's own reason on most (pressure 43 of 51, its sale 17 of 23, stall 12 of 17, tp 5 of 5). But of wallet 4's 683 buys
+of 1.3+ SOL, qqq traded 96 (+8.8% a copy replayed) and the other 580 replayed -1.3, with qqq free to buy. **sss read a unit with no
+`copy_sol_coins` key as copying SOL-priced coins; the bot's default is off, and qqq never set it: qqq has only ever copied wallet 4's
+token-priced coins** (24% of its buys by the fingerprint). Fixed: sss takes the bot's default; section 9 judges token coins (qqq's
+kind); `sss check` splits wallet 4's buys by coin kind. Every earlier screen's qqq slice ("all coins") was the wrong one.
+The same run, section 10 (token-coin slices): the method check passed, top 5 / 10 / 20 of the first half +7.5 / +11.2 / +4.4% a
+copy on the second (without the best 2% +3.2 / +7.3 / +0.5) against -1.3 / -1.7 / -2.0 at random.

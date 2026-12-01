@@ -5,7 +5,9 @@
 #   A. the replay is wrong: on the SAME coins qqq traded, the tape's copy sold by qqq's rules (as sss simulates them) is far under
 #      live, while the tape's value at the bot's own sale time is near live (the valuation right, the simulated exit wrong);
 #   B. qqq trades a better subset: the tape copies of wallet 4 that qqq did NOT trade replay much worse than those it traded, and
-#      the reason it did not (it was full at max_open, it was not running, the buy under its floor, refused over its premium).
+#      the reason it did not (a coin kind it does not copy, full at max_open, not running, refused over its premium).
+# The answer (Dec 1 evening): A held (live +17.1, the tape at the bot's sale +11.8, the replay +9.9 on 102 coins; the replayed exit
+# matched the bot's own reason on most); B: sss had counted wallet 4's SOL-priced coins, which qqq never copies.
 #   sudo /opt/rugsnipe/rvenv/bin/python -I calib.py /var/lib/rugsnipe-screen/sss /etc/rugsnipe/long.toml [N]
 import collections, datetime as dt, json, os, pickle, sys, tomllib
 import numpy as np
@@ -20,6 +22,28 @@ if not cops: print(f"no copies of {W[:8]} in {OUT}/copies.pkl"); sys.exit(1)
 fcops = [c for c in cops if c["sol"] >= FL - 1e-9]
 if not any("dec" in c for c in cops if not c["refused"]):
     print("the last sss saved its copies without the exits' decisions (it is older than this check): run sss once more, then sss check"); sys.exit(1)
+# the coin kind (Dec 1: sss took a unit with no copy_sol_coins key for one that copies SOL coins; the bot's default is off, and
+# qqq never set it): from the copies, or, for copies saved before sss kept it, from the tape (the copied wallet's buys, a few minutes)
+SOLQ = "11111111111111111111111111111111"
+CSOL, CTOK = bool(cf.get("copy_sol_coins", False)), bool(cf.get("copy_token_coins", True))
+if any("solcoin" not in c for c in cops):
+    import glob, gzip
+    want = {c["mint"] for c in cops}; kind = {}
+    print(f"(reading each coin's quote from the tape: {W[:8]}'s buys, a few minutes)", flush=True)
+    for f in sorted(glob.glob(os.path.join(os.environ.get("TAPE", "/var/lib/rugsnipe-tape"), "tape_*.jsonl*"))):
+        op = gzip.open if f.endswith(".gz") else open
+        try:
+            with op(f, "rt") as fh:
+                for l in fh:
+                    if W not in l: continue
+                    try: r = json.loads(l)
+                    except Exception: continue
+                    if r.get("user") == W and r.get("mint") in want and r.get("quote_mint") and r["mint"] not in kind:
+                        kind[r["mint"]] = r["quote_mint"] == SOLQ
+        except (EOFError, OSError): pass
+    for c in cops: c["solcoin"] = kind.get(c["mint"])
+kname = lambda c: "?" if c.get("solcoin") is None else ("SOL coin" if c["solcoin"] else "token coin")
+copied_kind = lambda c: c.get("solcoin") is None or (CSOL if c["solcoin"] else CTOK)
 
 
 def first(m):
@@ -90,6 +114,7 @@ rest = [c for c in fcops if c["mint"] not in mm]
 
 
 def why_not(c):
+    if not copied_kind(c): return f"a {kname(c)}: this unit does not copy them (copy_{'sol' if c['solcoin'] else 'token'}_coins off)"
     if c["refused"]: return "refused (over its premium)"
     if c["t"] < first_live: return "before qqq's first trade on record"
     n_open = sum(1 for a, b in spans if a <= c["t"] < b)
@@ -100,10 +125,14 @@ def why_not(c):
 G = collections.defaultdict(list)
 for c in rest: G[why_not(c)].append(sim(c)[2] if not c["refused"] else 0.0)
 tr = [sim(c)[2] for c in fcops if c["mint"] in mm and not c["refused"]]
+trk = collections.Counter(kname(c) for c in fcops if c["mint"] in mm)
 print(f"\nB. wallet 4's {len(fcops)} buys of {FL}+ SOL on the tape's scored days, with qqq's exit simulated, % a copy:")
-print(f"   {'traded by qqq':58s} {len(tr):5d} copies {np.mean(tr) if tr else float('nan'):+7.1f}")
+print(f"   {'traded by qqq (' + ', '.join(f'{k} {v}' for k, v in trk.items()) + ')':72s} {len(tr):5d} copies {np.mean(tr) if tr else float('nan'):+7.1f}")
 for k, v in sorted(G.items(), key=lambda kv: -len(kv[1])):
-    print(f"   {'not traded: ' + k:58s} {len(v):5d} copies {np.mean(v):+7.1f}")
+    print(f"   {'not traded: ' + k:72s} {len(v):5d} copies {np.mean(v):+7.1f}")
+for lab, f_ in (("all its token coins", lambda c: c.get("solcoin") is False), ("all its SOL coins", lambda c: c.get("solcoin") is True)):
+    v = [sim(c)[2] for c in fcops if f_(c) and not c["refused"]]
+    if v: print(f"   {lab:72s} {len(v):5d} copies {np.mean(v):+7.1f}")
 print("   -> if 'traded by qqq' is far over the rest, qqq trades a better subset; the lines say why it skipped the others.")
 lu = [p for p in inwin if p["mint"] not in mm]
 print(f"\n   real trades in the scored time with no tape copy: {len(lu)}, {sum((p.get('net_lamports') or 0) for p in lu) / 1e9:+.4f} SOL "

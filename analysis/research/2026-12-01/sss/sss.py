@@ -114,7 +114,7 @@ for spec in RUNNING:
     try: c = tomllib.load(open(os.path.join(ETC, f + ".toml"), "rb"))
     except Exception as ex: say(f"(unit {cmd}: {f}.toml not read: {ex!r})"); continue
     UNITS.append(dict(cmd=cmd, file=f, wallet=c["copy_wallet"], floor=float(c.get("min_sol", 0.5)), state=c.get("state_dir", f"/var/lib/rugsnipe-{f}"),
-                      sol=bool(c.get("copy_sol_coins", True)), token=bool(c.get("copy_token_coins", True)),
+                      sol=bool(c.get("copy_sol_coins", False)), token=bool(c.get("copy_token_coins", True)),
                       stake=float(c.get("stake_sol", c.get("buy_sol", 0.5)) or 0.5)))
 UW = {u["wallet"] for u in UNITS}
 KNOWN = set()
@@ -413,7 +413,7 @@ for ds in (2, 4):
 
 # the scored copies, slim, for the entry test (`sss enter`, enter.py: a different question, run from these in minutes)
 try:
-    keep = ("wallet", "mint", "t", "day", "sol", "prem", "refused", "pr", "ar", "vr", "slr", "si", "sc", "nr", "dec")
+    keep = ("wallet", "mint", "t", "day", "sol", "solcoin", "prem", "refused", "pr", "ar", "vr", "slr", "si", "sc", "nr", "dec")
     with open(os.path.join(OUT, "copies.pkl"), "wb") as f:
         pickle.dump(dict(V=V, half=half, floor=FLOOR, stake=STAKE, cost=COST, pmax=PMAX, fl=fl.tolist(), O_best=O[:, best].tolist(),
                          copies=[{k: c[k] for k in keep if k in c} for c in refs]), f, protocol=pickle.HIGHEST_PROTOCOL)
@@ -480,13 +480,13 @@ for un in UNITS:
 # ---- 9. WALLETS THAT TRADE LIKE WALLET 4, judged with qqq's own exit (the fingerprint search is above, after section 1)
 if LIKE:
     say(f"9. wallets that trade like wallet 4: the {len(LIKE)} nearest by their own trades' fingerprint (no copy result used to pick them), "
-        f"their copies (0.5+ SOL; wallet 4's 1.3+) with qqq's own exit (tp 4x, 600 s, sell pressure 5/60, stall 180, trail 1.5x / 40%, "
+        f"their TOKEN-coin copies (qqq copies only wallet 4's token coins; 0.5+ SOL, wallet 4's 1.3+) with qqq's own exit (tp 4x, 600 s, sell pressure 5/60, stall 180, trail 1.5x / 40%, "
         f"its early sale), % a copy:")
     say(f"   {'wallet':12s} {'dist':>4s} | {'buy':>4s} {'1.3+':>4s} {'tok':>4s} {'hold':>5s} {'10m+':>4s} {'crt':>4s} {'/day':>5s} {'age':>5s} {'mcap':>5s} {'win':>4s} "
         f"{'own SOL':>8s} | {'first half':>12s} {'second half':>12s} {'w/o best':>8s} {'days up':>7s} | {'hybrid exit 2nd':>15s}")
     WX = collections.defaultdict(list)
     for i, c in enumerate(refs):
-        if c["sol"] >= (1.3 if c["wallet"] == W4 else FLOOR) - 1e-9: WX[c["wallet"]].append((c["day"], float(W4X[i]), c["t"], float(O[i, best])))
+        if not c["solcoin"] and c["sol"] >= (1.3 if c["wallet"] == W4 else FLOOR) - 1e-9: WX[c["wallet"]].append((c["day"], float(W4X[i]), c["t"], float(O[i, best])))
     def row9(u, dist_):
         f = FPV[u]; o = OWN[u]; xs = WX.get(u, [])
         ja, jb = judge(xs, sdays[0], half), judge(xs, half, inf)
@@ -499,11 +499,11 @@ if LIKE:
     if W4 in FPV: row9(W4, 0.0)
     for d_, u in LIKE[:20]: row9(u, d_)
     allB9 = [x[1] for u in [u for _, u in LIKE] for x in WX.get(u, []) if x[0] >= half]
-    everyB = [float(W4X[i]) for i in range(len(refs)) if B_[i] and fl[i]]
+    everyB = [float(W4X[i]) for i in range(len(refs)) if B_[i] and fl[i] and not refs[i]["solcoin"]]
     near10 = [x[1] for u in [u for _, u in LIKE[:10]] for x in WX.get(u, []) if x[0] >= half]
     say(f"   second half with qqq's exit: the {len(LIKE)} nearest together {np.mean(allB9) if allB9 else float('nan'):+.1f}% a copy on {len(allB9)} "
         f"(without the best 2% {wo(allB9) if allB9 else float('nan'):+.1f}); the 10 nearest {np.mean(near10) if near10 else float('nan'):+.1f} on {len(near10)}; "
-        f"every wallet's copies {np.mean(everyB):+.1f} on {len(everyB)}")
+        f"every wallet's token-coin copies {np.mean(everyB):+.1f} on {len(everyB)}")
 
 # ---- 10. TOKEN-COIN SLICES: every candidate's and token trader's token-priced copies alone (0.5+ SOL), the picked exit and qqq's
 TK = collections.defaultdict(list)
