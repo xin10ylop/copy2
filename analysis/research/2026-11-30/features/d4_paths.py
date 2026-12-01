@@ -299,81 +299,84 @@ dd = sorted(set(day[h2]))
 print("   by day (model / standard): " + "  ".join(f"{x} {mine[day[h2] == x].mean():+.0f}/{std2[day[h2] == x].mean():+.0f} ({int((day[h2] == x).sum())})" for x in dd))
 print(f"   the model beats the standard on {sum(1 for x in dd if mine[day[h2] == x].mean() > std2[day[h2] == x].mean())} of {len(dd)} days")
 
-ms, (bs_, cs_, ts_) = procedure(shuffle=True); sh = run(ms, h2, ts_, cs_)
-print(f"\n2. LUCK CHECK: the same procedure on shuffled outcomes: {sh.mean():+.1f}% a copy ({wo(sh):+.1f}); the real model "
-      f"{mine.mean() - sh.mean():+.1f} points over it ({wo(mine) - wo(sh):+.1f} without the best 2%)")
+# Dec 1: `d4_paths.py paths.npz hybrid` skips 2-8 (printed by the full run) and checks the hybrid (9, 10) only
+HYB = len(sys.argv) > 2 and sys.argv[2] == "hybrid"
+if not HYB:
+    ms, (bs_, cs_, ts_) = procedure(shuffle=True); sh = run(ms, h2, ts_, cs_)
+    print(f"\n2. LUCK CHECK: the same procedure on shuffled outcomes: {sh.mean():+.1f}% a copy ({wo(sh):+.1f}); the real model "
+          f"{mine.mean() - sh.mean():+.1f} points over it ({wo(mine) - wo(sh):+.1f} without the best 2%)")
 
-print("\n3. WALK-FORWARD by day (a model taught on the good wallets' copies of the days before only):")
-wins = 0; nd = 0
-for x in sorted(set(day[ok & isgood]))[2:]:
-    trc = np.flatnonzero(ok & isgood & (day < x)); tec = np.flatnonzero(ok & isgood & (day == x))
-    if len(trc) < 100 or len(tec) < 20: continue
-    X, y, _ = rows_of(trc, bi); mm = fit(X, y); v_ = run(mm, tec, thr, cap); s_ = np.array([pc(CD[c]["vr"][CD[c]["std"][1]]) for c in tec])
-    nd += 1; wins += v_.mean() > s_.mean()
-    print(f"   {x}: model {v_.mean():+6.1f}  standard {s_.mean():+6.1f}  ({len(tec)} copies)")
-print(f"   the model beats the standard on {wins} of {nd} days")
+    print("\n3. WALK-FORWARD by day (a model taught on the good wallets' copies of the days before only):")
+    wins = 0; nd = 0
+    for x in sorted(set(day[ok & isgood]))[2:]:
+        trc = np.flatnonzero(ok & isgood & (day < x)); tec = np.flatnonzero(ok & isgood & (day == x))
+        if len(trc) < 100 or len(tec) < 20: continue
+        X, y, _ = rows_of(trc, bi); mm = fit(X, y); v_ = run(mm, tec, thr, cap); s_ = np.array([pc(CD[c]["vr"][CD[c]["std"][1]]) for c in tec])
+        nd += 1; wins += v_.mean() > s_.mean()
+        print(f"   {x}: model {v_.mean():+6.1f}  standard {s_.mean():+6.1f}  ({len(tec)} copies)")
+    print(f"   the model beats the standard on {wins} of {nd} days")
 
-print("\n4. OUR UNITS on half 2, the model against each unit's own exit:")
-mu_all, own_all = [], []
-for i_, un in enumerate(UN):
-    cc = u2[unit_of[u2] == i_]
-    if len(cc) < 5: continue
-    v_ = run(m, cc, thr, cap); own = pc(d["c_w4"][cc]) if UX[i_] == "w4" else np.array([pc(CD[c]["vr"][CD[c]["std"][1]]) for c in cc])
-    mu_all += list(v_); own_all += list(own)
-    print(f"   {un:4s} {len(cc):4d} copies: the model {v_.mean():+6.1f}% (w/o 2% {wo(v_):+6.1f}), its own ({UX[i_]}) {own.mean():+6.1f}% (w/o 2% {wo(own):+6.1f})")
-if mu_all:
-    print(f"   all our units: the model {np.mean(mu_all):+.1f}% (w/o 2% {wo(np.array(mu_all)):+.1f}), their own {np.mean(own_all):+.1f}% (w/o 2% {wo(np.array(own_all)):+.1f})")
+    print("\n4. OUR UNITS on half 2, the model against each unit's own exit:")
+    mu_all, own_all = [], []
+    for i_, un in enumerate(UN):
+        cc = u2[unit_of[u2] == i_]
+        if len(cc) < 5: continue
+        v_ = run(m, cc, thr, cap); own = pc(d["c_w4"][cc]) if UX[i_] == "w4" else np.array([pc(CD[c]["vr"][CD[c]["std"][1]]) for c in cc])
+        mu_all += list(v_); own_all += list(own)
+        print(f"   {un:4s} {len(cc):4d} copies: the model {v_.mean():+6.1f}% (w/o 2% {wo(v_):+6.1f}), its own ({UX[i_]}) {own.mean():+6.1f}% (w/o 2% {wo(own):+6.1f})")
+    if mu_all:
+        print(f"   all our units: the model {np.mean(mu_all):+.1f}% (w/o 2% {wo(np.array(mu_all)):+.1f}), their own {np.mean(own_all):+.1f}% (w/o 2% {wo(np.array(own_all)):+.1f})")
 
-print("\n5. HOW LATE THE STANDARD EXIT DECIDES (half 2, good wallets' copies): its sale against the copy's best moment before it")
-lt = np.array([late_(CD[c], CD[c]["std"][1]) for c in h2])
-print(f"   it sells a median {np.median(lt[:, 0]):.0f} s after the copy's peak, giving back a mean {lt[:, 1].mean():.1f}% of the stake from that peak "
-      f"(median {np.median(lt[:, 1]):.1f}%)")
-print("   WHAT EACH SLOT OF DELAY COSTS (the same decisions, the sale landing later):")
-for ds in (0, 1, 2, 4):
-    v_ = np.array([pc(CD[c]["vr"][CD[c]["std"][ds]]) for c in h2]); vm = run(m, h2, thr, cap, dslot=ds)
-    print(f"   {ds} slot{'s' if ds != 1 else ''} after the decision{' (the next trade)' if ds == 0 else ''}: standard {v_.mean():+6.1f}%, the model {vm.mean():+6.1f}%")
+    print("\n5. HOW LATE THE STANDARD EXIT DECIDES (half 2, good wallets' copies): its sale against the copy's best moment before it")
+    lt = np.array([late_(CD[c], CD[c]["std"][1]) for c in h2])
+    print(f"   it sells a median {np.median(lt[:, 0]):.0f} s after the copy's peak, giving back a mean {lt[:, 1].mean():.1f}% of the stake from that peak "
+          f"(median {np.median(lt[:, 1]):.1f}%)")
+    print("   WHAT EACH SLOT OF DELAY COSTS (the same decisions, the sale landing later):")
+    for ds in (0, 1, 2, 4):
+        v_ = np.array([pc(CD[c]["vr"][CD[c]["std"][ds]]) for c in h2]); vm = run(m, h2, thr, cap, dslot=ds)
+        print(f"   {ds} slot{'s' if ds != 1 else ''} after the decision{' (the next trade)' if ds == 0 else ''}: standard {v_.mean():+6.1f}%, the model {vm.mean():+6.1f}%")
 
-X2, y2, _ = rows_of(h2, bi); sub = np.random.default_rng(9).choice(len(y2), min(60000, len(y2)), replace=False)
-pi = permutation_importance(m, X2[sub], y2[sub], n_repeats=3, random_state=4, scoring="neg_log_loss")
-print("\n6. WHAT THE MODEL LEANS ON (half 2), each with the share of snapshots that dumped first at its five levels (edges from half 1):")
-X1, y1, _ = rows_of(h1, bi)
-for j in np.argsort(-pi.importances_mean)[:15]:
-    col1, col2 = X1[:, j], X2[:, j]; ok1 = ~np.isnan(col1)
-    e_ = np.unique(np.quantile(col1[ok1], [.2, .4, .6, .8])) if ok1.sum() > 50 else np.array([])
-    g = np.searchsorted(e_, col2, side="right"); ok2 = ~np.isnan(col2)
-    cells = [f"{(y2[ok2 & (g == k)] == 0).mean():4.0%}" if (ok2 & (g == k)).sum() >= 100 else "   -" for k in range(len(e_) + 1)]
-    print(f"   {NAMES[j]:24s} {pi.importances_mean[j]:+.4f}   edges {'/'.join(f'{v:.3g}' for v in e_):>30s}   dumped first: " + " ".join(cells))
+    X2, y2, _ = rows_of(h2, bi); sub = np.random.default_rng(9).choice(len(y2), min(60000, len(y2)), replace=False)
+    pi = permutation_importance(m, X2[sub], y2[sub], n_repeats=3, random_state=4, scoring="neg_log_loss")
+    print("\n6. WHAT THE MODEL LEANS ON (half 2), each with the share of snapshots that dumped first at its five levels (edges from half 1):")
+    X1, y1, _ = rows_of(h1, bi)
+    for j in np.argsort(-pi.importances_mean)[:15]:
+        col1, col2 = X1[:, j], X2[:, j]; ok1 = ~np.isnan(col1)
+        e_ = np.unique(np.quantile(col1[ok1], [.2, .4, .6, .8])) if ok1.sum() > 50 else np.array([])
+        g = np.searchsorted(e_, col2, side="right"); ok2 = ~np.isnan(col2)
+        cells = [f"{(y2[ok2 & (g == k)] == 0).mean():4.0%}" if (ok2 & (g == k)).sum() >= 100 else "   -" for k in range(len(e_) + 1)]
+        print(f"   {NAMES[j]:24s} {pi.importances_mean[j]:+.4f}   edges {'/'.join(f'{v:.3g}' for v in e_):>30s}   dumped first: " + " ".join(cells))
 
-print(f"\n7. A RULE A PERSON CAN READ: a 3-level tree for 'it dumps {BARRIERS[bi][1]}x before it runs {BARRIERS[bi][0]}x', taught on half 1; "
-      "each leaf with its share on half 2")
-okr = ~np.isnan(X1).any(axis=1)
-tree = DecisionTreeClassifier(max_depth=3, min_samples_leaf=500, random_state=1).fit(np.nan_to_num(X1, nan=-1), (y1 == 0).astype(int))
-print("   " + export_text(tree, feature_names=NAMES, decimals=3).replace("\n", "\n   "))
-lv1, lv2 = tree.apply(np.nan_to_num(X1, nan=-1)), tree.apply(np.nan_to_num(X2, nan=-1))
-for leaf in sorted(set(lv1)):
-    a1, a2 = (y1[lv1 == leaf] == 0), (y2[lv2 == leaf] == 0)
-    print(f"   leaf {leaf}: dumped first {a1.mean():.0%} of {a1.size} on half 1, {a2.mean() if a2.size else float('nan'):.0%} of {a2.size} on half 2")
-print(f"   (all snapshots: dumped first {(y1 == 0).mean():.0%} on half 1, {(y2 == 0).mean():.0%} on half 2)")
-print("\n8. SELL PRESSURE BY COUNT OR BY SIZE (added to the standard exit; % a copy, half 1 | half 2, without the best 2%; the "
-      "good wallets' copies, then our units):")
-spk = list(CD[h1[0]]["sp"].keys()); g1, g2 = h1, h2
-base = {lab: (np.array([pc(CD[c]["vr"][CD[c]["std"][1]]) for c in cs_]) ) for lab, cs_ in (("h1", g1), ("h2", g2), ("u2", u2))}
-print(f"   {'standard alone':26s} {base['h1'].mean():+6.1f} ({wo(base['h1']):+6.1f}) | {base['h2'].mean():+6.1f} ({wo(base['h2']):+6.1f})   units {base['u2'].mean():+6.1f} ({wo(base['u2']):+6.1f})")
-bestk, bestv = None, -1e18
-for k_ in spk:
-    v1 = np.array([pc(CD[c]["vr"][CD[c]["sp"][k_]]) for c in g1]); v2 = np.array([pc(CD[c]["vr"][CD[c]["sp"][k_]]) for c in g2])
-    vu = np.array([pc(CD[c]["vr"][CD[c]["sp"][k_]]) for c in u2]) if len(u2) else np.zeros(0)
-    if v1.mean() > bestv: bestv, bestk = v1.mean(), k_
-    print(f"   {k_:26s} {v1.mean():+6.1f} ({wo(v1):+6.1f}) | {v2.mean():+6.1f} ({wo(v2):+6.1f})   units {vu.mean() if len(vu) else float('nan'):+6.1f} ({wo(vu) if len(vu) else float('nan'):+6.1f})")
-print(f"   the pick on half 1: {bestk}")
-# the units that run a sell-pressure rule today (qqq and nnn: 5 in 60 s from 30 s; ttt and hhh's SOL coins: 10 in 120 s) and
-# every other unit, half 2, today's count against the sizes (each added to the standard exit here, the same for all)
-print("   our units one by one, half 2 (standard + count 5 / + net 1, 2, 3 SOL sold / + one sale of 2+ SOL):")
-for i_, un in enumerate(UN):
-    cc = u2[unit_of[u2] == i_]
-    if len(cc) < 5: continue
-    cells = [np.mean([pc(CD[c]["vr"][CD[c]["sp"][k_]]) for c in cc]) for k_ in ("count 5 (today's)", "net 1.0 SOL sold", "net 2.0 SOL sold", "net 3.0 SOL sold", "one sale of 2.0+ SOL")]
-    print(f"   {un:4s} {len(cc):4d} copies: " + " / ".join(f"{v_:+6.1f}" for v_ in cells) + f"   (standard alone {np.mean([pc(CD[c]['vr'][CD[c]['std'][1]]) for c in cc]):+6.1f})")
+    print(f"\n7. A RULE A PERSON CAN READ: a 3-level tree for 'it dumps {BARRIERS[bi][1]}x before it runs {BARRIERS[bi][0]}x', taught on half 1; "
+          "each leaf with its share on half 2")
+    okr = ~np.isnan(X1).any(axis=1)
+    tree = DecisionTreeClassifier(max_depth=3, min_samples_leaf=500, random_state=1).fit(np.nan_to_num(X1, nan=-1), (y1 == 0).astype(int))
+    print("   " + export_text(tree, feature_names=NAMES, decimals=3).replace("\n", "\n   "))
+    lv1, lv2 = tree.apply(np.nan_to_num(X1, nan=-1)), tree.apply(np.nan_to_num(X2, nan=-1))
+    for leaf in sorted(set(lv1)):
+        a1, a2 = (y1[lv1 == leaf] == 0), (y2[lv2 == leaf] == 0)
+        print(f"   leaf {leaf}: dumped first {a1.mean():.0%} of {a1.size} on half 1, {a2.mean() if a2.size else float('nan'):.0%} of {a2.size} on half 2")
+    print(f"   (all snapshots: dumped first {(y1 == 0).mean():.0%} on half 1, {(y2 == 0).mean():.0%} on half 2)")
+    print("\n8. SELL PRESSURE BY COUNT OR BY SIZE (added to the standard exit; % a copy, half 1 | half 2, without the best 2%; the "
+          "good wallets' copies, then our units):")
+    spk = list(CD[h1[0]]["sp"].keys()); g1, g2 = h1, h2
+    base = {lab: (np.array([pc(CD[c]["vr"][CD[c]["std"][1]]) for c in cs_]) ) for lab, cs_ in (("h1", g1), ("h2", g2), ("u2", u2))}
+    print(f"   {'standard alone':26s} {base['h1'].mean():+6.1f} ({wo(base['h1']):+6.1f}) | {base['h2'].mean():+6.1f} ({wo(base['h2']):+6.1f})   units {base['u2'].mean():+6.1f} ({wo(base['u2']):+6.1f})")
+    bestk, bestv = None, -1e18
+    for k_ in spk:
+        v1 = np.array([pc(CD[c]["vr"][CD[c]["sp"][k_]]) for c in g1]); v2 = np.array([pc(CD[c]["vr"][CD[c]["sp"][k_]]) for c in g2])
+        vu = np.array([pc(CD[c]["vr"][CD[c]["sp"][k_]]) for c in u2]) if len(u2) else np.zeros(0)
+        if v1.mean() > bestv: bestv, bestk = v1.mean(), k_
+        print(f"   {k_:26s} {v1.mean():+6.1f} ({wo(v1):+6.1f}) | {v2.mean():+6.1f} ({wo(v2):+6.1f})   units {vu.mean() if len(vu) else float('nan'):+6.1f} ({wo(vu) if len(vu) else float('nan'):+6.1f})")
+    print(f"   the pick on half 1: {bestk}")
+    # the units that run a sell-pressure rule today (qqq and nnn: 5 in 60 s from 30 s; ttt and hhh's SOL coins: 10 in 120 s) and
+    # every other unit, half 2, today's count against the sizes (each added to the standard exit here, the same for all)
+    print("   our units one by one, half 2 (standard + count 5 / + net 1, 2, 3 SOL sold / + one sale of 2+ SOL):")
+    for i_, un in enumerate(UN):
+        cc = u2[unit_of[u2] == i_]
+        if len(cc) < 5: continue
+        cells = [np.mean([pc(CD[c]["vr"][CD[c]["sp"][k_]]) for c in cc]) for k_ in ("count 5 (today's)", "net 1.0 SOL sold", "net 2.0 SOL sold", "net 3.0 SOL sold", "one sale of 2.0+ SOL")]
+        print(f"   {un:4s} {len(cc):4d} copies: " + " / ".join(f"{v_:+6.1f}" for v_ in cells) + f"   (standard alone {np.mean([pc(CD[c]['vr'][CD[c]['std'][1]]) for c in cc]):+6.1f})")
 # 9. THE HYBRID (Dec 1, after the first full run: the model cut the losers on 7 of 8 days but sold our best wallets' runners
 # early, xxx / nnn / kkk / rrr): the model may only cut a copy that has NOT yet reached A x our fill (its peak so far); once a
 # copy has reached A, it is the standard exit's. A and the threshold picked on half 1 (the good wallets' copies), half 2 per unit.
@@ -412,6 +415,30 @@ if hu:
 print("   every A and threshold on half 2, all our units (the pick marked *):")
 for A in (1.1, 1.2, 1.5, 2.0):
     print("   " + f"A {A}x: " + "  ".join(f"thr {th}: {hybrid(m, u2, th, A).mean():+5.1f}{'*' if (A, th) == (bestA, bestth) else ' '}" for th in (0.0, 0.2, 0.35, 0.5, 0.65)))
+
+# 10. THE HYBRID'S CHECKS (Dec 1): speed (its sale 0 / 1 / 2 / 4 slots after the decision), walk-forward by day (a model taught
+# on the days before only, A and the threshold as picked), and luck (the same hybrid on the model taught on shuffled outcomes)
+print(f"\n10. THE HYBRID'S CHECKS (A = {bestA}x, threshold {bestth}):")
+print("   speed, half 2 (good wallets' copies | our units): the hybrid against the standard, the sale N slots after the decision")
+for ds in (0, 1, 2, 4):
+    hg = hybrid(m, h2, bestth, bestA, ds); sg = np.array([pc(CD[c]["vr"][CD[c]["std"][ds]]) for c in h2])
+    hu_ = hybrid(m, u2, bestth, bestA, ds); su_ = np.array([pc(CD[c]["vr"][CD[c]["std"][ds]]) for c in u2])
+    print(f"   {ds} slot{'s' if ds != 1 else ' '}: good wallets hybrid {hg.mean():+5.1f} ({wo(hg):+5.1f}) standard {sg.mean():+5.1f} ({wo(sg):+5.1f})"
+          f" | units hybrid {hu_.mean():+5.1f} standard {su_.mean():+5.1f}")
+print("   walk-forward by day (good wallets' copies; a model taught on the days before only):")
+wfw = 0; wfn = 0; wfh, wfs = [], []
+for x in sorted(set(day[ok & isgood]))[2:]:
+    trc = np.flatnonzero(ok & isgood & (day < x)); tec = np.flatnonzero(ok & isgood & (day == x))
+    if len(trc) < 100 or len(tec) < 20: continue
+    X_, y_, _ = rows_of(trc, bi); mm = fit(X_, y_); v_ = hybrid(mm, tec, bestth, bestA); s_ = np.array([pc(CD[c]["vr"][CD[c]["std"][1]]) for c in tec])
+    wfn += 1; wfw += v_.mean() > s_.mean(); wfh += list(v_); wfs += list(s_)
+    print(f"   {x}: hybrid {v_.mean():+6.1f}  standard {s_.mean():+6.1f}  ({len(tec)} copies)")
+print(f"   the hybrid beats the standard on {wfw} of {wfn} days; all those days: {np.mean(wfh):+.1f} (w/o 2% {wo(np.array(wfh)):+.1f}) against "
+      f"{np.mean(wfs):+.1f} ({wo(np.array(wfs)):+.1f})")
+X_, y_, _ = rows_of(h1, bi); ysh = np.random.default_rng(5).permutation(y_); msh = fit(X_, ysh)
+hs_ = hybrid(msh, h2, bestth, bestA); hr_ = hybrid(m, h2, bestth, bestA)
+print(f"   luck: the same hybrid on a model taught on shuffled outcomes {hs_.mean():+.1f} ({wo(hs_):+.1f}) against the real {hr_.mean():+.1f} "
+      f"({wo(hr_):+.1f}), half 2")
 
 print("\nREAD IT: worth building only if 1 beats the standard with and without the best 2%, on most days, 3 (walk-forward) too, far "
       "over 2 (shuffled), and 4 holds for our units. 5 says how late today's exit is and what speed is worth; 6 and 7 say what "
