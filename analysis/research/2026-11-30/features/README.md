@@ -140,6 +140,17 @@ about +1.9% against +9.3% (xxx +4.0 / +25.9, nnn +2.2 / +24.8, kkk +6.4 / +12.0,
 top 10 not sold, little volume) 26% on half 2. **Sell pressure by size: no** (count as good or better on most units; no
 sell pressure best for nnn, xxx, kkk, rrr). Next: section 9, the hybrid (the model cuts only before a copy reaches A x).
 
+**THE HYBRID PASSES (Dec 1, `sss paths hybrid`):** the run-or-dump model may only cut a copy that has not yet reached 2.0x
+our fill (threshold P(dump) - P(run) > 0.65, both picked on half 1); after 2x the standard exit. Half 2, good wallets'
+copies: +5.4% a copy (w/o 2% -3.4) against the standard +2.7 (-8.9); the half-1 pick also the best of 20 settings on half
+2. **Speed:** the sale 0 / 1 / 2 / 4 slots after the decision, our units +7.3 / +4.1 / +3.1 / +2.3 against the standard
++0.5 / +0.1 / +0.0 / +0.7. **Walk-forward** (a model per day taught on the days before only): better than the standard on
+**8 of 8 days**, +6.1 against +0.3 (w/o 2% -2.9 against -9.6); Nov 30 +1.9 against -6.1. **Luck:** the same hybrid on a
+model taught on shuffled outcomes +2.7 (-8.9), the standard's own (it never cuts), against the real +5.4 (-3.4). Per unit
+(half 2): better on rrr (+25.5 / +14.4), uuu (+5.8 / +2.3), yyy (+0.9 / -13.0), iii (+1.7 / 0.0), wallet 4's coins (all its
+0.5+ copies, not qqq's slice: +2.1 / -2.0), kkk even (+12.2 / +12.0); worse on xxx (+11.3 / +25.9, 34 copies), ttt (+0.5 /
++4.7), hhh (+1.2 / +2.3). Next: build it, log-only first.
+
 ## Next, if the exit model passes (the owner, Nov 30)
 
 "If that works, we not only search for wallets like now, we also add a search for how good a wallet picks its coins."
