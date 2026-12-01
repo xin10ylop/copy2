@@ -245,6 +245,10 @@ Wallet 4's strategies:
   (even) and the trials w2k, w78; OFF on qqq (+11.58 -> +6.57 on 99: it cut wallet 4's runners), iii (+0.53 -> -0.05), ttt (+0.34
   -> -0.13), kkk (+1.38 -> +1.23). The same run's method check was weaker: the top 5 / 10 / 20 of the first half +1.8 / +0.1 /
   +0.6 % a copy on the second (without the best 2% -4.1 / -4.7 / -3.6) against about -2.0 at random.
+  **Since Dec 1 evening: GqWfqfG6's unit (`uuu`, `rugsnipe-long-gqw`) is stopped and disabled** (the owner: "hhh and uuu, worth
+  removing?": 84 real +0.2164 SOL, its last 15 -3.27 SOL with 3 won, Dec 1 9 closed -0.8511; the wallet itself lost on 10 of the 12
+  of those it sold, -1% to -33%, selling in 3-74 s: the xxx / nnn pattern, no exit saves it). hhh (2GJUPUrk) kept to its trial rule:
+  18 real -0.3680 SOL at 0.25, stopped if still negative at 20.
   **Since Dec 1 (UTC, ~01:20): JAmx4Wsh's unit (`jam`, `rugsnipe-long-jam`) is stopped and disabled, with a KILL file** (the owner, on
   "should we stop it?": 18 real, about -1.71 SOL; 16 of them its SOL coins, which lost about -1.8 SOL while the wallet itself lost on
   most of them; 13 sold on the stall rule after peaks of 1.05-1.72x, e.g. #16 peak 1.39x, -64.1%, the wallet out in 2 s at +3.3%). To

@@ -2,10 +2,10 @@
 # Since Dec 1 evening by each unit's REAL closed trades (sss section 8, analysis/research/2026-12-01/sss/ README: each trade on
 # the scored days replayed with the hybrid as it runs now, each day's walk-forward model): on where it added, off where it cost.
 long-3xe    # rrr: +1.59 -> +3.59 SOL on 36 real trades
-long-gqw    # uuu: +1.44 -> +4.73 on 78
 long-2gj    # hhh: -0.26 -> +0.47 on 15
 long-6nn    # yyy: -0.21 -> -0.22 on 23 (even; the tape slice better with it on its worse half)
 long-2ks    # w2k, the 2ksQ77e9 trial (no live trades yet; the tape: +12.2 | +13.4 % a copy with it, +7.1 | +6.6 without)
 long-78o    # w78, the 78omi7Bp trial (no live trades yet; the tape mixed: +0.2 | +20.0 with it, +10.5 | +16.0 without)
+# stopped: long-gqw (uuu, Dec 1 evening: its wallet losing on its own coins, its last 15 real trades -3.27 SOL)
 # off: long (qqq: +11.58 -> +6.57 SOL on 99 real trades: it cut wallet 4's runners), long-bng (iii: +0.53 -> -0.05 on 23),
 # long-6lw (ttt: +0.34 -> -0.13 on 7), long-cnq (kkk: +1.38 -> +1.23 on 22)
