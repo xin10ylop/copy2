@@ -166,17 +166,43 @@ def copy_data(c):
         Ys.append(y)
     ends = {"tp 3x": None if tp3i is None else trig(tp3i), "tp 5x": None if tp5i is None else trig(tp5i), "no tp": None}
     # how late: the sale's seconds after the peak and what it gave back from the peak (% of the stake), for an exit index
-    def late(x):
-        k_ = int(np.argmax(vr[:x + 1])); return ar[x] - ar[k_], pc(vr[k_] - vr[x])
-    return dict(X=np.array(X, np.float32), Y=Ys, snap=snaps - e, vr=vr, slr=slr, nr=nr, ends=ends, std={ds: std_at(ds) for ds in (0, 1, 2, 4)},
-                late=late, exec_at=exec_at, sp=sp_idx)
+    return dict(X=np.array(X, np.float32), Y=Ys, snap=snaps - e, vr=vr, slr=slr, ar=ar, nr=nr, ends=ends, std={ds: std_at(ds) for ds in (0, 1, 2, 4)},
+                sp=sp_idx)
 
 
-print("building the snapshots and the holders from the paths (a few minutes)...", flush=True)
-CD = [None] * NC
-for c in range(NC):
-    try: CD[c] = copy_data(c)
-    except Exception as ex: CD[c] = None
+def late_(x, i):
+    """the sale at index i: seconds after the copy's best moment before it, and what it gave back from there (% of the stake)"""
+    k_ = int(np.argmax(x["vr"][:i + 1])); return x["ar"][i] - x["ar"][k_], pc(x["vr"][k_] - x["vr"][i])
+
+
+def exec_at_(x, i_dec, dslot):
+    """the sale's index for a decision at i_dec: the next trade (0) or the first trade dslot+ slots later"""
+    if dslot == 0: return min(i_dec + 1, x["nr"] - 1)
+    k_ = first(x["slr"][i_dec + 1:] >= x["slr"][i_dec] + dslot)
+    return x["nr"] - 1 if k_ is None else i_dec + 1 + k_
+
+
+# Dec 1: the built snapshots are saved beside the paths (the build is ~30 of the run's ~35 min) and reused while the paths
+# and this builder are unchanged; delete paths_built.pkl to force a rebuild
+import os, pickle
+BUILT = sys.argv[1].replace(".npz", "_built.pkl"); BVER = "v4.1"
+CD = None
+try:
+    if os.path.getmtime(BUILT) > os.path.getmtime(sys.argv[1]):
+        with open(BUILT, "rb") as f_:
+            ver_, CD = pickle.load(f_)
+        if ver_ != BVER or len(CD) != NC: CD = None
+        else: print("the snapshots built before are reused (paths_built.pkl)", flush=True)
+except Exception: CD = None
+if CD is None:
+    print("building the snapshots and the holders from the paths (about 30 minutes)...", flush=True)
+    CD = [None] * NC
+    for c in range(NC):
+        try: CD[c] = copy_data(c)
+        except Exception as ex: CD[c] = None
+    try:
+        with open(BUILT, "wb") as f_: pickle.dump((BVER, CD), f_, protocol=pickle.HIGHEST_PROTOCOL)
+    except Exception as ex: print(f"(the built snapshots were not saved: {ex!r})")
 ok = np.array([x is not None for x in CD])
 # the check that the offline replay is the screen's own model: today's standard exit recomputed against the saved value
 cmp = [(pc(CD[c]["vr"][CD[c]["std"][0]]), pc(d["c_std"][c])) for c in range(NC) if ok[c] and CD[c]["std"][0] < CD[c]["nr"] - 1]
@@ -196,6 +222,10 @@ def fit(X, y):
         k_ = np.random.default_rng(3).choice(len(y), 1_200_000, replace=False); X, y = X[k_], y[k_]
     m = HistGradientBoostingClassifier(max_iter=250, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=200, l2_regularization=1.0,
                                        early_stopping=True, validation_fraction=0.15, random_state=1)
+    X = X.copy()
+    for j in range(X.shape[1]):   # (a measurement empty or constant on these rows: the trees' binning fails on it; zeros, never split on)
+        col = X[:, j]; v_ = col[~np.isnan(col)]
+        if v_.size == 0 or np.unique(v_[:5000]).size < 2 and np.unique(v_).size < 2: X[:, j] = 0.0
     m.fit(X, y); return m
 
 
@@ -211,7 +241,7 @@ def run(m, cs_, thr, cap, dslot=1):
         x = CD[c]; sc = score(m, x["X"]); end = x["ends"][cap]; val = None
         for k_, i in enumerate(x["snap"]):
             if end is not None and i >= end: break
-            if sc[k_] > thr: val = x["vr"][x["exec_at"](int(i), True, dslot) if dslot else min(int(i) + 1, x["nr"] - 1)]; break
+            if sc[k_] > thr: val = x["vr"][exec_at_(x, int(i), dslot)]; break
         out.append(pc(val if val is not None else x["vr"][end if end is not None else x["nr"] - 1]))
     return np.array(out)
 
@@ -278,7 +308,7 @@ if mu_all:
     print(f"   all our units: the model {np.mean(mu_all):+.1f}% (w/o 2% {wo(np.array(mu_all)):+.1f}), their own {np.mean(own_all):+.1f}% (w/o 2% {wo(np.array(own_all)):+.1f})")
 
 print("\n5. HOW LATE THE STANDARD EXIT DECIDES (half 2, good wallets' copies): its sale against the copy's best moment before it")
-lt = np.array([CD[c]["late"](CD[c]["std"][1]) for c in h2])
+lt = np.array([late_(CD[c], CD[c]["std"][1]) for c in h2])
 print(f"   it sells a median {np.median(lt[:, 0]):.0f} s after the copy's peak, giving back a mean {lt[:, 1].mean():.1f}% of the stake from that peak "
       f"(median {np.median(lt[:, 1]):.1f}%)")
 print("   WHAT EACH SLOT OF DELAY COSTS (the same decisions, the sale landing later):")
