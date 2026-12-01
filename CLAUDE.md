@@ -234,7 +234,9 @@ Wallet 4's strategies:
   hybrid on every running unit** (ttt and hhh added: the 29,000-copy blind test, -1.8% a copy against the standard's -10.9;
   the per-unit samples too small to tell units apart). qqq checked the same day: it follows its rules; wallet 4 itself lost
   on most of its Dec 1 coins and made few 1.3+ SOL buys after 06:43 UTC. Stakes stay halved; judged again on ~Dec 4 with
-  three days of live hybrid trades. The 26 units skip each other's coins (config.rs test: every config lists the other 25).
+  three days of live hybrid trades. **Since Dec 1 evening kkk is off the hybrid again** (its own exit beat the hybrid in both
+  halves of both sss runs, run 2 +17.7 | +8.1 % a copy against +10.3 | +5.7; the other units are mixed, one half each way, or
+  better with it; `080e82e`'s message says "every other unit equal or better", which is wrong for hhh, iii and ttt). The 26 units skip each other's coins (config.rs test: every config lists the other 25).
   **Since Dec 1 (UTC, ~01:20): JAmx4Wsh's unit (`jam`, `rugsnipe-long-jam`) is stopped and disabled, with a KILL file** (the owner, on
   "should we stop it?": 18 real, about -1.71 SOL; 16 of them its SOL coins, which lost about -1.8 SOL while the wallet itself lost on
   most of them; 13 sold on the stall rule after peaks of 1.05-1.72x, e.g. #16 peak 1.39x, -64.1%, the wallet out in 2 s at +3.3%). To
