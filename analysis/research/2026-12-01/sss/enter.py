@@ -72,6 +72,9 @@ for D in DELAYS:
     for T in ENT_T[:-1]:
         print(f"      and only under {T:+.2f}:                {per_buy(iA, D, T).mean():+6.1f} | {per_buy(iB, D, T).mean():+6.1f}   ({bought(iB, D, T):.0%} bought)")
 pb, ob = per_buy(iB, bD, bT), OB[iB]
-ok = pb.mean() > ob.mean() and wo(pb) > wo(ob)
+# (Dec 1, the first box run: "BETTER" on 1% bought: skipping nearly every buy beat a universe that loses -2.0% a copy, which
+# says nothing about picking; BETTER now also needs 20%+ bought and the bought copies' own mean over buying every one)
+bb = [DL[bD][i][1] for i in iB if DL[bD][i] is not None and DL[bD][i][0] < bT]
+ok = pb.mean() > ob.mean() and wo(pb) > wo(ob) and bought(iB, bD, bT) >= 0.2 and bool(bb) and np.mean(bb) > ob.mean()
 print(f"PICKED on the first half: wait {bD} s, buy only under {bT:+.2f}: second half {pb.mean():+.1f} (without the best 2% {wo(pb):+.1f}) "
       f"against buying every one at once {ob.mean():+.1f} ({wo(ob):+.1f}); it buys {bought(iB, bD, bT):.0%}: {'BETTER' if ok else 'NOT BETTER'}")
