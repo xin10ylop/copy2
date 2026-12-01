@@ -43,4 +43,23 @@ copies, 9 scored hours, 3 minutes. Its coins rise by construction, so its number
 
 ## Results
 
-(the first box run goes here)
+**The first box run, Dec 1 13:04 box time (11:10 UTC tape end), 46 min** (the tape Nov 21 13:58 to Dec 01 11:10 UTC, 40.9 M
+trades; 238 wallets kept, 70,000 copies: the size cap cut 6,735 wallets, so these are the busiest, ~300 copies each;
+`76a3b58` lowers it to 100 a wallet for the next run).
+
+- **The exit:** picked "the model cuts at 0.65 under 3x, tp 3x, no trail, 30 min cap": second half -2.0% a copy (w/o 2%
+  -5.6) against the standard's -12.4 (-17.0); today's live hybrid (0.65 under 2x + the standard) -2.2 (-6.0); the best
+  without the model -12.2. Better than the standard on 5 of 5 second-half days and on every scored day; -3.0 / -3.8 with the
+  sale 2 / 4 slots late. **The model is the gain; dropping the timer adds ~0.2 points: the live setup is kept.**
+- **The method check passed for the first time:** the top 5 / 10 / 20 of the first half on the second: +6.2% (w/o 2% +3.2)
+  / +4.5 (+1.1) / +1.6 (-1.9) a copy against -2.2 / -2.0 / -2.0 for wallets at random. Up in both halves: 2ksQ77e9 (+9.5 |
+  +10.0, 5 of 5 days), CyaE1Vxv (+8.4 | +8.9, 5 of 5), 5Y5nsbGf (+15.2 | +7.3, 5 of 5), D1ft36iY (+7.0 | +4.7, 5 of 5).
+  CqCAzte8 (stopped www) +2.5 | +10.9 with the model's exit.
+- **Our units, first | second half, the picked / the standard / today's live:** qqq +7.5|+3.4 / -2.5|-0.0 / +6.4|+2.6;
+  rrr +13.2|+15.2 / +15.2|+6.1 / +16.5|+17.5; ttt -13.1|-6.4 / +27.9|-5.3 / +14.5|-5.0 (10-14 copies); yyy +25.6|+7.2 /
+  +10.6|-11.1 / +18.6|+2.4; uuu +8.6|+1.7 / +12.7|+2.9 / +10.2|+4.5; iii +12.3|-13.8 / +12.0|-11.3 / +7.6|-15.2 (10 in the
+  second half); hhh +2.8|+4.2 / +16.7|-5.9 / -0.4|+6.6; kkk +8.4|+4.1 / +17.7|+8.1 / +10.0|+6.5. No unit's own search beat
+  the shared exit on its second half.
+- **`sss enter`: no.** Waiting alone costs 0.6-2.0 points a buy (2-20 s); the model at that moment almost never says run
+  (1% bought under 0), so its "BETTER" (+0.2 a buy against -2.0) only skipped a losing universe: the rule is fixed in
+  `76a3b58` (20%+ bought, the bought copies better on their own).
