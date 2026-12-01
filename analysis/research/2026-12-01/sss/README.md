@@ -63,3 +63,21 @@ trades; 238 wallets kept, 70,000 copies: the size cap cut 6,735 wallets, so thes
 - **`sss enter`: no.** Waiting alone costs 0.6-2.0 points a buy (2-20 s); the model at that moment almost never says run
   (1% bought under 0), so its "BETTER" (+0.2 a buy against -2.0) only skipped a losing universe: the rule is fixed in
   `76a3b58` (20%+ bought, the bought copies better on their own).
+
+**The third box run, Dec 1 16:16 box time (tape to 14:22 UTC), 49 min, with section 8 (our real trades with the hybrid):**
+
+| unit | real trades judged | live SOL | with the hybrid | sold sooner: better / worse |
+|---|---|---|---|---|
+| qqq | 99 of 144 | +11.5839 | +6.5745 | 20 / 18 |
+| rrr | 36 of 39 | +1.5900 | +3.5889 | 16 / 4 |
+| ttt | 7 of 8 | +0.3449 | -0.1269 | 2 / 3 |
+| yyy | 23 of 34 | -0.2088 | -0.2197 | 12 / 8 |
+| uuu | 78 of 80 | +1.4398 | +4.7268 | 23 / 11 |
+| iii | 23 of 24 | +0.5272 | -0.0491 | 5 / 4 |
+| hhh | 15 of 16 | -0.2637 | +0.4705 | 5 / 1 |
+| kkk | 22 of 24 | +1.3833 | +1.2335 | 2 / 5 |
+| all | 303 | +16.3965 | +16.1985 | |
+
+Today (Dec 1 UTC) -0.8899 live against -0.6548 with it. **The hybrid is kept where it added (rrr, uuu, hhh, yyy even) and the
+trials, and taken off qqq, iii, ttt and kkk** (`config/hybrid-units.live`). The exit pick and the units' tape slices as in run
+2; the method check weaker (top 5 / 10 / 20: +1.8 / +0.1 / +0.6, without the best 2% -4.1 / -4.7 / -3.6, random about -2.0).
