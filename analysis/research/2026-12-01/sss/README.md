@@ -125,3 +125,11 @@ token-priced coins** (24% of its buys by the fingerprint). Fixed: sss takes the 
 kind); `sss check` splits wallet 4's buys by coin kind. Every earlier screen's qqq slice ("all coins") was the wrong one.
 The same run, section 10 (token-coin slices): the method check passed, top 5 / 10 / 20 of the first half +7.5 / +11.2 / +4.4% a
 copy on the second (without the best 2% +3.2 / +7.3 / +0.5) against -1.3 / -1.7 / -2.0 at random.
+
+**`sss proof` (`proof.py`, Dec 1 night; the owner: "when will it no longer be 'part of it' and have something solid?").** The
+method check above is one split (the first half picks, the second judges) and has passed, half-passed and failed across the
+five Dec 1 runs. `proof.py` tests picking properly, rules fixed before the run: (1) every unit we ever ran, its slice on the tape
+before its first live trade (the forecast) against its live trades after, with the rank correlation and the sign right; (2) the
+pick re-made every day on the days before only and judged that day, top 5 / 10 / 20 against every ranked wallet, for all coins,
+token coins and SOL coins, with the picked exit and qqq's; WORKS only if better on 2 of 3 days or more and the gain's 90% interval
+(resampled by wallet-day) above 0.

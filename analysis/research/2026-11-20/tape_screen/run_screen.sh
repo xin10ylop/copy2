@@ -6,6 +6,8 @@
 #   sss show     print the last result again
 #   sss enter    wait, then enter? (../../2026-12-01/sss/enter.py): from the copies the last sss saved, a few minutes
 #   sss check [config]  live against the tape's replay, trade by trade (../../2026-12-01/sss/calib.py; default qqq's long.toml)
+#   sss proof    does picking wallets work? every unit's live result against the tape's forecast before its start, and the
+#                pick re-made day by day on unseen days (../../2026-12-01/sss/proof.py; 5-10 minutes the first time)
 # The 12 modes before (all, wallets, slices, grid, match, features, discover, paths, pick, risk, floats, the old screen) are
 # gone from the command; their scripts stay in git (this file's history up to Dec 1).
 D=/var/lib/rugsnipe-screen; O=$D/sss; U=rugsnipe-screen
@@ -25,6 +27,11 @@ if [ "$1" = show ]; then
 fi
 cd ~/rugsnipe || exit 1
 sudo -v || exit 1
+if [ "$1" = proof ]; then
+  sudo test -s $O/copies.pkl || { echo "no saved copies yet: run sss first"; exit 1; }
+  sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I analysis/research/2026-12-01/sss/proof.py $O /var/lib/rugsnipe-tape /etc/rugsnipe | sudo tee $O/proof.txt
+  exit 0
+fi
 if [ "$1" = check ]; then
   sudo test -s $O/copies.pkl || { echo "no saved copies yet: run sss first"; exit 1; }
   sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I analysis/research/2026-12-01/sss/calib.py $O "${2:-/etc/rugsnipe/long.toml}" 25
