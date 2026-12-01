@@ -1153,3 +1153,25 @@ fn sol_coin_copies_take_their_own_exits_with_sol_exits() {
         }
     }
 }
+
+#[test]
+fn a_sell_file_from_the_hybrid_helper_sells_the_open_copy() {
+    let mut e = opened("hybrid");
+    let mint = e.book.positions[0].mint.clone();
+    let dir = std::path::Path::new(&e.cfg.state_dir).join("SELL");
+    std::fs::create_dir_all(&dir).unwrap();
+    // a file for a coin we do not hold: removed, nothing sold
+    std::fs::write(dir.join("So11111111111111111111111111111111111111112"), b"").unwrap();
+    e.on_tick(now_ms() + 1_000);
+    assert_eq!(e.book.positions[0].state, State::Open);
+    assert!(std::fs::read_dir(&dir).unwrap().next().is_none(), "the stray file is removed");
+    // the coin's file: out at once with the reason hybrid, the file removed
+    std::fs::write(dir.join(&mint), b"").unwrap();
+    e.on_tick(now_ms() + 2_000);
+    let p = &e.book.positions[0];
+    assert_eq!((p.state, p.reason), (State::Selling, Some(Reason::Hybrid)));
+    assert!(std::fs::read_dir(&dir).unwrap().next().is_none());
+    land_sell(&mut e);
+    assert_eq!(e.book.positions[0].state, State::Closed);
+    assert_eq!(e.book.positions[0].reason, Some(Reason::Hybrid));
+}

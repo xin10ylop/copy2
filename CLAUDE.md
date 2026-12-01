@@ -196,6 +196,13 @@ Wallet 4's strategies:
   60-90 s exit lost -2% to -36%, the bbb / eee pattern; hhh: 10 real -0.3620 SOL, the wallet itself losing on 4 of the 5 coins it sold).
   **Since Nov 30: wallet 4's unit (`qqq`) has no daily stop** (`daily_stop_sol = 100`, in effect off; the owner: "remove the stop loss
   it can recover", after it held qqq from 02:53 UTC at -2.01 SOL on 10 trades, wallet 4 itself losing on 7 of 9; 0 would stop every buy).
+  **Since Dec 1 (UTC, morning; the owner: "BUILD IT LIVE, now no paper"): the hybrid exit, live** on qqq, rrr, uuu, yyy, iii, kkk
+  (`/etc/rugsnipe/hybrid-units`, `config/hybrid-units.live`; not xxx, ttt, hhh): the helper `rugsnipe-hybrid` (`deploy/bin/`, run by
+  /opt/rugsnipe/rvenv, model `/var/lib/rugsnipe-hybrid/model.pkl` from `analysis/research/2026-11-30/features/d5_train.py`) reads the tape
+  live and, while a copy is under 2x our fill, puts SELL/<coin> in the unit's folder when the run-or-dump model says dump (P(dump) -
+  P(run) > 0.65); the unit sells it at once, reason `hybrid` (new code, docs/20 §3). Its test: half 2 +5.4% a copy against +2.7%,
+  walk-forward 8 of 8 days, it holds at 1-4 slots of delay (`sss paths hybrid`). `/var/lib/rugsnipe-hybrid/OFF` = log only; its log:
+  `sudo journalctl -u rugsnipe-hybrid`.
   **Since Dec 1 (UTC, ~02:20): every running unit's stake halved** (the owner, after -5 SOL in a day: qqq, rrr, uuu, iii 1.0 -> 0.5
   SOL, daily stops 2.0 -> 1.0, qqq's stays off; ttt, yyy, kkk, xxx, nnn 0.5 -> 0.25, daily stops 1.0 -> 0.5; hhh stays 0.25) until the
   exit work (`analysis/research/2026-11-30/features/`, `sss paths`) or a pick rule is proven. **6HpWkb1D's unit (`nnn`) stopped and

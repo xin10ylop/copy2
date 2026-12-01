@@ -67,6 +67,8 @@ pub struct Engine {
     sol_balance: u64,
     floats: HashMap<Pubkey, u64>,
     last_refresh_ms: u64,
+    /// The last look into `SELL/` (the hybrid exit's files), at most every 100 ms.
+    last_hybrid_ms: u64,
     last_save_ms: u64,
     watched: BTreeSet<Pubkey>,
     /// The dip entry (`dip_drop`): its buys waiting for the dip, each with its deadline (unix ms).
@@ -135,6 +137,7 @@ impl Engine {
             sol_balance: 0,
             floats: HashMap::new(),
             last_refresh_ms: 0,
+            last_hybrid_ms: 0,
             last_save_ms: 0,
             watched: BTreeSet::new(),
             dips: vec![],
@@ -1424,6 +1427,31 @@ impl Engine {
                 Act::Exit(r) => {
                     self.exit(i, r, now);
                     changed = true;
+                }
+            }
+        }
+        // the hybrid exit (Dec 1): a file named for the coin in `SELL/`, put
+        // there by the box's rugsnipe-hybrid helper, sells an open copy now;
+        // every file is removed once read (a coin not open here is ignored)
+        if now.saturating_sub(self.last_hybrid_ms) >= 100
+            && self.book.positions.iter().any(|p| p.state == State::Open)
+        {
+            self.last_hybrid_ms = now;
+            let dir = std::path::Path::new(&self.cfg.state_dir).join("SELL");
+            if let Ok(rd) = std::fs::read_dir(&dir) {
+                let names: Vec<String> = rd
+                    .filter_map(|e| e.ok())
+                    .filter_map(|e| e.file_name().into_string().ok())
+                    .collect();
+                for name in names {
+                    let _ = std::fs::remove_file(dir.join(&name));
+                    if let Some(i) = self.book.positions.iter().position(|p| {
+                        p.state == State::Open && p.mint == name && !p.is_dip() && now >= p.sell_next_ms
+                    }) {
+                        println!("long hybrid #{} {}: the helper's sell signal", self.book.positions[i].id, &name[..8.min(name.len())]);
+                        self.exit(i, Reason::Hybrid, now);
+                        changed = true;
+                    }
                 }
             }
         }

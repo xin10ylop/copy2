@@ -1,0 +1,34 @@
+# rugsnipe-hybrid: the hybrid exit's helper (Dec 1; analysis/research/2026-11-30/features/, deploy/bin/rugsnipe-hybrid).
+# It reads the pump.fun tape as it is written, judges each open copy of the units in /etc/rugsnipe/hybrid-units with the
+# run-or-dump model (/var/lib/rugsnipe-hybrid/model.pkl, d5_train.py) and, while a copy is under 2x our fill, puts a file
+# named for the coin in the unit's SELL/ folder when the model says dump; the unit sells it at once (reason `hybrid`).
+# /var/lib/rugsnipe-hybrid/OFF = log only. Runs as rugsnipe (the units' user: it may write into their state folders).
+[Unit]
+Description=rugsnipe hybrid exit helper (the run-or-dump model cuts our copies under 2x, Dec 1)
+PartOf=rugsnipe.target
+Wants=network-online.target
+After=network-online.target rugsnipe-tape.service
+ConditionPathExists=/etc/rugsnipe/hybrid-units
+ConditionPathExists=/var/lib/rugsnipe-hybrid/model.pkl
+
+[Service]
+Type=simple
+User=rugsnipe
+Group=rugsnipe
+StateDirectory=rugsnipe-hybrid
+StateDirectoryMode=0750
+WorkingDirectory=/var/lib/rugsnipe-hybrid
+ExecStart=/opt/rugsnipe/rvenv/bin/python -I /opt/rugsnipe/src/deploy/bin/rugsnipe-hybrid
+Restart=always
+RestartSec=5
+UMask=0027
+MemoryMax=3G
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ReadWritePaths=-/var/lib/rugsnipe-long -/var/lib/rugsnipe-long-3xe -/var/lib/rugsnipe-long-6lw -/var/lib/rugsnipe-long-6nn -/var/lib/rugsnipe-long-gqw -/var/lib/rugsnipe-long-bng -/var/lib/rugsnipe-long-2gj -/var/lib/rugsnipe-long-cnq -/var/lib/rugsnipe-long-hlz
+
+[Install]
+WantedBy=rugsnipe.target

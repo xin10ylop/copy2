@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+# rugsnipe-hybrid: the hybrid exit, live (Dec 1; the owner: "BUILD IT LIVE, now no paper"). It reads the box's pump.fun tape as
+# it is written (/var/lib/rugsnipe-tape), follows every buy of the copied wallets of the units listed in
+# /etc/rugsnipe/hybrid-units, and for each copy a unit holds it takes the same measurements the test took
+# (analysis/research/2026-11-30/features/hyb_feats.py, checked equal by check_parity.py) at the same moments (a sale of 0.5+
+# SOL, a sale by a top-10 holder / the creator / the copied wallet / a known wallet, a 3%+ drop, every 2 s for 2 min, 10 s
+# after). While the copy has not reached 2x our fill, if the model (d5_train.py) puts P(dump) - P(run) over 0.65, it puts a
+# file named for the coin in the unit's SELL/ folder; the unit sells it at once (reason `hybrid`, engine.rs). After 2x the
+# unit's own exits decide. /var/lib/rugsnipe-hybrid/OFF = log what it would sell, write nothing.
+#   /opt/rugsnipe/rvenv/bin/python -I rugsnipe-hybrid        (systemd: rugsnipe-hybrid.service, user rugsnipe)
+import collections, glob, gzip, heapq, json, os, pickle, sys, time, tomllib, urllib.request
+import numpy as np
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+for p_ in (os.path.join(HERE, "..", "..", "analysis", "research", "2026-11-30", "features"), "/opt/rugsnipe/src/analysis/research/2026-11-30/features"):
+    if os.path.exists(os.path.join(p_, "hyb_feats.py")): sys.path.insert(0, p_); break
+import hyb_feats as H  # noqa: E402
+
+TAPE = os.environ.get("HYB_TAPE", "/var/lib/rugsnipe-tape"); HOME = os.environ.get("HYB_HOME", "/var/lib/rugsnipe-hybrid")
+UNITS_FILE = os.environ.get("HYB_UNITS", "/etc/rugsnipe/hybrid-units"); ETC = os.environ.get("HYB_ETC", "/etc/rugsnipe")
+OURW = "Eao8T2Pk2aDzPWUFCA8si7oWd5ndFKfnX3HjYMpERst6"; SOLQ = "11111111111111111111111111111111"; WSOL = "So11111111111111111111111111111111111111112"
+WARM_H = 3          # hours of tape read at the start (the holders, the fresh traders)
+MAXN, MAXAGE = 1500, 1800
+log = lambda *a: print(*a, flush=True)
+uid = lambda w: hash(w) & 0x7FFFFFFFFFFFFFFF   # (compared only, as the test's hashed traders)
+
+M = pickle.load(open(os.path.join(HOME, "model.pkl"), "rb"))
+MODEL, A_CAP, THR = M["model"], M["a_cap"], float(os.environ.get("HYB_THR", M["threshold"])); CL = list(MODEL.classes_)
+assert M["names"] == list(H.NAMES), "the model was taught on other measurements than hyb_feats.py's"
+log(f"hybrid: model of {M['built']} ({M['trained_on']:,} copies), cuts under {A_CAP}x our fill at P(dump) - P(run) > {THR}")
+
+# ---- the units, the known and good wallets
+UNITS = {}
+for line in open(UNITS_FILE):
+    u = line.split("#")[0].strip()
+    if not u: continue
+    c = tomllib.load(open(os.path.join(ETC, f"{u}.toml"), "rb"))
+    UNITS[u] = dict(wallet=c["copy_wallet"], state=c.get("state_dir", f"/var/lib/rugsnipe-{u}"))
+TRACK = collections.defaultdict(list)
+for u, x in UNITS.items(): TRACK[x["wallet"]].append(u)
+KNOWN = set()
+for f in glob.glob(os.path.join(ETC, "long*.toml")):
+    try: KNOWN.add(tomllib.load(open(f, "rb"))["copy_wallet"])
+    except Exception: pass
+GOOD = set()
+try: GOOD = {d_["wallet"] for d_ in json.load(open("/var/lib/rugsnipe-screen/screen_top.json"))}
+except Exception: pass
+log(f"hybrid: units {', '.join(f'{u} ({x['wallet'][:8]})' for u, x in UNITS.items())}; {len(KNOWN)} known, {len(GOOD)} good wallets")
+
+# ---- quote token prices (SOL per raw unit), from Jupiter, every 30 min
+RATE = {SOLQ: 1.0}; RATE_T = 0
+def prices(quotes):
+    global RATE_T
+    ids = [q for q in quotes if q != SOLQ][:150]
+    try:
+        pr = {}
+        for i in range(0, len(ids), 40):
+            pr.update({k: v for k, v in json.load(urllib.request.urlopen("https://lite-api.jup.ag/price/v3?ids=" + ",".join(ids[i:i + 40] + [WSOL]), timeout=15)).items() if v})
+        su = (pr.get(WSOL) or {}).get("usdPrice")
+        for q in ids:
+            v = pr.get(q) or {}
+            if su and v.get("usdPrice") and v.get("decimals") is not None: RATE[q] = v["usdPrice"] / su * 1e9 / 10 ** v["decimals"]
+    except Exception as ex: log(f"hybrid: prices not refreshed ({ex!r})")
+    RATE_T = time.time()
+
+# ---- the coins (as features_lib.upd keeps them) and the copied wallets' paths
+FS = {}; RECENTW = {}; GONE = set(); WARM_START = None
+W = {}              # (wallet, coin) -> its path from its buy
+BYMINT = collections.defaultdict(list)
+
+
+def upd(r):
+    m, t, u = r["mint"], r["ts"], r["user"]
+    s = FS.get(m)
+    if s is None:
+        s = FS[m] = dict(t0=t, dev=u, slot0=r["slot"], bund=set(), bal={}, tl=t, reborn=m in GONE)
+    s["tl"] = t
+    if r["is_buy"] and r["slot"] == s["slot0"]: s["bund"].add(u)
+    b = s["bal"]; tok = r["tok"] or 0
+    if b is not None:
+        if r["is_buy"]: b[u] = b.get(u, 0.0) + tok
+        else: b[u] = b.get(u, 0.0) - tok
+    RECENTW[u] = t
+
+
+def watch(r, sol):
+    """a copied wallet's buy: its path starts here, with the holders as they were before it"""
+    m, u, t = r["mint"], r["user"], r["ts"]
+    if (u, m) in W: return
+    s = FS.get(m); whole = s is not None and s["t0"] > WARM_START + 1800 and not s["reborn"] and s["bal"] is not None
+    bal0 = {}
+    if whole:
+        bal0 = {uid(w): float(x) for x, w in heapq.nlargest(50, ((x, w) for w, x in s["bal"].items() if x > 0))}
+    W[(u, m)] = dict(wallet=u, mint=m, t0=t, slot0=r["slot"], vta=r["vtok"], rows=[], bal0=bal0, dev=uid(s["dev"]) if s else -1,
+                     bund={uid(w) for w in s["bund"]} if whole else set(), done=set(), off=set())
+    BYMINT[m].append((u, m))
+
+
+def add_row(r, fresh):
+    t, u = r["ts"], r["user"]   # (our own wallet's trades stay in, as they were in the paths the model was taught on)
+    rate = RATE.get(r["quote_mint"])
+    if rate is None: return
+    q = (r["quote_amount"] or 0) * rate / 1e9
+    for key in BYMINT.get(r["mint"], ()):
+        w = W[key]
+        if len(w["rows"]) >= MAXN or t - w["t0"] > MAXAGE: continue
+        w["rows"].append((r["slot"], t - w["t0"], uid(u), bool(r["is_buy"]), q, float(r["tok"] or 0),
+                          (w["vta"] / r["vtok"]) ** 2 if r["vtok"] else np.nan, 1 if fresh else 0,
+                          (1 if u in KNOWN else 0) | (2 if u in GOOD else 0), r["vtok"], r["vquote"],
+                          (r["fee_bps"] or 0) + 1e4 * (r["creator_fee"] or 0) / max(1, r["quote_amount"] or 1), rate))
+
+
+def prune(now):
+    for m in [m for m, s in FS.items() if s["tl"] < now - 7200 and s["bal"] is not None]: FS[m]["bal"] = None
+    for m in [m for m, s in FS.items() if s["tl"] < now - 6 * 3600]: del FS[m]; GONE.add(m)
+    for w in [w for w, lt in RECENTW.items() if lt < now - 7200]: del RECENTW[w]
+    for k in [k for k, w in W.items() if w["t0"] < now - 2400]:
+        BYMINT[k[1]].remove(k); del W[k]
+        if not BYMINT[k[1]]: del BYMINT[k[1]]
+
+
+# ---- the units' open copies
+OPEN = {}           # (unit, coin) -> the position's numbers
+MT = {}
+
+
+def positions():
+    for u, x in UNITS.items():
+        f = os.path.join(x["state"], "positions.json")
+        try: mt = os.path.getmtime(f)
+        except OSError: continue
+        if MT.get(u) == mt: continue
+        MT[u] = mt
+        try: ps = json.load(open(f)).get("positions", [])
+        except Exception: continue
+        live = set()
+        for p in ps:
+            if p.get("state") != "open" or p.get("leg") == "dip" or p.get("paper"): continue
+            k = (u, p["mint"]); live.add(k)
+            OPEN[k] = dict(id=p["id"], tokens=float(p.get("tokens") or 0), stake=float(p.get("stake_lamports") or 0) / 1e9,
+                           prem=float(p.get("entry_px") or 0), its_slot=int(p.get("its_slot") or 0))
+        for k in [k for k in OPEN if k[0] == u and k not in live]: del OPEN[k]
+
+
+def decide(u, m, now):
+    """the model at the coin's newest trade, if that trade is a snapshot moment; the SELL file if it says dump"""
+    w = W.get((UNITS[u]["wallet"], m)); o = OPEN.get((u, m))
+    if w is None or o is None or not w["rows"] or o["prem"] <= 0 or o["tokens"] <= 0: return
+    if (u, m) in w["done"] or (u, m) in w["off"]: return
+    R = w["rows"]; n = len(R)
+    sl = np.array([x[0] for x in R]); its_slot = R[0][0]
+    later = np.flatnonzero(sl > its_slot)
+    if not len(later): return
+    e = int(later[0]); i = n - 1
+    if i < e: return
+    a = np.array([x[1] for x in R], float); uu = np.array([x[2] for x in R], np.int64); b = np.array([x[3] for x in R], bool)
+    q = np.array([x[4] for x in R], float); tk = np.array([x[5] for x in R], float); p = np.array([x[6] for x in R], float)
+    fr = np.array([x[7] for x in R], np.int8); kf = np.array([x[8] for x in R], np.int8)
+    # the snapshot moment: an event at this trade, or the first trade at or after a grid mark
+    rp = H.replay(uu, b, tk, e, w["bal0"], w["bund"], w["dev"], uid(w["wallet"]))
+    sell = not b[i]
+    ev = (sell and q[i] >= 0.5) or (sell and int(uu[i]) in (rp["top10"] | {w["dev"], uid(w["wallet"])})) or (sell and kf[i] > 0) \
+        or (i > 0 and p[i] < 0.97 * p[i - 1])
+    marks = np.concatenate([a[e] + np.arange(0, 120, 2), a[e] + np.arange(120, 1800, 10)])
+    grid = (i == e) or bool(((marks > a[i - 1]) & (marks <= a[i])).any())
+    if not (ev or grid): return
+    # our copy's value if sold at this trade (% of the stake, the test's costs), as the model was taught
+    vt, vq, bps, rate = R[i][9], R[i][10], R[i][11], R[i][12]
+    out = (vq - vt * vq / (vt + o["tokens"])) * (1 - bps / 1e4) * rate / 1e9 if vt and vq else np.nan
+    v = np.full(n, np.nan); v[i] = (((out / o["stake"] - 1) * 100 - 1.28) / 100 * H.STAKE) if o["stake"] else np.nan
+    cs_ = H.prepare(a, b, q, p, fr, kf, e, rp)
+    row = H.row_at(i, a, q, p, v, e, o["prem"], rp, cs_)
+    peak = row[H.NAMES.index("peak_vs_fill")]
+    if peak >= A_CAP:
+        w["off"].add((u, m)); log(f"hybrid {u} #{o['id']} {m[:8]}: reached {peak:.2f}x our fill, the unit's own exits from here"); return
+    pr = MODEL.predict_proba(np.array([row], np.float32))[0]
+    score = (pr[CL.index(0)] if 0 in CL else 0.0) - (pr[CL.index(2)] if 2 in CL else 0.0)
+    if score > THR:
+        w["done"].add((u, m))
+        off = os.path.exists(os.path.join(HOME, "OFF"))
+        if not off:
+            d_ = os.path.join(UNITS[u]["state"], "SELL"); os.makedirs(d_, exist_ok=True)
+            open(os.path.join(d_, m), "w").close()
+        log(f"hybrid {'SELL' if not off else 'would sell (OFF)'} {u} #{o['id']} {m[:8]}: P(dump) - P(run) {score:+.2f}, "
+            f"{row[2]:.2f}x our fill, peak {peak:.2f}x, {int(row[1])} s after our entry, the tape {now - R[i][1] - w['t0']:.1f} s behind")
+
+
+# ---- the tape: the last WARM_H hours, then followed as it is written
+def tape_files(since_h):
+    fs = []
+    for f in glob.glob(os.path.join(TAPE, "tape_*.jsonl*")):
+        if "broken" in f: continue
+        try: h = int(os.path.basename(f).split("_")[1])
+        except Exception: continue
+        if h >= since_h: fs.append((os.path.basename(f).split("_")[1], f))
+    return [f for _, f in sorted(fs)]
+
+
+def handle(r, live):
+    if r.get("k") != "t" or not (1.7e9 < (r.get("ts") or 0) < 1.9e9): return
+    u, m = r["user"], r["mint"]
+    fresh = (lambda lt: lt is None or lt < r["ts"] - 7200)(RECENTW.get(u))
+    if r["is_buy"] and u in TRACK:
+        rate = RATE.get(r["quote_mint"])
+        if rate and (r["quote_amount"] or 0) * rate / 1e9 >= 0.1: watch(r, None)
+    add_row(r, fresh)
+    upd(r)
+    if live and m in BYMINT:
+        for u_ in [x for x in UNITS if (x, m) in OPEN]:
+            try: decide(u_, m, time.time())
+            except Exception as ex: log(f"hybrid: {u_} {m[:8]} not judged ({ex!r})")
+
+
+def main():
+    global WARM_START
+    since = time.strftime("%Y%m%d%H", time.gmtime(time.time() - WARM_H * 3600))
+    quotes = collections.Counter(); WARM_START = time.time() - WARM_H * 3600
+    files = tape_files(int(since)); log(f"hybrid: reading {len(files)} tape files from {since} UTC")
+    for f in files[:2]:   # the commonest quote tokens, priced before the replay
+        op = gzip.open if f.endswith(".gz") else open
+        with op(f, "rt") as fh:
+            for k_, l in enumerate(fh):
+                if k_ > 300_000: break
+                try: quotes[json.loads(l).get("quote_mint")] += 1
+                except Exception: pass
+    prices([q for q, _ in quotes.most_common(150) if q])
+    pos = {}
+    for f in files:
+        op = gzip.open if f.endswith(".gz") else open
+        with op(f, "rt") as fh:
+            for l in fh:
+                try: handle(json.loads(l), False)
+                except Exception: pass
+            if not f.endswith(".gz"): pos[f] = fh.tell()
+    log(f"hybrid: warm, {len(FS):,} coins, {len(W)} copied buys followed; live")
+    buf = collections.defaultdict(str); last_scan = last_beat = last_prune = 0; n_rows = 0
+    while True:
+        now = time.time()
+        if now - last_scan > 5:
+            for f in tape_files(int(time.strftime("%Y%m%d%H", time.gmtime(now - 3600)))):
+                if not f.endswith(".gz") and f not in pos: pos[f] = 0
+            last_scan = now
+        if now - RATE_T > 1800: prices(list(RATE))
+        positions()
+        got = False
+        for f in list(pos):
+            try:
+                with open(f, "r") as fh:
+                    fh.seek(pos[f]); chunk = fh.read(); pos[f] = fh.tell()
+            except OSError:
+                del pos[f]; continue
+            if not chunk: continue
+            got = True; data = buf[f] + chunk; lines = data.split("\n"); buf[f] = lines[-1]
+            for l in lines[:-1]:
+                try: handle(json.loads(l), True); n_rows += 1
+                except Exception: pass
+        if now - last_prune > 600: prune(now); last_prune = now
+        if now - last_beat > 60:
+            log(f"hybrid: alive, {n_rows:,} trades in the last minute, {len(OPEN)} open copies judged, {len(W)} copied buys followed")
+            n_rows = 0; last_beat = now
+        if not got: time.sleep(0.05)
+
+
+if __name__ == "__main__":
+    main()

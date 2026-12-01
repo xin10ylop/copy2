@@ -51,6 +51,10 @@ pub enum Reason {
     Stall,
     /// The trailing stop (`trail`): `drop` under the high, once it passed `arm`.
     Trail,
+    /// The hybrid exit (Dec 1): the box's `rugsnipe-hybrid` helper put a file named
+    /// for the coin in the unit's `SELL/` folder (its run-or-dump model said dump,
+    /// the copy under 2x our fill; `analysis/research/2026-11-30/features/`).
+    Hybrid,
 }
 
 impl Reason {
@@ -65,6 +69,7 @@ impl Reason {
             Self::Pressure => "sell_pressure",
             Self::Stall => "stall",
             Self::Trail => "trail",
+            Self::Hybrid => "hybrid",
         }
     }
 }

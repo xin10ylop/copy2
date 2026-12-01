@@ -259,6 +259,13 @@ within a slot** (`exits_pess.py`):
 - **Measured on mainnet** (simulation from our wallet, a 2-hop wSOL route): buy 1,088 bytes, 166k compute units; buy
   and sell back in one transaction 1,158 bytes; the round trip costs about 3% at 1 SOL (the backtest charged 5.1%).
 
+- **Dec 1: the hybrid exit (`Reason::Hybrid`, `hybrid`).** A file named for the coin in the unit's `SELL/` folder sells an
+  open copy (not the dip leg) at once; every file there is removed once read, a coin not open is ignored; looked at
+  every 100 ms while a copy is open. The files come from the box's `rugsnipe-hybrid` helper (`deploy/bin/rugsnipe-hybrid`,
+  unit `rugsnipe-hybrid`): the run-or-dump model of `analysis/research/2026-11-30/features/` (d4_paths.py, d5_train.py,
+  the measurements in hyb_feats.py, equal to the test's by check_parity.py) may cut a copy under 2x our fill when
+  P(dump) - P(run) > 0.65; after 2x the unit's own exits. Engine test: `a_sell_file_from_the_hybrid_helper_sells_the_open_copy`.
+
 ## 4. Runbook (fra1)
 
 ```
