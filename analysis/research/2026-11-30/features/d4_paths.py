@@ -217,6 +217,9 @@ def rows_of(cs_, bi):
     return (np.vstack(Xs), np.concatenate(Ys), np.concatenate(Cs)) if Xs else (np.zeros((0, len(NAMES)), np.float32), np.zeros(0), np.zeros(0))
 
 
+_NFIT = [0]
+
+
 def fit(X, y):
     if len(y) > 1_200_000:
         k_ = np.random.default_rng(3).choice(len(y), 1_200_000, replace=False); X, y = X[k_], y[k_]
@@ -226,7 +229,7 @@ def fit(X, y):
     for j in range(X.shape[1]):   # (a measurement empty or constant on these rows: the trees' binning fails on it; zeros, never split on)
         col = X[:, j]; v_ = col[~np.isnan(col)]
         if v_.size == 0 or np.unique(v_[:5000]).size < 2 and np.unique(v_).size < 2: X[:, j] = 0.0
-    m.fit(X, y); return m
+    m.fit(X, y); _NFIT[0] += 1; m._sid = _NFIT[0]; return m
 
 
 def score(m, X):
@@ -235,10 +238,24 @@ def score(m, X):
     return g(0) - g(2)
 
 
+_SCORES = {}
+
+
+def scores_of(m, cs_):
+    """P(dump) - P(run) at every snapshot of these copies, predicted ONCE per model and copy (Dec 1: the first box run asked
+    the model again for every threshold, take profit and day, hundreds of thousands of small calls)"""
+    need = [c for c in cs_ if (m._sid, c) not in _SCORES]
+    if need:
+        X_ = np.vstack([CD[c]["X"] for c in need]); sc_ = score(m, X_); o_ = 0
+        for c in need:
+            k_ = len(CD[c]["X"]); _SCORES[(m._sid, c)] = sc_[o_:o_ + k_]; o_ += k_
+    return {c: _SCORES[(m._sid, c)] for c in cs_}
+
+
 def run(m, cs_, thr, cap, dslot=1):
-    out = []
+    out = []; SC = scores_of(m, cs_)
     for c in cs_:
-        x = CD[c]; sc = score(m, x["X"]); end = x["ends"][cap]; val = None
+        x = CD[c]; sc = SC[c]; end = x["ends"][cap]; val = None
         for k_, i in enumerate(x["snap"]):
             if end is not None and i >= end: break
             if sc[k_] > thr: val = x["vr"][exec_at_(x, int(i), dslot)]; break
