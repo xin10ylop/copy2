@@ -131,7 +131,7 @@ fi
 if [ "$1" = paths ]; then
   UP=rugsnipe-paths; PO=$D/paths.txt
   if [ "$2" = show ]; then cat $PO 2>/dev/null || echo "no result yet"; exit 0; fi
-  PARG=""; [ "$2" = hybrid ] && PARG=hybrid   # Dec 1: `sss paths hybrid` = sections 1, 9 and 10 only (the hybrid's checks)
+  PARG=""; case "$2" in hybrid|ath) PARG=$2;; esac   # Dec 1: `sss paths hybrid` = 1, 9, 10 (the hybrid's checks); `sss paths ath` = 11 alone, minutes
   cd ~/rugsnipe || exit 1; git pull --ff-only -q && git log --oneline -1; sudo -v || exit 1
   [ -s $D/paths.npz ] || { echo "no saved trade paths yet: run sss features first"; exit 1; }
   if [ ! -x /opt/rugsnipe/rvenv/bin/python ]; then

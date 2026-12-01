@@ -289,6 +289,50 @@ def procedure(shuffle=False):
     return fit(X, y), best
 
 
+# 11. SELLERS AT A NEW ALL-TIME HIGH (Dec 1; the owner: "i think when a coin reaches all time high ppl start selling"): sell when,
+# within W s of the coin's latest new high (its peak since our buy, at A x our fill or more), the other wallets have sold X SOL
+# more than they bought, or K more sales than buys, since that high; added to the standard exit (the earlier wins), the sale
+# one slot after the decision. Every setting fixed before the run; the pick on half 1 (the good wallets' copies), half 2 per
+# unit. `d4_paths.py paths.npz ath` runs this alone, in minutes (no model).
+def ath_exits(c, rules):
+    o, n, e = int(d["c_off"][c]), int(d["c_n"][c]), int(d["c_entry"][c]); x = CD[c]
+    a, b_, q, p, u = AGE[o + e:o + n], ISB[o + e:o + n].astype(bool), SOL[o + e:o + n], PXI[o + e:o + n], UID[o + e:o + n]
+    prem = float(d["c_prem"][c]); oth = u != int(cw[c]); nr = len(a)
+    pk = np.maximum.accumulate(p); newhi = np.concatenate([[True], pk[1:] > pk[:-1]]); ia = np.arange(nr)
+    h = np.maximum.accumulate(np.where(newhi, ia, 0))
+    C = np.concatenate([[0.0], np.cumsum(np.where(oth & ~b_, q, 0.0) - np.where(oth & b_, q, 0.0))])
+    K = np.concatenate([[0], np.cumsum((oth & ~b_).astype(int) - (oth & b_).astype(int))])
+    net = C[ia + 1] - C[h + 1]; cnt = K[ia + 1] - K[h + 1]; since = a - a[h]; std_i = x["std"][1]; out = []
+    for W, kind, X, A in rules:
+        cond = (since <= W) & (pk / prem >= A) & ((net >= X) if kind == "sol" else (cnt >= X)) & (ia > h)
+        i = first(cond)
+        out.append(pc(x["vr"][min(exec_at_(x, i, 1), std_i) if i is not None else std_i]))
+    return out
+
+
+RULES = [(W, kind, X, A) for W in (10, 30, 60) for kind, Xs in (("sol", (0.5, 1.0, 2.0)), ("count", (3, 5, 10))) for X in Xs
+         for A in (1.0, 1.3, 1.5, 2.0)]
+if len(sys.argv) > 2 and sys.argv[2] == "ath":
+    print(f"\n11. SELLERS AT A NEW ALL-TIME HIGH ({len(RULES)} rules, each added to the standard exit; % a copy, without the best 2%):")
+    R1 = np.array([ath_exits(c, RULES) for c in h1]); R2 = np.array([ath_exits(c, RULES) for c in h2]); RU = np.array([ath_exits(c, RULES) for c in u2])
+    s1_ = np.array([pc(CD[c]["vr"][CD[c]["std"][1]]) for c in h1]); s2_ = np.array([pc(CD[c]["vr"][CD[c]["std"][1]]) for c in h2])
+    su_ = np.array([pc(CD[c]["vr"][CD[c]["std"][1]]) for c in u2])
+    lab_ = lambda r: f"within {r[0]:2d} s of a new high at {r[3]}x+: {'net ' + str(r[2]) + ' SOL sold' if r[1] == 'sol' else str(r[2]) + ' more sales than buys'}"
+    print(f"   {'the standard alone':58s} half 1 {s1_.mean():+6.1f} ({wo(s1_):+6.1f}) | half 2 {s2_.mean():+6.1f} ({wo(s2_):+6.1f}) | our units {su_.mean():+6.1f}")
+    for j in np.argsort(-R1.mean(0))[:12]:
+        print(f"   {lab_(RULES[j]):58s} half 1 {R1[:, j].mean():+6.1f} ({wo(R1[:, j]):+6.1f}) | half 2 {R2[:, j].mean():+6.1f} ({wo(R2[:, j]):+6.1f}) | our units {RU[:, j].mean():+6.1f}")
+    jb = int(np.argmax(R1.mean(0)))
+    print(f"   the pick on half 1: {lab_(RULES[jb])}: half 2 {R2[:, jb].mean():+.1f} ({wo(R2[:, jb]):+.1f}) against the standard {s2_.mean():+.1f} ({wo(s2_):+.1f}); "
+          f"better on {sum(1 for x_ in sorted(set(day[h2])) if R2[day[h2] == x_, jb].mean() > s2_[day[h2] == x_].mean())} of {len(set(day[h2]))} days; "
+          f"rules better than the standard on half 2: {int((R2.mean(0) > s2_.mean()).sum())} of {len(RULES)}")
+    print("   our units one by one, half 2 (the half-1 pick against each unit's own exit):")
+    for i_, un in enumerate(UN):
+        cc = [k_ for k_, c in enumerate(u2) if unit_of[c] == i_]
+        if len(cc) < 5: continue
+        own = pc(d["c_w4"][u2[cc]]) if UX[i_] == "w4" else su_[cc]
+        print(f"   {un:4s} {len(cc):4d} copies: the rule {RU[cc, jb].mean():+6.1f}% (w/o 2% {wo(RU[cc, jb]):+6.1f}), its own ({UX[i_]}) {own.mean():+6.1f}% (w/o 2% {wo(own):+6.1f})")
+    sys.exit()
+
 m, (bi, cap, thr) = procedure()
 mine = run(m, h2, thr, cap); std2 = np.array([pc(CD[c]["vr"][CD[c]["std"][1]]) for c in h2]); w42 = pc(d["c_w4"][h2])
 print(f"\n1. HALF 2, the good wallets' copies (chosen inside half 1: barriers {BARRIERS[bi][0]}x / {BARRIERS[bi][1]}x, {cap}, "
