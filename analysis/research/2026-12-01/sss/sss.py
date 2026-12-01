@@ -111,7 +111,7 @@ for spec in RUNNING:
     cmd, f = spec.split(":")
     try: c = tomllib.load(open(os.path.join(ETC, f + ".toml"), "rb"))
     except Exception as ex: say(f"(unit {cmd}: {f}.toml not read: {ex!r})"); continue
-    UNITS.append(dict(cmd=cmd, file=f, wallet=c["copy_wallet"], floor=float(c.get("min_sol", 0.5)),
+    UNITS.append(dict(cmd=cmd, file=f, wallet=c["copy_wallet"], floor=float(c.get("min_sol", 0.5)), state=c.get("state_dir", f"/var/lib/rugsnipe-{f}"),
                       sol=bool(c.get("copy_sol_coins", True)), token=bool(c.get("copy_token_coins", True)),
                       stake=float(c.get("stake_sol", c.get("buy_sol", 0.5)) or 0.5)))
 UW = {u["wallet"] for u in UNITS}
@@ -352,7 +352,7 @@ for ds in (2, 4):
 
 # the scored copies, slim, for the entry test (`sss enter`, enter.py: a different question, run from these in minutes)
 try:
-    keep = ("wallet", "day", "sol", "prem", "refused", "pr", "ar", "vr", "slr", "si", "sc", "nr")
+    keep = ("wallet", "mint", "t", "day", "sol", "prem", "refused", "pr", "ar", "vr", "slr", "si", "sc", "nr")
     with open(os.path.join(OUT, "copies.pkl"), "wb") as f:
         pickle.dump(dict(V=V, half=half, floor=FLOOR, stake=STAKE, cost=COST, pmax=PMAX, fl=fl.tolist(), O_best=O[:, best].tolist(),
                          copies=[{k: c[k] for k in keep if k in c} for c in refs]), f, protocol=pickle.HIGHEST_PROTOCOL)
@@ -414,6 +414,42 @@ for un in UNITS:
         better = O[ib_, own].mean() > O[ib_, best].mean()
         say(f"      its own search (first half, {len(ia_)} copies): {vname(VARS[own])}: second half {O[ib_, own].mean():+6.1f} against the picked "
             f"{O[ib_, best].mean():+6.1f}: {'KEEP ITS OWN' if better else 'the shared one'}")
+
+# ---- 8. OUR LIVE TRADES WITH THE HYBRID (Dec 1; the owner: "for all the trades we took today, with the new model how would it
+# have changed, also for the full trades of every running wallet"). Each running unit's real closed trades on the scored days,
+# matched to the tape's copy of the same buy (its wallet, the coin). The hybrid as it runs now (cuts at 0.65 under 3x our fill),
+# with that day's walk-forward score (a model never taught on that day), its sale a slot after the decision: if it would have
+# sold before the bot's own sale, the trade moves by the tape's value at the cut minus the tape's value at the bot's sale (both
+# on the same path, % of our stake), times the trade's stake; otherwise the trade stays as it was. Trades the live hybrid
+# itself closed (reason hybrid, since Dec 1 09:49 UTC) stay as they were.
+LTH, LTA = 0.65, 3.0
+byk = {(c["wallet"], c["mint"]): c for c in scored}
+today = max(sdays)
+say(f"8. our live trades, as they were and with the hybrid as it runs now (0.65 under 3x, each day's walk-forward model), on the "
+    f"scored days ({dname(sdays[0])} on; today = {dname(today)} UTC), SOL:")
+say(f"   {'unit':5s} {'judged':>9s} {'live':>9s} {'w/ hybrid':>9s} | {'today live':>10s} {'w/ hybrid':>9s} | sold sooner: better / worse")
+T_ = [0, 0.0, 0.0, 0, 0.0, 0.0]
+for un in UNITS:
+    try: rows_ = [json.loads(l) for l in open(os.path.join(un["state"], "closed.jsonl")) if l.strip()]
+    except Exception as ex: say(f"   {un['cmd']}: its closed trades not read ({ex!r})"); continue
+    real = [p for p in rows_ if not p.get("paper") and not p.get("dropped") and p.get("closed_ms")]
+    n = nt = better = worse = 0; live = adj = lt = at = 0.0
+    for p in real:
+        c = byk.get((un["wallet"], p.get("mint")))
+        if c is None or c["refused"]: continue
+        net = (p.get("net_lamports") or 0) / 1e9; stake = (p.get("stake_lamports") or 0) / 1e9 or STAKE
+        t_exit = (p.get("sell_sent_ms") or p["closed_ms"]) / 1000
+        ie = first(c["t"] + c["ar"] >= t_exit); ie = c["nr"] - 1 if ie is None else ie
+        ic = model_cut(c, LTH, LTA); d = 0.0
+        if ic < ie and str(p.get("reason") or "").lower() != "hybrid":
+            d = (float(c["vr"][ic]) - float(c["vr"][ie])) / STAKE * stake
+            better += d > 0; worse += d < 0
+        n += 1; live += net; adj += net + d
+        if c["day"] == today: nt += 1; lt += net; at += net + d
+    say(f"   {un['cmd']:5s} {n:4d} of {len(real):<3d} {live:+9.4f} {adj:+9.4f} | {lt:+10.4f} {at:+9.4f} ({nt:2d}) | {better:3d} / {worse:<3d}")
+    T_ = [T_[0] + n, T_[1] + live, T_[2] + adj, T_[3] + nt, T_[4] + lt, T_[5] + at]
+say(f"   {'all':5s} {T_[0]:9d} {T_[1]:+9.4f} {T_[2]:+9.4f} | {T_[4]:+10.4f} {T_[5]:+9.4f} ({T_[3]:2d})")
+say("   (judged: the unit's real trades whose buy is on the scored tape days; the rest came before them or were not on the tape)")
 
 # ---- 7. the live model, taught on every day, with the picked settings
 m, zero, nrow = fit(built)
