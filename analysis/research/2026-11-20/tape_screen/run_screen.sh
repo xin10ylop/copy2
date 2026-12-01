@@ -11,12 +11,18 @@ D=/var/lib/rugsnipe-screen; O=$D/sss; U=rugsnipe-screen
 # the running units, check command:config file (Dec 1: xxx stopped)
 RUNNING_UNITS=qqq:long,rrr:long-3xe,ttt:long-6lw,yyy:long-6nn,uuu:long-gqw,iii:long-bng,hhh:long-2gj,kkk:long-cnq
 
+# (Dec 1: `git pull` replaced this file while bash was still reading the old one, so `sss` ran the old screen and `sss enter`
+# ran the copy from before `enter` existed: pull first, then start this script again from the pulled copy)
+if [ -z "$SSS_PULLED" ] && [ "$1" != show ]; then
+  cd ~/rugsnipe || exit 1
+  git pull --ff-only -q && git log --oneline -1
+  SSS_PULLED=1 exec bash ~/rugsnipe/analysis/research/2026-11-20/tape_screen/run_screen.sh "$@"
+fi
 if [ "$1" = show ]; then
   [ -s $O/sss.txt ] && cat $O/sss.txt || echo "no result yet"
   exit 0
 fi
 cd ~/rugsnipe || exit 1
-git pull --ff-only -q && git log --oneline -1
 sudo -v || exit 1
 if [ "$1" = enter ]; then
   sudo test -s $O/copies.pkl || { echo "no saved copies yet: run sss first"; exit 1; }
