@@ -8,7 +8,7 @@
 # file named for the coin in the unit's SELL/ folder; the unit sells it at once (reason `hybrid`, engine.rs). After 2x the
 # unit's own exits decide. /var/lib/rugsnipe-hybrid/OFF = log what it would sell, write nothing.
 #   /opt/rugsnipe/rvenv/bin/python -I rugsnipe-hybrid        (systemd: rugsnipe-hybrid.service, user rugsnipe)
-import collections, glob, gzip, heapq, json, os, pickle, sys, time, tomllib, urllib.request
+import collections, glob, gzip, heapq, json, os, pickle, sys, threading, time, tomllib, urllib.error, urllib.request
 import numpy as np
 
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -47,21 +47,38 @@ try: GOOD = {d_["wallet"] for d_ in json.load(open("/var/lib/rugsnipe-screen/scr
 except Exception: pass
 log(f"hybrid: units {', '.join(f'{u} ({x['wallet'][:8]})' for u, x in UNITS.items())}; {len(KNOWN)} known, {len(GOOD)} good wallets")
 
-# ---- quote token prices (SOL per raw unit), from Jupiter, every 30 min
-RATE = {SOLQ: 1.0}; RATE_T = 0
-def prices(quotes):
+# ---- quote token prices (SOL per raw unit), from Jupiter, every 30 min (a minute after a failure). Asked for the 150
+# commonest quote tokens on the tape (QSEEN), in its own thread so the tape is never held up. The bots share the keyless
+# API from this box, so a refusal (429) is retried after 2, 5, 10 s, and each batch's prices are kept even if a later one fails.
+# (Dec 1: the first start's single request was refused; the old code then asked only for the prices it held, SOL, and
+# never valued a token coin.)
+RATE = {SOLQ: 1.0}; RATE_T = 0; QSEEN = collections.Counter(); PR_BUSY = threading.Lock()
+def get_json(url):
+    for k, wait in enumerate((2, 5, 10, None)):
+        try: return json.load(urllib.request.urlopen(url, timeout=15))
+        except urllib.error.HTTPError as ex:
+            if ex.code != 429 or wait is None: raise
+            time.sleep(wait)
+def prices(quotes=None):
     global RATE_T
-    ids = [q for q in quotes if q != SOLQ][:150]
+    if not PR_BUSY.acquire(blocking=False): return False
     try:
-        pr = {}
+        ids = [q for q, _ in (quotes or QSEEN).most_common(150) if q and q != SOLQ]
+        got = fail = 0; su = None
         for i in range(0, len(ids), 40):
-            pr.update({k: v for k, v in json.load(urllib.request.urlopen("https://lite-api.jup.ag/price/v3?ids=" + ",".join(ids[i:i + 40] + [WSOL]), timeout=15)).items() if v})
-        su = (pr.get(WSOL) or {}).get("usdPrice")
-        for q in ids:
-            v = pr.get(q) or {}
-            if su and v.get("usdPrice") and v.get("decimals") is not None: RATE[q] = v["usdPrice"] / su * 1e9 / 10 ** v["decimals"]
-    except Exception as ex: log(f"hybrid: prices not refreshed ({ex!r})")
-    RATE_T = time.time()
+            try:
+                pr = {k: v for k, v in get_json("https://lite-api.jup.ag/price/v3?ids=" + ",".join(ids[i:i + 40] + [WSOL])).items() if v}
+            except Exception as ex:
+                fail += 1; log(f"hybrid: prices not refreshed for {len(ids[i:i + 40])} tokens ({ex!r})"); continue
+            su = (pr.get(WSOL) or {}).get("usdPrice") or su
+            for q in ids[i:i + 40]:
+                v = pr.get(q) or {}
+                if su and v.get("usdPrice") and v.get("decimals") is not None: RATE[q] = v["usdPrice"] / su * 1e9 / 10 ** v["decimals"]; got += 1
+            time.sleep(1)
+        RATE_T = time.time() - (1740 if fail else 0)
+        if fail or got: log(f"hybrid: {got} of {len(ids)} quote tokens priced" + (f", {fail} batch(es) refused: asked again in a minute" if fail else ""))
+        return not fail
+    finally: PR_BUSY.release()
 
 # ---- the coins (as features_lib.upd keeps them) and the copied wallets' paths
 FS = {}; RECENTW = {}; GONE = set(); WARM_START = None
@@ -198,7 +215,7 @@ def tape_files(since_h):
 
 def handle(r, live):
     if r.get("k") != "t" or not (1.7e9 < (r.get("ts") or 0) < 1.9e9): return
-    u, m = r["user"], r["mint"]
+    u, m = r["user"], r["mint"]; QSEEN[r.get("quote_mint")] += 1
     fresh = (lambda lt: lt is None or lt < r["ts"] - 7200)(RECENTW.get(u))
     if r["is_buy"] and u in TRACK:
         rate = RATE.get(r["quote_mint"])
@@ -212,7 +229,7 @@ def handle(r, live):
 
 
 def main():
-    global WARM_START
+    global WARM_START, RATE_T
     since = time.strftime("%Y%m%d%H", time.gmtime(time.time() - WARM_H * 3600))
     quotes = collections.Counter(); WARM_START = time.time() - WARM_H * 3600
     files = tape_files(int(since)); log(f"hybrid: reading {len(files)} tape files from {since} UTC")
@@ -223,7 +240,9 @@ def main():
                 if k_ > 300_000: break
                 try: quotes[json.loads(l).get("quote_mint")] += 1
                 except Exception: pass
-    prices([q for q, _ in quotes.most_common(150) if q])
+    for k_ in range(6):   # before the replay; a refusal waits and asks again, up to about a minute
+        if prices(quotes): break
+        time.sleep(10)
     pos = {}
     for f in files:
         op = gzip.open if f.endswith(".gz") else open
@@ -240,7 +259,7 @@ def main():
             for f in tape_files(int(time.strftime("%Y%m%d%H", time.gmtime(now - 3600)))):
                 if not f.endswith(".gz") and f not in pos: pos[f] = 0
             last_scan = now
-        if now - RATE_T > 1800: prices(list(RATE))
+        if now - RATE_T > 1800: RATE_T = now; threading.Thread(target=prices, daemon=True).start()
         positions()
         got = False
         for f in list(pos):
