@@ -210,6 +210,17 @@ Wallet 4's strategies:
   trades negative at 0.25 = STOP), and **45JhwE8F's (`vvv`) disabled at last** (its Nov 30 stop had not gone in; its wallet empty since
   Nov 29, no trade lost). Running: qqq, rrr, ttt, yyy, uuu, iii, hhh, kkk, xxx. **No new wallets for now**: the 14 stopped trials
   cost -9.58 SOL before nnn; the morning pick failed on days it never saw (`analysis/research/2026-12-01/pick/`).
+  **Since Dec 1 (UTC, late morning): HLZ3wicH's unit (`xxx`, `rugsnipe-long-hlz`) is stopped and disabled** (the owner, on the
+  recommendation: 17 real -0.1934 SOL, its last 8 -1.58 SOL, the wallet itself losing on its own coins, -36% / -14% / -44% / -13% on
+  Dec 1's; not on the hybrid; its trial rule was 3 trades away). Running: qqq, rrr, ttt, yyy, uuu, iii, hhh, kkk.
+  **The hybrid went live Dec 1 09:49 UTC** (11:49 box time); the helper's price fetch was refused at start (Jupiter 429) and
+  valued SOL coins only until `e4257db` (09:58 UTC: retries, the tape's 150 commonest quote tokens, 139 of 149 priced).
+  **Since Dec 1: `sss` is ONE pipeline** (`analysis/research/2026-12-01/sss/`; the owner: "so we dont have many sss"): the
+  wallets over the whole tape, our copy at the end of its slot, the run-or-dump model walk-forward by day on paths built by the
+  live helper's own code (`hyb_tape.py`), the exit searched WITH the model and no hold timer (model threshold x cap x tp x
+  trail, 30 min cap), the wallets and each running unit judged on the second half; it saves a retrained live model
+  (`/var/lib/rugsnipe-screen/sss/hybrid_model.pkl`, installed by hand). `sss` and `sss show` only; the 12 old modes are gone
+  from the command. Run it every 3-4 days (the model goes stale).
   **Since Dec 1 (UTC, ~01:20): JAmx4Wsh's unit (`jam`, `rugsnipe-long-jam`) is stopped and disabled, with a KILL file** (the owner, on
   "should we stop it?": 18 real, about -1.71 SOL; 16 of them its SOL coins, which lost about -1.8 SOL while the wallet itself lost on
   most of them; 13 sold on the stall rule after peaks of 1.05-1.72x, e.g. #16 peak 1.39x, -64.1%, the wallet out in 2 s at +3.3%). To
