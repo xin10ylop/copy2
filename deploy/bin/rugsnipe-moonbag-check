@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+# rugsnipe-moonbag-check: would keeping part of each copy until the copied wallet itself sells have paid? (Dec 1; the owner,
+# after hhh #12: our 420 s sold EBwiomLk at +92.6% while 2GJUPUrk held 14 h and made +623.9%: "yes build it, why havent you
+# tested earlier". Nov 27 tested holding ALL of a copy to its sale: worse for 10 of 11 units; a part was never tested.)
+# Every unit's REAL closed trades, and the copied wallet's own result on the same coin from the chain (the `status --chain`
+# lookup, cached in the unit's its2.json once it has sold out; this script runs that status first to fill it). For a share F
+# of each copy: (1 - F) of it ends as the bot ended it; F is sold when the wallet sold, at its own result scaled by our fill
+# over its fill (our price per token over its price per token, both in the coin's quote), less 1% curve fee and 0.002 SOL for
+# the second sale. A coin the wallet still holds (or whose result the chain did not give) counts as worth nothing for F (the
+# low bound) and as the bot's own exit (the high bound).
+#   sudo python3 -I /opt/rugsnipe/src/deploy/bin/rugsnipe-moonbag-check        (a few minutes: the chain lookups)
+import glob, json, os, subprocess, sys, tomllib
+
+ETC = os.environ.get("ETC", "/etc/rugsnipe"); BIN = "/opt/rugsnipe/bin/rugsnipe-long"
+FS = (0.1, 0.2, 0.3, 0.5, 1.0); FEE, TX = 0.01, 2_000_000
+print("keeping a share F of each copy until the copied wallet sells (its own result from the chain), SOL:")
+print(f"   {'unit':10s} {'trades':>6s} {'known':>5s} {'held/?':>6s} {'real':>8s} | " + " ".join(f"{'F ' + format(f, '.0%'):>8s}" for f in FS)
+      + f" | {'F 20% hi':>8s} | best wallet sale")
+tot = [0.0] * (len(FS) + 2)
+for f in sorted(glob.glob(os.path.join(ETC, "long*.toml"))):
+    try: c = tomllib.load(open(f, "rb"))
+    except Exception: continue
+    sd = c.get("state_dir"); name = os.path.basename(f)[:-5]
+    try: rows = [json.loads(l) for l in open(os.path.join(sd, "closed.jsonl")) if l.strip()]
+    except Exception: continue
+    real = [p for p in rows if not p.get("paper") and not p.get("dropped") and p.get("closed_ms") and p.get("leg") != "dip"]
+    if not real: continue
+    if not os.environ.get("NO_CHAIN"):
+        subprocess.run([BIN, "status", "--config", f, "--chain", "--last", "2000"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=1800)
+    try: its = json.load(open(os.path.join(sd, "its2.json")))
+    except Exception: its = {}
+    known = held = 0; base = 0.0; res = [0.0] * len(FS); hi20 = 0.0; best = None
+    for p in real:
+        stake = p.get("stake_lamports") or 0; net = p.get("net_lamports") or 0; base += net
+        t = its.get(p["mint"])
+        ours = (p.get("quote_in") or 0) / p["tokens"] if p.get("tokens") else 0
+        theirs = (p.get("its_quote_in") or 0) / p["its_tokens"] if p.get("its_tokens") else 0
+        prem = ours / theirs if ours > 0 and theirs > 0 else 1.03
+        if t and t.get("spent", 0) > 0 and not t.get("holding") and not t.get("unpriced"):
+            known += 1; mult = (t["back"] / t["spent"]) / prem * (1 - FEE)
+            if best is None or mult > best[0]: best = (mult, p["mint"][:8])
+            for i, F in enumerate(FS): res[i] += (1 - F) * (stake + net) + max(0.0, F * stake * mult - TX) - stake
+            hi20 += 0.8 * (stake + net) + max(0.0, 0.2 * stake * mult - TX) - stake
+        else:
+            held += 1
+            for i, F in enumerate(FS): res[i] += (1 - F) * (stake + net) - stake          # the low bound: the kept part worth nothing
+            hi20 += net                                                                   # the high bound: as the bot ended it
+    print(f"   {name:10s} {len(real):6d} {known:5d} {held:6d} {base / 1e9:+8.4f} | " + " ".join(f"{r / 1e9:+8.4f}" for r in res)
+          + f" | {hi20 / 1e9:+8.4f} | " + (f"{best[1]} {best[0]:.1f}x our fill" if best else "-"))
+    for i, v in enumerate([base] + res + [hi20]): tot[i] += v
+print(f"   {'all':10s} {'':6s} {'':5s} {'':6s} {tot[0] / 1e9:+8.4f} | " + " ".join(f"{r / 1e9:+8.4f}" for r in tot[1:-1]) + f" | {tot[-1] / 1e9:+8.4f}")
