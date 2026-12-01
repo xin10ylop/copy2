@@ -245,6 +245,8 @@ Wallet 4's strategies:
   (even) and the trials w2k, w78; OFF on qqq (+11.58 -> +6.57 on 99: it cut wallet 4's runners), iii (+0.53 -> -0.05), ttt (+0.34
   -> -0.13), kkk (+1.38 -> +1.23). The same run's method check was weaker: the top 5 / 10 / 20 of the first half +1.8 / +0.1 /
   +0.6 % a copy on the second (without the best 2% -4.1 / -4.7 / -3.6) against about -2.0 at random.
+  **Since Dec 1 night (UTC, ~22:45): 2GJUPUrk's unit (`hhh`, `rugsnipe-long-2gj`) is stopped and disabled, with a KILL file** (its
+  trial rule: 21 real -0.3129 SOL, still negative after 20). Running: qqq, rrr, ttt, yyy, iii, kkk and the trials w2k, w78, wcy, w2x.
   **Since Dec 1 night: sss's qqq slice was wrong in every screen until `45b55b3`** (sss read a unit with no `copy_sol_coins`
   key as copying SOL coins; the bot's default is off and qqq never set it: qqq has only ever copied wallet 4's TOKEN coins,
   about a quarter of its buys; `sss check` on the fifth Dec 1 run: the 96 qqq traded +8.8% a copy replayed, the other 580,
