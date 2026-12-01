@@ -339,6 +339,9 @@ if len(sys.argv) > 2 and sys.argv[2] == "ath":
     print(f"   the pick on half 1: {lab_(RULES_[jb])}: half 2 {R2[:, jb].mean():+.1f} ({wo(R2[:, jb]):+.1f}) against the standard {s2_.mean():+.1f} ({wo(s2_):+.1f}); "
           f"better on {sum(1 for x_ in sorted(set(day[h2])) if R2[day[h2] == x_, jb].mean() > s2_[day[h2] == x_].mean())} of {len(set(day[h2]))} days; "
           f"rules better than the standard on half 2: {int((R2.mean(0) > s2_.mean()).sum())} of {len(RULES_)}")
+    own_u = np.array([pc(d["c_w4"][c]) if UX[unit_of[c]] == "w4" else su_[k_] for k_, c in enumerate(u2)])
+    print("   our units by day, stakes (the pick / their own exits): " + "  ".join(
+        f"{x} {RU[day[u2] == x, jb].sum() / 100:+.1f}/{own_u[day[u2] == x].sum() / 100:+.1f} ({int((day[u2] == x).sum())})" for x in sorted(set(day[u2]))))
     r0 = np.array([ath_exits(c, [RULES_[jb][0]], dslot=0)[RULES_[jb][1]] for c in h2])
     print(f"   the same pick with its sale at the very next trade (faster than a bot can be): half 2 {r0.mean():+.1f} ({wo(r0):+.1f})")
     print("   our units one by one, half 2 (the half-1 pick against each unit's own exit):")
@@ -472,6 +475,12 @@ for i_, un in enumerate(UN):
     print(f"   {un:4s} {len(cc):4d} copies: the hybrid {v_.mean():+6.1f}% (w/o 2% {wo(v_):+6.1f}), its own ({UX[i_]}) {own.mean():+6.1f}% (w/o 2% {wo(own):+6.1f})")
 if hu:
     print(f"   all our units: the hybrid {np.mean(hu):+.1f}% (w/o 2% {wo(np.array(hu)):+.1f}), their own {np.mean(ou_):+.1f}% (w/o 2% {wo(np.array(ou_)):+.1f})")
+    # (the owner: "if the new additions were today, would we have lost less?") our units' copies by day: the hybrid against
+    # each unit's own exit, in stakes (each copy one stake)
+    hyu = hybrid(m, u2, bestth, bestA)
+    own_u = np.array([pc(d["c_w4"][c]) if UX[unit_of[c]] == "w4" else pc(CD[c]["vr"][CD[c]["std"][1]]) for c in u2])
+    print("   our units by day, stakes (the hybrid / their own exits): " + "  ".join(
+        f"{x} {hyu[day[u2] == x].sum() / 100:+.1f}/{own_u[day[u2] == x].sum() / 100:+.1f} ({int((day[u2] == x).sum())})" for x in sorted(set(day[u2]))))
 print("   every A and threshold on half 2, all our units (the pick marked *):")
 for A in (1.1, 1.2, 1.5, 2.0):
     print("   " + f"A {A}x: " + "  ".join(f"thr {th}: {hybrid(m, u2, th, A).mean():+5.1f}{'*' if (A, th) == (bestA, bestth) else ' '}" for th in (0.0, 0.2, 0.35, 0.5, 0.65)))
