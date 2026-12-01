@@ -15,7 +15,7 @@ copy_wallet = "6LwMLkCeEAqYp9Pv33ujrgd9uF987zPXdGKr9Z9sebh5"
 # its buy valued in SOL: its 1.5-SOL tier (reads 1.45-1.51 by route)
 min_sol = 0.5
 # our buy, valued in SOL (1.0 tested: at 0.5 the fixed costs eat the edge)
-stake_sol = 0.5
+stake_sol = 0.25
 # the curve price against the price its buy left, without our own tokens
 # Nov 27 (the owner ran it): tp 5x, 600 s, sell pressure 10/120, stall 180 (were 3.0 / 420 s / none / 240); analysis/research/2026-11-27/exits_all/: blind walk-forward +16.6% a copy against +8.1%, without the best 2% +9.0% against +1.9%, 3 of 3 blocks
 take_profit = 5.0
@@ -32,7 +32,7 @@ max_open = 2
 # backtest's limit; our own impact is not part of it)
 max_premium = 0.5
 # no new buys once today's (UTC) realized result is at or below -daily_stop_sol
-daily_stop_sol = 1.0
+daily_stop_sol = 0.5
 
 # held as floats besides wrapped SOL: routes may start and end in them (WBTC carried Oct 23-27).
 # Buy one with: rugsnipe-long float buy 3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh 3.0

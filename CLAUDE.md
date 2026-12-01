@@ -196,6 +196,13 @@ Wallet 4's strategies:
   60-90 s exit lost -2% to -36%, the bbb / eee pattern; hhh: 10 real -0.3620 SOL, the wallet itself losing on 4 of the 5 coins it sold).
   **Since Nov 30: wallet 4's unit (`qqq`) has no daily stop** (`daily_stop_sol = 100`, in effect off; the owner: "remove the stop loss
   it can recover", after it held qqq from 02:53 UTC at -2.01 SOL on 10 trades, wallet 4 itself losing on 7 of 9; 0 would stop every buy).
+  **Since Dec 1 (UTC, ~02:20): every running unit's stake halved** (the owner, after -5 SOL in a day: qqq, rrr, uuu, iii 1.0 -> 0.5
+  SOL, daily stops 2.0 -> 1.0, qqq's stays off; ttt, yyy, kkk, xxx, nnn 0.5 -> 0.25, daily stops 1.0 -> 0.5; hhh stays 0.25) until the
+  exit work (`analysis/research/2026-11-30/features/`, `sss paths`) or a pick rule is proven. **6HpWkb1D's unit (`nnn`) stopped and
+  disabled with a KILL file** (20 real, -0.8514 SOL, its last 9 lost, the wallet itself losing on them; the Nov 30 review rule: 20+
+  trades negative at 0.25 = STOP), and **45JhwE8F's (`vvv`) disabled at last** (its Nov 30 stop had not gone in; its wallet empty since
+  Nov 29, no trade lost). Running: qqq, rrr, ttt, yyy, uuu, iii, hhh, kkk, xxx. **No new wallets for now**: the 14 stopped trials
+  cost -9.58 SOL before nnn; the morning pick failed on days it never saw (`analysis/research/2026-12-01/pick/`).
   **Since Dec 1 (UTC, ~01:20): JAmx4Wsh's unit (`jam`, `rugsnipe-long-jam`) is stopped and disabled, with a KILL file** (the owner, on
   "should we stop it?": 18 real, about -1.71 SOL; 16 of them its SOL coins, which lost about -1.8 SOL while the wallet itself lost on
   most of them; 13 sold on the stall rule after peaks of 1.05-1.72x, e.g. #16 peak 1.39x, -64.1%, the wallet out in 2 s at +3.3%). To
