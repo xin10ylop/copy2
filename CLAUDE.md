@@ -227,6 +227,14 @@ Wallet 4's strategies:
   `/var/lib/rugsnipe-hybrid/model.old.pkl`). **Since Dec 1 ~12:30 UTC the tape recorder flushes every message**
   (`df98b71`; its 64 KB buffer reached the disk every 4-6 s, so the helper's first four SELLs were 1.8-9.0 s behind the
   chain; after the fix the tape's newest trade read 0-1 s old).
+  **Since Dec 1 afternoon (the owner: "NOT MY CALL, YOUR CALL ... adjust the portfolio"): two 0.25 SOL trials, units 25 and 26,
+  `rugsnipe-long-2ks` (2ksQ77e9, `w2k`) and `rugsnipe-long-78o` (78omi7Bp, `w78`)**, every buy of 0.5+ SOL, any coin, the
+  standard exit with the hybrid on it, daily stop 0.5, stopped at -1.0 SOL in all or if negative after 20 trades (sss README:
+  2ksQ77e9 up in both halves of both Dec 1 runs, 78omi7Bp in the wider second run and among the old screen's best). **And the
+  hybrid on every running unit** (ttt and hhh added: the 29,000-copy blind test, -1.8% a copy against the standard's -10.9;
+  the per-unit samples too small to tell units apart). qqq checked the same day: it follows its rules; wallet 4 itself lost
+  on most of its Dec 1 coins and made few 1.3+ SOL buys after 06:43 UTC. Stakes stay halved; judged again on ~Dec 4 with
+  three days of live hybrid trades. The 26 units skip each other's coins (config.rs test: every config lists the other 25).
   **Since Dec 1 (UTC, ~01:20): JAmx4Wsh's unit (`jam`, `rugsnipe-long-jam`) is stopped and disabled, with a KILL file** (the owner, on
   "should we stop it?": 18 real, about -1.71 SOL; 16 of them its SOL coins, which lost about -1.8 SOL while the wallet itself lost on
   most of them; 13 sold on the stall rule after peaks of 1.05-1.72x, e.g. #16 peak 1.39x, -64.1%, the wallet out in 2 s at +3.3%). To

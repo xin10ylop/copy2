@@ -1,9 +1,14 @@
 # /etc/rugsnipe/hybrid-units: the units whose open copies the hybrid exit may sell (Dec 1, the owner: "BUILD IT LIVE").
-# The ones where the hybrid beat the unit's own exit on half 2 of the tape (analysis/research/2026-11-30/features/ README):
-long        # qqq (wallet 4's coins: +2.1% against -2.0%; its own 1.3+ token slice not checked separately)
-long-3xe    # rrr +25.5 / +14.4
-long-gqw    # uuu +5.8 / +2.3
-long-6nn    # yyy +0.9 / -13.0
-long-bng    # iii +1.7 / 0.0
-long-cnq    # kkk +12.2 / +12.0
-# not: long-hlz (xxx +11.3 / +25.9), long-6lw (ttt +0.5 / +4.7), long-2gj (hhh +1.2 / +2.3)
+# Since Dec 1 afternoon every running unit (the owner: "YOUR CALL ... adjust the portfolio"): sss on 29,000 copies of 700
+# wallets judged blind, the exit with the model -1.8% a copy against the standard's -10.9, on every day; the per-unit
+# samples (10-60 copies) were too small to tell a unit apart (analysis/research/2026-12-01/sss/ README).
+long        # qqq
+long-3xe    # rrr
+long-gqw    # uuu
+long-6nn    # yyy
+long-bng    # iii
+long-cnq    # kkk
+long-6lw    # ttt (added Dec 1 afternoon)
+long-2gj    # hhh (added Dec 1 afternoon)
+long-2ks    # w2k, the 2ksQ77e9 trial
+long-78o    # w78, the 78omi7Bp trial
