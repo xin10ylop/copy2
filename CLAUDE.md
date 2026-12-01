@@ -224,7 +224,9 @@ Wallet 4's strategies:
   model -2.0% a copy on unseen days against the standard's -12.4 (no timer adds only ~0.2: the live setup kept); the top 5
   wallets of the first half +6.2% on the second against -2.2 at random; `sss enter` (wait, then enter) no.** **Since Dec 1
   12:01 UTC the helper runs sss's retrained model** (70,738 copies, cuts under 3.0x at 0.65; the old one kept as
-  `/var/lib/rugsnipe-hybrid/model.old.pkl`).
+  `/var/lib/rugsnipe-hybrid/model.old.pkl`). **Since Dec 1 ~12:30 UTC the tape recorder flushes every message**
+  (`df98b71`; its 64 KB buffer reached the disk every 4-6 s, so the helper's first four SELLs were 1.8-9.0 s behind the
+  chain; after the fix the tape's newest trade read 0-1 s old).
   **Since Dec 1 (UTC, ~01:20): JAmx4Wsh's unit (`jam`, `rugsnipe-long-jam`) is stopped and disabled, with a KILL file** (the owner, on
   "should we stop it?": 18 real, about -1.71 SOL; 16 of them its SOL coins, which lost about -1.8 SOL while the wallet itself lost on
   most of them; 13 sold on the stall rule after peaks of 1.05-1.72x, e.g. #16 peak 1.39x, -64.1%, the wallet out in 2 s at +3.3%). To
