@@ -186,3 +186,30 @@ for lab, uni in (("ALL COINS", FL.copy()), ("TOKEN COINS ONLY (qqq's kind)", FL 
 print("\nVERDICT (rules fixed before the run): " + "; ".join(
     f"{lab}, {exl}: " + (", ".join(f"top {N} {ok_}" for N, ok_ in v.items()) if v else "-")
     for (lab, exl), v in res.items()))
+
+# ---- 3. the pick now: the rule that passed (token coins, ranked by the mean without the best coin, 10+ copies on 2+ days),
+# on every scored day, the top 20; the running units marked
+run = {}
+for f in glob.glob(os.path.join(ETC, "long*.toml")):
+    try: cf = tomllib.load(open(f, "rb"))
+    except Exception: continue
+    run[cf.get("copy_wallet")] = os.path.basename(f)[:-5]
+act = set()
+try:
+    import subprocess
+    for w, n in run.items():
+        if subprocess.run(["systemctl", "is-active", "--quiet", "rugsnipe-" + n]).returncode == 0: act.add(w)
+except Exception: pass
+uni = FL & TOKC
+for exl, V in (("the picked exit", OB), ("qqq's exit", W4)):
+    hist = collections.defaultdict(list); hd = collections.defaultdict(set); lastt = {}
+    for i in np.flatnonzero(uni): hist[WAL[i]].append((DAY[i], V[i])); hd[WAL[i]].add(DAY[i]); lastt[WAL[i]] = max(lastt.get(WAL[i], 0), T[i])
+    rk = sorted(((float(np.sort([x for _, x in v])[:-1].mean()), u) for u, v in hist.items() if len(v) >= 10 and len(hd[u]) >= 2), reverse=True)
+    print(f"\n3. THE PICK NOW (token coins, {exl}, every scored day, ranked as in 2): the top 20 of {len(rk)} wallets, % a copy")
+    print(f"   {'wallet':44s} {'copies':>6s} {'days':>4s} {'mean':>6s} {'w/o best':>8s} {'days up':>7s}  last buy (UTC)")
+    for k, (wob, u) in enumerate(rk[:20]):
+        v = hist[u]; dd = collections.defaultdict(float)
+        for d_, x in v: dd[d_] += x
+        st = (" RUNNING " + run[u]) if u in act else (" (ran: " + run[u] + ", stopped)") if u in run else ""
+        print(f"   {u:44s} {len(v):6d} {len(hd[u]):4d} {np.mean([x for _, x in v]):+6.1f} {wob:+8.1f} {sum(1 for z in dd.values() if z > 0):3d} of {len(dd):<2d} "
+              f" {dt.datetime.fromtimestamp(lastt[u], dt.timezone.utc):%m-%d %H:%M}{st}")

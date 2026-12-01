@@ -245,6 +245,11 @@ Wallet 4's strategies:
   (even) and the trials w2k, w78; OFF on qqq (+11.58 -> +6.57 on 99: it cut wallet 4's runners), iii (+0.53 -> -0.05), ttt (+0.34
   -> -0.13), kkk (+1.38 -> +1.23). The same run's method check was weaker: the top 5 / 10 / 20 of the first half +1.8 / +0.1 /
   +0.6 % a copy on the second (without the best 2% -4.1 / -4.7 / -3.6) against about -2.0 at random.
+  **Since Dec 1 night: `sss proof` (`analysis/research/2026-12-01/sss/proof.py`, README there): picking wallets MAKES MONEY on
+  their TOKEN coins only** (the pick re-made each day on the days before only: token coins, the picked exit, top 10 / 20 +6.0 /
+  +5.7% a copy, +1.8 / +1.6 without the best 2%, against -1.3 for the rest; all coins and SOL coins no money; the tape before a
+  unit's start forecast its live result, 7 of 9 signs, rank correlation +0.50). **w2k (2ksQ77e9) and w78 (78omi7Bp) stopped**,
+  picked on all coins (w2k 0 trades, w78 3 real +0.3607 SOL). New trials come from proof.py section 3 (the top token-coin wallets).
   **Since Dec 1 night (UTC, ~22:45): 2GJUPUrk's unit (`hhh`, `rugsnipe-long-2gj`) is stopped and disabled, with a KILL file** (its
   trial rule: 21 real -0.3129 SOL, still negative after 20). Running: qqq, rrr, ttt, yyy, iii, kkk and the trials w2k, w78, wcy, w2x.
   **Since Dec 1 night: sss's qqq slice was wrong in every screen until `45b55b3`** (sss read a unit with no `copy_sol_coins`

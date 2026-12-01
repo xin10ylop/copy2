@@ -133,3 +133,20 @@ before its first live trade (the forecast) against its live trades after, with t
 pick re-made every day on the days before only and judged that day, top 5 / 10 / 20 against every ranked wallet, for all coins,
 token coins and SOL coins, with the picked exit and qqq's; WORKS only if better on 2 of 3 days or more and the gain's 90% interval
 (resampled by wallet-day) above 0.
+
+**`sss proof`, the first full run (Dec 1 night, the copies of the fifth run, Nov 23 to Dec 1; `9155194`):**
+- **Live against the forecast:** 9 units with 10+ live trades and 10+ tape copies before their start; the forecast's sign right
+  on 7, rank correlation +0.50; the 6 forecast over +5% a copy made +5.67 SOL live, the other 3 -2.78. The tape before forecast live.
+- **Picking, day by day (rules fixed before the run, top N picked on the days before only, judged that day):**
+
+| slice, exit | top 5 | top 10 | top 20 | the rest |
+|---|---|---|---|---|
+| all coins, picked exit | -1.1 (-5.4) | -1.3 (-5.1) | +0.3 (-3.3), better 7 of 7 | -1.7 |
+| all coins, qqq's exit | -3.2 (-7.9) | -3.4 (-8.3) | -2.7 (-8.0), better 7 of 7 | -6.4 |
+| **token coins, picked exit** | +7.6 (+3.0) | **+6.0 (+1.8), MAKES MONEY** | **+5.7 (+1.6), MAKES MONEY** | -1.3 |
+| token coins, qqq's exit | **+7.7 (+1.8), MAKES MONEY** | +3.4 (-2.4) | +3.5 (-2.3) | -5.5 |
+| SOL coins, either exit | -4.6 / -6.6 | -3.6 / -6.8 | -0.8 / -6.0 | -2.1 / -7.1 |
+
+  % a copy (without the best 2%). **Picking works on token coins only; on SOL coins and all coins it makes no money.** The
+  17 stopped trials were picked on all coins. w2k and w78 (all coins) stopped the same night; wcy and w2x (token coins) kept.
+  `proof.py` section 3 prints the rule's pick now (the top 20 token-coin wallets) for the next trials.
