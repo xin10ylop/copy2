@@ -97,3 +97,12 @@ with the copied wallet's own result from the chain):** all units +3.8460 SOL rea
 where the wallet sells fast at a profit (rrr +0.8979 -> +1.2883, iii +0.3824 -> +0.4724, the stopped eee, jam, hlz), and there the
 check flatters it: it sells at the wallet's own price, while our sale lands after its sale has moved the price. Not built. sss
 section 6 now shows each unit's copies sold a slot after the wallet's own sale, to judge that properly on the tape.
+
+**The fourth Dec 1 run (16:59 UTC tape, `4e8d185`), section 9: wallet 4's lookalikes FAIL** (the 40 nearest by fingerprint
+-8.2% a copy on the second half with qqq's exit, without the best 2% -17.6, against every wallet's -7.0; the nearest are
+launch-slot buyers, 43-96% of their buys in the create slot). **And the tape's replay of wallet 4 itself with qqq's own exit:
++0.4 | +0.1% a copy (2 of 5 days up), while qqq's 100 real trades made +12.9 SOL** (section 8): the tape misjudges wallet 4's
+coins, or qqq trades a better subset of them. Section 8 now prints, for the same real trades, live % a trade against the
+tape's replay (qqq's exit, the standard, today's live setup) to tell which. The method check failed this run (top 5 / 10 / 20:
+-5.2 / -1.4 / -0.8 against -2.8 / -2.5 / -2.7 at random). Section 10 (token-coin slices, the owner: "maybe some traders trade
+both and their token part can make us the money") added for the next run.

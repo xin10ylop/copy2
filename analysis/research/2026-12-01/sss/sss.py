@@ -89,7 +89,7 @@ for i, r in enumerate(rows()):
     if r["quote_mint"] != SOLQ: quotes[r["quote_mint"]] += 1
     if i > 3_000_000: break
 RATE = {SOLQ: 1.0}; ids = [q for q, _ in quotes.most_common(200)]; pr = {}
-for i in range(0, len(ids), 40):
+for i in range(0, 0 if E_("NO_PRICE_FETCH") else len(ids), 40):   # (NO_PRICE_FETCH: the cached prices only, for a test tape)
     for att in range(4):
         try:
             pr.update({k: v for k, v in json.load(urllib.request.urlopen("https://lite-api.jup.ag/price/v3?ids=" + ",".join(ids[i:i + 40] + [WSOL]), timeout=20)).items() if v}); break
@@ -197,6 +197,15 @@ if W4 in WS and WS[W4]["n"] >= 5 and len(FPU) > 50:
     for _, u in LIKE: CAND.setdefault(u, WS[u]["n"])
 FPV = {u: fprint(WS[u], own[u]) for u in [W4] + [u for _, u in LIKE] if u in WS}
 OWN = {u: tuple(own[u]) for u in FPV}
+# ---- 10's search: TOKEN-COIN TRADERS (Dec 1; the owner: "search token wallets too, but maybe some traders trade both and their
+# token part can make us the money"; qqq and yyy, our two best units, copy token-priced coins only). The N_TOK wallets with the
+# most first buys of token-priced coins (MIN_COPIES+ of them, on MIN_DAYS+ days, not a speed trader, not a launch bundle, not
+# quiet), whatever their SOL coins: their token buys followed (up to PER_WALLET of them), judged in section 10 on their own.
+N_TOK = int(E_("N_TOK", 200))
+TOKN = {u: w["tokn"] for u, w in WS.items()}
+TOKW = set(sorted([u for u, w in WS.items() if w["tokn"] >= MIN_COPIES and len(w["days"]) >= MIN_DAYS and w["last"] >= t_last - QUIET_H * 3600
+                   and not (w["holds"] and np.median(w["holds"]) < MIN_HOLD) and w["cslot"] < BUNDLE * w["n"]], key=lambda u: -WS[u]["tokn"])[:N_TOK])
+NALL = {u: WS[u]["n"] for u in TOKW}
 span_h = (t_last - t_first) / 3600
 say(f"THE SCREEN of {dt.datetime.now(dt.timezone.utc):%b %d %H:%M} UTC: the tape {dt.datetime.fromtimestamp(t_first, dt.timezone.utc):%b %d %H:%M} to "
     f"{dt.datetime.fromtimestamp(t_last, dt.timezone.utc):%b %d %H:%M} UTC ({span_h:.0f} h, {n_rows:,} trades)")
@@ -279,9 +288,10 @@ for r in rows():
         try: finish(k, TP.W[k])
         except Exception as ex: print(f"(a copy not built: {ex!r})", flush=True)
         TP.drop(k)
-    if r["is_buy"] and rate and (u in CAND or u in UW) and (u, m) not in seen2:
+    if r["is_buy"] and rate and (u in CAND or u in UW or u in TOKW) and (u, m) not in seen2:
         seen2.add((u, m)); sol = (r["quote_amount"] or 0) * rate / 1e9
-        if (u in CAND and sol >= FLOOR and sampled(u, m)) or (u in UW and sol >= min(unit_fl.get(u, FLOOR), FLOOR) - 1e-9):
+        if (u in CAND and sol >= FLOOR and sampled(u, m)) or (u in UW and sol >= min(unit_fl.get(u, FLOOR), FLOOR) - 1e-9) \
+                or (u in TOKW and rate != 1.0 and sol >= FLOOR and (TOKN[u] <= PER_WALLET or zlib.crc32(m.encode()) % TOKN[u] < PER_WALLET)):
             if TP.watch(r) is not None: heapq.heappush(due, (t + hyb_tape.MAXAGE + 1, (u, m)))
     TP.handle(r, rate)
     if n2 % 600_000 == 0: TP.prune(t, keep_s=1e12)
@@ -402,7 +412,7 @@ for ds in (2, 4):
 
 # the scored copies, slim, for the entry test (`sss enter`, enter.py: a different question, run from these in minutes)
 try:
-    keep = ("wallet", "mint", "t", "day", "sol", "prem", "refused", "pr", "ar", "vr", "slr", "si", "sc", "nr")
+    keep = ("wallet", "mint", "t", "day", "sol", "prem", "refused", "pr", "ar", "vr", "slr", "si", "sc", "nr", "dec")
     with open(os.path.join(OUT, "copies.pkl"), "wb") as f:
         pickle.dump(dict(V=V, half=half, floor=FLOOR, stake=STAKE, cost=COST, pmax=PMAX, fl=fl.tolist(), O_best=O[:, best].tolist(),
                          copies=[{k: c[k] for k in keep if k in c} for c in refs]), f, protocol=pickle.HIGHEST_PROTOCOL)
@@ -494,6 +504,32 @@ if LIKE:
         f"(without the best 2% {wo(allB9) if allB9 else float('nan'):+.1f}); the 10 nearest {np.mean(near10) if near10 else float('nan'):+.1f} on {len(near10)}; "
         f"every wallet's copies {np.mean(everyB):+.1f} on {len(everyB)}")
 
+# ---- 10. TOKEN-COIN SLICES: every candidate's and token trader's token-priced copies alone (0.5+ SOL), the picked exit and qqq's
+TK = collections.defaultdict(list)
+for i, c in enumerate(refs):
+    if not c["solcoin"] and c["sol"] >= FLOOR - 1e-9 and (c["wallet"] in CAND or c["wallet"] in TOKW):
+        TK[c["wallet"]].append((c["day"], float(O[i, best]), c["t"], float(W4X[i])))
+rk10 = []
+for u, xs in TK.items():
+    jb = judge(xs, half, inf)
+    if jb: rk10.append((jb["wob"], u, jb, judge(xs, sdays[0], half), [x[3] for x in xs if x[0] >= half]))
+rk10.sort(key=lambda z: -z[0])
+allT = [x[1] for xs in TK.values() for x in xs if x[0] >= half]
+say(f"10. token-coin slices: {len(TK)} wallets' token-priced copies on their own ({len(rk10)} with 10+ in the second half; every one "
+    f"{np.mean(allT) if allT else float('nan'):+.1f}% a copy there), ranked by the second half's mean without the best coin, the picked exit; % a copy:")
+say(f"   {'wallet':44s} {'tok/all':>7s} {'copies':>6s} {'a day':>5s} {'mean':>6s} {'w/o best':>8s} {'days up':>7s} {'first half':>11s} {'qqq exit':>8s}")
+for sc, u, jb, ja, q4 in rk10[:25]:
+    say(f"   {u:44s} {TOKN.get(u, 0):3d}/{NALL.get(u, CAND.get(u, 0)):<3d} {jb['n']:6d} {jb['n'] / nb:5.1f} {jb['mean']:+6.1f} {sc:+8.1f} {jb['up']:3d} of {jb['nd']:<2d} "
+        f"{(('%+6.1f (%d)' % (ja['mean'], ja['n'])) if ja else '     -'):>11s} {np.mean(q4):+8.1f}" + ("  (ours)" if u in UW else ""))
+ra10 = sorted([(ja["wob"], u) for u, xs in TK.items() for ja in [judge(xs, sdays[0], half)] if ja], reverse=True); pool10 = [u for _, u in ra10]
+say("   the method check (token slices ranked on the first half, judged on the second):")
+for N_ in (5, 10, 20):
+    if len(pool10) < N_: break
+    v_ = [x[1] for u in pool10[:N_] for x in TK[u] if x[0] >= half]
+    rnd = [np.mean([x[1] for u in rng.choice(pool10, N_, replace=False) for x in TK[u] if x[0] >= half] or [0]) for _ in range(200)]
+    say(f"   top {N_:2d}: {np.mean(v_) if v_ else float('nan'):+6.1f}% a copy on {len(v_)} (without the best 2% {wo(v_) if v_ else float('nan'):+6.1f}); "
+        f"{N_} at random {np.mean(rnd):+6.1f}")
+
 # ---- 8. OUR LIVE TRADES WITH THE HYBRID (Dec 1; the owner: "for all the trades we took today, with the new model how would it
 # have changed, also for the full trades of every running wallet"). Each running unit's real closed trades on the scored days,
 # matched to the tape's copy of the same buy (its wallet, the coin). The hybrid as it runs now (cuts at 0.65 under 3x our fill),
@@ -503,6 +539,7 @@ if LIKE:
 # itself closed (reason hybrid, since Dec 1 09:49 UTC) stay as they were.
 LTH, LTA = 0.65, 3.0
 byk = {(c["wallet"], c["mint"]): c for c in scored}
+ixk = {(c["wallet"], c["mint"]): i for i, c in enumerate(refs) if not c["refused"]}
 today = max(sdays)
 say(f"8. our live trades, as they were and with the hybrid as it runs now (0.65 under 3x, each day's walk-forward model), on the "
     f"scored days ({dname(sdays[0])} on; today = {dname(today)} UTC), SOL:")
@@ -512,7 +549,7 @@ for un in UNITS:
     try: rows_ = [json.loads(l) for l in open(os.path.join(un["state"], "closed.jsonl")) if l.strip()]
     except Exception as ex: say(f"   {un['cmd']}: its closed trades not read ({ex!r})"); continue
     real = [p for p in rows_ if not p.get("paper") and not p.get("dropped") and p.get("closed_ms")]
-    n = nt = better = worse = 0; live = adj = lt = at = 0.0
+    n = nt = better = worse = 0; live = adj = lt = at = 0.0; cal = []   # (live %, the tape's qqq exit %, standard %, today's live %)
     for p in real:
         c = byk.get((un["wallet"], p.get("mint")))
         if c is None or c["refused"]: continue
@@ -524,8 +561,14 @@ for un in UNITS:
             d = (float(c["vr"][ic]) - float(c["vr"][ie])) / STAKE * stake
             better += d > 0; worse += d < 0
         n += 1; live += net; adj += net + d
+        j_ = ixk.get((un["wallet"], p.get("mint")))
+        if j_ is not None and stake: cal.append((net / stake * 100, float(W4X[j_]), float(STD[j_]), float(LIVE[j_])))
         if c["day"] == today: nt += 1; lt += net; at += net + d
     say(f"   {un['cmd']:5s} {n:4d} of {len(real):<3d} {live:+9.4f} {adj:+9.4f} | {lt:+10.4f} {at:+9.4f} ({nt:2d}) | {better:3d} / {worse:<3d}")
+    if cal:
+        cm = np.array(cal).mean(0)
+        say(f"         the same {len(cal)} trades, % a trade: live {cm[0]:+.1f}; the tape's replay with qqq's exit {cm[1]:+.1f}, the standard {cm[2]:+.1f}, "
+            f"today's live setup {cm[3]:+.1f} (a big gap = the tape misjudges this wallet's coins)")
     T_ = [T_[0] + n, T_[1] + live, T_[2] + adj, T_[3] + nt, T_[4] + lt, T_[5] + at]
 say(f"   {'all':5s} {T_[0]:9d} {T_[1]:+9.4f} {T_[2]:+9.4f} | {T_[4]:+10.4f} {T_[5]:+9.4f} ({T_[3]:2d})")
 say("   (judged: the unit's real trades whose buy is on the scored tape days; the rest came before them or were not on the tape)")
