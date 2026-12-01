@@ -4,6 +4,7 @@
 # then the hybrid model and full exit engineering, without timer, and then evaluate wallets?"):
 #   sss          run it in the background (rugsnipe-screen, 12 GB at most); a line a minute; a closed window loses nothing
 #   sss show     print the last result again
+#   sss enter    wait, then enter? (../../2026-12-01/sss/enter.py): from the copies the last sss saved, a few minutes
 # The 12 modes before (all, wallets, slices, grid, match, features, discover, paths, pick, risk, floats, the old screen) are
 # gone from the command; their scripts stay in git (this file's history up to Dec 1).
 D=/var/lib/rugsnipe-screen; O=$D/sss; U=rugsnipe-screen
@@ -17,6 +18,12 @@ fi
 cd ~/rugsnipe || exit 1
 git pull --ff-only -q && git log --oneline -1
 sudo -v || exit 1
+if [ "$1" = enter ]; then
+  sudo test -s $O/copies.pkl || { echo "no saved copies yet: run sss first"; exit 1; }
+  echo "wait, then enter? on the copies of the sss of $(date -d @"$(cat $O/start 2>/dev/null || echo 0)" '+%b %d %H:%M') (box time), a few minutes:"
+  sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I analysis/research/2026-12-01/sss/enter.py $O | sudo tee $O/enter.txt
+  exit 0
+fi
 if [ ! -x /opt/rugsnipe/rvenv/bin/python ]; then
   echo "making the model's Python environment (once, about a minute)"
   sudo python3 -m venv /opt/rugsnipe/rvenv && sudo /opt/rugsnipe/rvenv/bin/python -m pip install -q --upgrade pip numpy scikit-learn || exit 1

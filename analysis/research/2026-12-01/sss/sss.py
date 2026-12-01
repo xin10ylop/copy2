@@ -350,56 +350,13 @@ for ds in (2, 4):
     o_, s_, _ = outcomes([refs[i] for i in idxB], ds)
     say(f"   its sale {ds} slots after the decision (second half): {o_[:, best].mean():+.1f} against the standard's {s_.mean():+.1f}")
 
-# ---- 4b. WAIT, THEN ENTER? (Dec 1; the owner: "maybe we can now with the data we have pick the coins we enter to, safely ...
-# catch coins that will go up"). Picking at the buy failed on Nov 30 (../../2026-11-30/features/: 541,759 copies, 115
-# measurements). Not tested: wait D s after its buy, ask the model at that moment, and buy (a slot later, at that price) only
-# if P(dump) - P(run) is under T; the picked exit from there. A skipped buy counts 0. Against buying every one at once, and
-# waiting and buying every one (T = 9: what the wait alone costs). D and T picked on the first half, judged on the second.
-DELAYS, ENT_T = (2, 5, 10, 20), (-0.5, -0.25, 0.0, 0.25, 9.0)
-
-
-def delayed(c, D):
-    """(the model's score D+ s after its buy, our % with the picked exit from a buy one slot later) or None (no moment, refused)"""
-    if c["refused"]: return None
-    si, ar, pr_, vr = c["si"], c["ar"], c["pr"], c["vr"]
-    ks = np.flatnonzero(ar[si] >= D) if len(si) else np.zeros(0, int)
-    if not len(ks): return None
-    k = int(ks[0]); ei = exec_(c, int(si[k]))
-    if ei >= c["nr"] - 2 or not (pr_[ei] > 0) or pr_[ei] > PMAX: return None
-    scale = c["prem"] / float(pr_[ei])                       # fewer tokens for the same stake, at the later price
-    val2 = lambda i: ((float(vr[i]) + STAKE + COST) * scale - STAKE - COST) / STAKE * 100
-    mc, tp, tr = V; rest = pr_[ei:]; pk2 = np.maximum.accumulate(rest); end = c["nr"] - 1; cut = BIG
-    if mc is not None:
-        for k2 in range(k + 1, len(si)):
-            s_ = int(si[k2])
-            if s_ <= ei: continue
-            if pk2[s_ - ei] / rest[0] >= mc[1]: break
-            if c["sc"][k2] > mc[0]: cut = exec_(c, s_); break
-    tpi = BIG if tp is None else exec_(c, None if first(rest[1:] >= tp) is None else ei + 1 + first(rest[1:] >= tp))
-    tri = BIG if tr is None else exec_(c, None if first((pk2 >= tr[0]) & (rest <= (1 - tr[1]) * pk2)) is None
-                                       else ei + first((pk2 >= tr[0]) & (rest <= (1 - tr[1]) * pk2)))
-    return float(c["sc"][k]), val2(min(cut, tpi, tri, end))
-
-
-iA = [i for i in np.flatnonzero(A_ & fl)]; iB = [i for i in np.flatnonzero(B_ & fl)]
-DL = {D: [delayed(c, D) for c in refs] for D in DELAYS}
-def per_buy(ii, D, T):
-    return np.array([(DL[D][i][1] if DL[D][i] is not None and DL[D][i][0] < T else 0.0) for i in ii])
-def entered(ii, D, T):
-    return np.mean([DL[D][i] is not None and DL[D][i][0] < T for i in ii]) if ii else float("nan")
-cands = [(D, T) for D in DELAYS for T in ENT_T]
-bD, bT = max(cands, key=lambda g_: per_buy(iA, *g_).mean())
-say(f"4b. wait, then enter? (the model asked D s after its buy; we buy a slot later only if P(dump) - P(run) is under T; a skipped "
-    f"buy counts 0; % a wallet buy, first half | second half):")
-say(f"   buy every one at once (the picked exit):        {O[iA, best].mean():+6.1f} | {O[iB, best].mean():+6.1f}")
-for D in DELAYS:
-    say(f"   wait {D:2d} s, then buy every one:                {per_buy(iA, D, 9.0).mean():+6.1f} | {per_buy(iB, D, 9.0).mean():+6.1f}"
-        + "   | with the model: " + "  ".join(f"T {T:+.2f}: {per_buy(iA, D, T).mean():+5.1f} | {per_buy(iB, D, T).mean():+5.1f} ({entered(iB, D, T):.0%} bought)"
-                                          for T in ENT_T[:-1]))
-pb = per_buy(iB, bD, bT)
-say(f"   PICKED on the first half: wait {bD} s, buy if under {bT:+.2f}: second half {pb.mean():+.1f} (without the best 2% {wo(pb):+.1f}) "
-    f"against buying every one at once {O[iB, best].mean():+.1f} ({wo(O[iB, best]):+.1f}); it buys {entered(iB, bD, bT):.0%} of them: "
-    + ("BETTER" if pb.mean() > O[iB, best].mean() and wo(pb) > wo(O[iB, best]) else "NOT BETTER"))
+# the scored copies, slim, for the entry test (`sss enter`, enter.py: a different question, run from these in minutes)
+try:
+    keep = ("wallet", "day", "sol", "prem", "refused", "pr", "ar", "vr", "slr", "si", "sc", "nr")
+    with open(os.path.join(OUT, "copies.pkl"), "wb") as f:
+        pickle.dump(dict(V=V, half=half, floor=FLOOR, stake=STAKE, cost=COST, pmax=PMAX, fl=fl.tolist(), O_best=O[:, best].tolist(),
+                         copies=[{k: c[k] for k in keep if k in c} for c in refs]), f, protocol=pickle.HIGHEST_PROTOCOL)
+except Exception as ex: say(f"(the copies were not saved for sss enter: {ex!r})")
 
 # ---- 5. THE WALLETS, judged on the second half with the picked exit (blind to the model and the exit)
 W2 = collections.defaultdict(list)
