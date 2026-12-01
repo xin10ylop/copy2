@@ -46,6 +46,7 @@ TRAIN_DAYS = int(E_("TRAIN_DAYS", 2))
 ETC = E_("ETC", "/etc/rugsnipe"); RUNNING = [x for x in E_("RUNNING", "").split(",") if x]   # check command:unit file, e.g. qqq:long
 GOOD_JSON = E_("GOOD_JSON", "/var/lib/rugsnipe-screen/screen_top.json")
 SOLQ, WSOL = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
+OURW = uid("Eao8T2Pk2aDzPWUFCA8si7oWd5ndFKfnX3HjYMpERst6")   # our bot wallet: the bot leaves its trades out of sell pressure
 W4 = E_("W4", "H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg"); N_LIKE = int(E_("N_LIKE", 40))   # wallet 4 (qqq's), and how many wallets like it to follow
 THRS, ACAPS = (0.5, 0.65, 0.8), (1.5, 2.0, 3.0, 99.0)
 TPS = (3.0, 5.0, None)
@@ -267,7 +268,7 @@ def finish(key, w):
                stall=first((pk >= prem) & (ar - lasthi >= 240)), t420=first(ar >= 420))
     # qqq's own exit (its live config): tp 4x its price, 600 s, the others' sales over their buys 5+ in 60 s from 30 s, stall 180,
     # trail from 1.5x 40% under the high, and its own sale followed when it comes 30-290 s after its buy under 1.5x
-    ur, br = uu[e:], b[e:]; oth = ur != itsw; lo60 = np.searchsorted(ar, ar - 60, side="left")
+    ur, br = uu[e:], b[e:]; oth = (ur != itsw) & (ur != OURW); lo60 = np.searchsorted(ar, ar - 60, side="left")
     cs1 = np.concatenate([[0], np.cumsum(oth & ~br)]); cb1 = np.concatenate([[0], np.cumsum(oth & br)])
     press = (cs1[1:] - cs1[lo60]) - (cb1[1:] - cb1[lo60]); fi = first((ur == itsw) & ~br)
     w4c = [first(pr_ >= 4.0), first(ar >= 600), first((press >= 5) & (ar >= 30)), first((pk >= prem) & (ar - lasthi >= 180)),

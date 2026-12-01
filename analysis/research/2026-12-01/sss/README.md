@@ -106,3 +106,12 @@ coins, or qqq trades a better subset of them. Section 8 now prints, for the same
 tape's replay (qqq's exit, the standard, today's live setup) to tell which. The method check failed this run (top 5 / 10 / 20:
 -5.2 / -1.4 / -0.8 against -2.8 / -2.5 / -2.7 at random). Section 10 (token-coin slices, the owner: "maybe some traders trade
 both and their token part can make us the money") added for the next run.
+
+**Why the tape says ~0% for wallet 4 while qqq made +12.9 SOL: `sss check` (`calib.py`, Dec 1 evening).** The replay's qqq exit
+read against the bot's code (`pos.rs` `signal_due` / `trail_due` / `exit_due`, `engine.rs`): the take profit, the 600 s, the stall
+(no new high for 180 s once back at our fill), the trail and its early sale match; one difference, fixed: the replay counted our
+own bot wallet's trades in the sell pressure, the bot leaves them out. Not enough to explain the gap. `sss check` tells the two
+causes apart from the copies the next `sss` saves: (A) on the coins qqq traded, live, the tape's copy sold when the bot sold, and
+the tape's copy sold by the simulated rules (the first two close and the third far under = the replay's exit is wrong); (B) wallet
+4's copies qqq did not trade, by why (qqq full at max_open, not running, refused, free but skipped), against those it traded (far
+under = qqq trades a better subset).
