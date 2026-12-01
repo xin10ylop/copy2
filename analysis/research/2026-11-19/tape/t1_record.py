@@ -67,6 +67,9 @@ async def run():
                     else: continue
                 except Exception: continue
                 st["n"] += 1; st["ev"] += 1; out({"n": st["n"], "slot": slot, "sig": v["signature"], **row})
+            # Dec 1: written at once (the 64 KB buffer reached the disk every 4-6 s, so the live hybrid helper, which reads
+            # these files, judged our coins 2-9 s late; its test holds to ~1.6 s)
+            fh[1] and fh[1].flush()
             if time.time() - last >= 60:
                 fh[1] and fh[1].flush()
                 print(f"{time.strftime('%H:%M:%S', time.gmtime())} tx {st['tx']} events {st['ev']} truncated {st['trunc']} failed skipped {st['failed']}", flush=True); last = time.time()
