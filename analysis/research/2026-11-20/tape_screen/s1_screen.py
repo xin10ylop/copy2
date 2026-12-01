@@ -467,6 +467,24 @@ if GRID:
             o_ = subprocess.run([sys.executable, "-I", os.path.join(EXD, scr), GO, lab], capture_output=True, text=True)
             print(f"--- {W_[:8]} {scr}\n" + o_.stdout + (o_.stderr[-1500:] if o_.returncode else ""))
     sys.exit()
+PICK = os.environ.get("PICK")
+if PICK:
+    # Dec 1 (the owner: "should we pick everyday? every morning? test that"): every copy of the tape saved once (wallet, time,
+    # the standard exit's result, create-slot buy, its sale's delay) and the portfolio test run on it
+    # (../../2026-12-01/pick/p1_pick.py); PICK = the MATCH spec of the running units (their wallets are the reference line)
+    ok_ = list(out); wl = {}
+    wid_ = np.array([wl.setdefault(x[0], len(wl)) for x in ok_], np.int32)
+    vv_ = np.array([(x[3]["std"] if x[3] != "refused" else -0.0004) / STAKE * 100 for x in ok_], np.float32)
+    path_ = os.environ.get("FEAT_OUT", "/tmp/features.npz").replace("features.npz", "copies.npz")
+    ours_ = {sp_.split("=")[0].split(":")[0] for sp_ in PICK.split(",") if sp_}
+    np.savez_compressed(path_, wallet=wid_, t=np.array([x[1] for x in ok_], np.float64), std=vv_,
+                        cslot=np.array([(x[0], x[4]) in cslot for x in ok_], bool),
+                        hold=np.array([x[3]["_its_hold"] if x[3] != "refused" else 9e9 for x in ok_], np.float32),
+                        names=np.array(list(wl)), ours=np.array([wl[w] for w in ours_ if w in wl], np.int32))
+    print(f"saved every copy: {len(ok_):,} of {len(wl):,} wallets: {path_}\nTHE PORTFOLIO TEST")
+    import runpy; sys.argv = ["p1_pick.py", path_]
+    runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../2026-12-01/pick/p1_pick.py"), run_name="__main__")
+    sys.exit()
 if FEAT:
     units_ = []
     for sp_ in FEAT.split(","):

@@ -150,6 +150,13 @@ if [ "$1" = paths ]; then
   sudo journalctl -u $UP --no-pager --since "@$(cat $D/paths.start 2>/dev/null || echo 0)" 2>/dev/null | grep -q oom-kill && echo "STOPPED: out of memory (the 10 GB limit)"
   cat $PO; exit 0
 fi
+# Dec 1: sss pick  how should the wallets be picked: every morning, every 2-3 days or once, looking back 1-5 days, the top 5 / 10 /
+# 20, scored on the next day only (../../2026-12-01/pick/p1_pick.py); about 25 minutes; `sss pick show`. Every copy of the tape
+# is saved to copies.npz, so later portfolio questions run in seconds: sudo /opt/rugsnipe/rvenv/bin/python -I ... copies.npz
+if [ "$1" = pick ]; then
+  if [ "$2" = show ]; then set -- wallets show; else sudo -v || exit 1; sudo install -d -m 755 $D; set -- wallets "$(matchspec "$RUNNING_UNITS")"; fi
+  MODEVAR=PICK; MODEPAT='^THE PORTFOLIO TEST'
+fi
 if [ "$1" = risk ]; then
   if [ "$2" = show ]; then
     cat $D/risk_live.txt 2>/dev/null; echo; set -- wallets show
@@ -202,7 +209,8 @@ if [ "$1" = all ]; then
 fi
 if [ "$1" = wallets ]; then
   UW=rugsnipe-screen-w; WO=$D/wallets.txt
-  wshow() { if grep -q '^the feature test' $WO 2>/dev/null; then sed -n '/^THE EXITS WITHOUT THE CLOCK/,$p' $WO | grep -v '^progress:';
+  wshow() { if grep -q '^THE PORTFOLIO TEST' $WO 2>/dev/null; then sed -n '/^THE PORTFOLIO TEST/,$p' $WO | grep -v '^progress:';
+    elif grep -q '^the feature test' $WO 2>/dev/null; then sed -n '/^THE EXITS WITHOUT THE CLOCK/,$p' $WO | grep -v '^progress:';
     elif grep -q '^the risk rules on the tape' $WO 2>/dev/null; then sed -n '/^the risk rules on the tape/,$p' $WO;
     elif grep -q '^the float check' $WO 2>/dev/null; then cat $D/floats_journal.txt 2>/dev/null; sed -n '/^the float check/,$p' $WO | sed "$NAMES";
     elif grep -q '^slices on the tape' $WO 2>/dev/null; then sed -n '/^slices on the tape/,$p' $WO;
