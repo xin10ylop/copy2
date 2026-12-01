@@ -196,6 +196,10 @@ Wallet 4's strategies:
   60-90 s exit lost -2% to -36%, the bbb / eee pattern; hhh: 10 real -0.3620 SOL, the wallet itself losing on 4 of the 5 coins it sold).
   **Since Nov 30: wallet 4's unit (`qqq`) has no daily stop** (`daily_stop_sol = 100`, in effect off; the owner: "remove the stop loss
   it can recover", after it held qqq from 02:53 UTC at -2.01 SOL on 10 trades, wallet 4 itself losing on 7 of 9; 0 would stop every buy).
+  **Since Dec 1 (UTC, ~01:20): JAmx4Wsh's unit (`jam`, `rugsnipe-long-jam`) is stopped and disabled, with a KILL file** (the owner, on
+  "should we stop it?": 18 real, about -1.71 SOL; 16 of them its SOL coins, which lost about -1.8 SOL while the wallet itself lost on
+  most of them; 12 sold on the stall rule after peaks of 1.05-1.6x, e.g. #16 peak 1.39x, -64.1%, the wallet out in 2 s at +3.3%). To
+  close a stopped unit's open coins: `sudo touch /var/lib/rugsnipe-long-X/KILL`, start it (no new buys, exits run), stop it at `0 open`.
   **Since Nov 30 (UTC, late): CgyPomTG's unit (`eee`, `rugsnipe-long-cgy`) is stopped and disabled** (the owner: "do you think we should
   remove eee?": 42 real +0.0344 SOL, its last 15 two won and -1.20 SOL, 11 of them out on the stall rule at peaks of 1.07-1.6x while
   the wallet itself sold in 2-11 s; the tape verdict FAIL, -0.2% a copy, 2 of 4 blocks). `pnl` keeps its record.

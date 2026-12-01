@@ -52,7 +52,7 @@ NAMES='s/3NZ9JMVB/WBTC/g; s/pumpCmXq/PUMP/g; s/SPCXxcqX/SPCX/g; s/TTWofwAg/TTWO/
 jsum() {
   echo "the journal, each running unit since 7 days ago (as far as the journal reaches): buys sent, and skips by reason"
   # Nov 30: the units running now (the stopped ones dropped), and the buys paid in a token with no price (`unpriced`, by token)
-  for u in long long-3xe long-6lw long-6nn long-gqw long-bng long-2gj long-cnq long-hlz long-6hp long-jam; do
+  for u in long long-3xe long-6lw long-6nn long-gqw long-bng long-2gj long-cnq long-hlz long-6hp; do
     L=$(sudo journalctl -u rugsnipe-$u --since "7 days ago" -o cat --no-pager 2>/dev/null | grep -E "^long (buy #|skip )")
     f0=$(sudo journalctl -u rugsnipe-$u --since "7 days ago" -o short-iso --no-pager 2>/dev/null | grep -m1 -E "^20" | cut -c1-10)
     fs=$(echo "$L" | grep -o "float [A-Za-z0-9]\{8\} under the stake" | awk '{print $2}' | sort | uniq -c | sort -rn | awk '{printf "%s %s, ", $2, $1}')
@@ -97,7 +97,7 @@ matchspec() {   # $1 = the units (check commands); prints the MATCH spec, copyin
   done
   echo "${spec#,}"
 }
-RUNNING_UNITS=qqq,rrr,ttt,yyy,uuu,iii,hhh,kkk,xxx,nnn,jam
+RUNNING_UNITS=qqq,rrr,ttt,yyy,uuu,iii,hhh,kkk,xxx,nnn   # Dec 1: jam stopped
 # Nov 30: sss risk  can a rule cut the bad days and keep the winnings? (../../2026-11-30/risk/): at once, the rules on every
 # unit's live trades (stopped units too: real money); then in the background the same rules on the tape (the running units'
 # slices with their exits), about 20 minutes; `sss risk show` prints both again
