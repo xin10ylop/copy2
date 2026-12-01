@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+# rugsnipe-hybrid-check: was each hybrid sale right? (Dec 1; the owner wants every sale checked against what the coin did next.)
+# Every real trade a running unit closed with reason `hybrid` since SINCE (UTC, default: 24 h ago), and the coin on the box's
+# tape after the sale: its best and worst price within 10 minutes and its price at 10 minutes, against the price at our sale.
+# "saved" = 10 minutes later it was under 0.8x the sale price; "cut a runner" = it reached 1.5x within 10 minutes; else "even".
+#   sudo python3 -I /opt/rugsnipe/src/deploy/bin/rugsnipe-hybrid-check ["2026-12-01 00:00"]
+import datetime as dt, glob, gzip, json, os, sys, time, tomllib
+
+since = dt.datetime.strptime(sys.argv[1], "%Y-%m-%d %H:%M").replace(tzinfo=dt.timezone.utc).timestamp() if len(sys.argv) > 1 else time.time() - 86400
+TAPE = os.environ.get("HYB_TAPE", "/var/lib/rugsnipe-tape"); WIN = 600
+sales = []
+for f in sorted(glob.glob(os.path.join(os.environ.get("HYB_ETC", "/etc/rugsnipe"), "long*.toml"))):
+    try: c = tomllib.load(open(f, "rb"))
+    except Exception: continue
+    sd = c.get("state_dir"); name = os.path.basename(f)[:-5]
+    try: rows = [json.loads(l) for l in open(os.path.join(sd, "closed.jsonl")) if l.strip()]
+    except Exception: continue
+    for p in rows:
+        t = (p.get("sell_sent_ms") or p.get("closed_ms") or 0) / 1000
+        if str(p.get("reason") or "").lower() == "hybrid" and not p.get("paper") and t >= since:
+            sales.append(dict(unit=name, id=p.get("id"), mint=p["mint"], t=t, net=(p.get("net_lamports") or 0) / 1e9))
+if not sales: print("no hybrid sales since", dt.datetime.fromtimestamp(since, dt.timezone.utc)); sys.exit(0)
+mints = {s["mint"] for s in sales}; lo, hi = min(s["t"] for s in sales) - 120, max(s["t"] for s in sales) + WIN
+px = {m: [] for m in mints}
+for f in sorted(glob.glob(os.path.join(TAPE, "tape_*.jsonl*"))):
+    try: h = dt.datetime.strptime(os.path.basename(f).split("_")[1], "%Y%m%d%H").replace(tzinfo=dt.timezone.utc).timestamp()
+    except Exception: continue
+    if h + 3600 < lo or h > hi: continue
+    op = gzip.open if f.endswith(".gz") else open
+    try:
+        with op(f, "rt") as fh:
+            for l in fh:
+                if not any(m in l for m in mints): continue
+                try: r = json.loads(l)
+                except Exception: continue
+                if r.get("k") == "t" and r.get("mint") in mints and r.get("vtok"): px[r["mint"]].append((r["ts"], r["vquote"] / r["vtok"]))
+    except (EOFError, OSError): pass
+print(f"hybrid sales since {dt.datetime.fromtimestamp(since, dt.timezone.utc):%m-%d %H:%M} UTC, and the coin after our sale (x the sale price):")
+print(f"   {'sold (UTC)':11s} {'unit':9s} {'#':>4s} {'coin':8s} {'net SOL':>8s} | {'best 10m':>8s} {'worst':>6s} {'at 10m':>6s} | verdict")
+tot = {"saved": 0, "cut a runner": 0, "even": 0}
+for s in sorted(sales, key=lambda s: s["t"]):
+    p = sorted(px[s["mint"]]); before = [v for t, v in p if t <= s["t"]]; after = [v for t, v in p if s["t"] < t <= s["t"] + WIN]
+    if not before or not after:
+        v_ = "no tape after" if before else "not on the tape"; b = w = e = float("nan")
+    else:
+        p0 = before[-1]; b, w, e = max(after) / p0, min(after) / p0, after[-1] / p0
+        v_ = "saved" if e < 0.8 else "cut a runner" if b >= 1.5 else "even"; tot[v_] += 1
+    print(f"   {dt.datetime.fromtimestamp(s['t'], dt.timezone.utc):%m-%d %H:%M} {s['unit']:9s} {s['id']:>4} {s['mint'][:8]} {s['net']:+8.4f} | "
+          f"{b:8.2f} {w:6.2f} {e:6.2f} | {v_}")
+print("   " + ", ".join(f"{k} {v}" for k, v in tot.items()))
