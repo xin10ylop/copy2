@@ -46,6 +46,7 @@ TRAIN_DAYS = int(E_("TRAIN_DAYS", 2))
 ETC = E_("ETC", "/etc/rugsnipe"); RUNNING = [x for x in E_("RUNNING", "").split(",") if x]   # check command:unit file, e.g. qqq:long
 GOOD_JSON = E_("GOOD_JSON", "/var/lib/rugsnipe-screen/screen_top.json")
 SOLQ, WSOL = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
+W4 = E_("W4", "H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg"); N_LIKE = int(E_("N_LIKE", 40))   # wallet 4 (qqq's), and how many wallets like it to follow
 THRS, ACAPS = (0.5, 0.65, 0.8), (1.5, 2.0, 3.0, 99.0)
 TPS = (3.0, 5.0, None)
 TRAILS = (None, (1.5, 0.3), (1.5, 0.4), (2.0, 0.3), (2.0, 0.4), (3.0, 0.4))
@@ -124,11 +125,13 @@ try: GOOD = {d_["wallet"] for d_ in json.load(open(GOOD_JSON))}
 except Exception: pass
 
 # ---- 1. THE WALLETS: one pass, counting
-WS = collections.defaultdict(lambda: dict(n=0, days=set(), last=0.0, cslot=0, holds=[]))
+WS = collections.defaultdict(lambda: dict(n=0, days=set(), last=0.0, cslot=0, holds=[], sols=[], tokn=0, ages=[], mcaps=[]))
 seen = set(); openb = {}; launch = {}; n_rows = 0; t_first = t_last = None
+t0m = {}; ownb = {}   # a coin's first time on the tape; (wallet, coin) -> [SOL in, SOL out, tokens in, tokens out] (its own result)
 for r in rows():
     n_rows += 1; m, u, t = r["mint"], r["user"], r["ts"]; t_first = t_first or t; t_last = t
     if m not in launch:
+        t0m[m] = t
         pre = (r["vtok"] or 0) + ((r["tok"] or 0) if r["is_buy"] else -(r["tok"] or 0))
         launch[m] = r["slot"] if pre >= 1.0725e15 else None
     if r["is_buy"]:
@@ -137,14 +140,27 @@ for r in rows():
             if rate and (r["quote_amount"] or 0) * rate / 1e9 >= FLOOR:
                 w = WS[u]; w["n"] += 1; w["days"].add(int(t // PERIOD)); w["last"] = t
                 if launch.get(m) == r["slot"]: w["cslot"] += 1
-                openb[(u, m)] = t
-    else:
+                openb[(u, m)] = t; ownb[(u, m)] = [0.0, 0.0, 0.0, 0.0]
+                if len(w["sols"]) < 300:
+                    w["sols"].append((r["quote_amount"] or 0) * rate / 1e9); w["ages"].append(t - t0m.get(m, t))
+                    w["mcaps"].append((r["vquote"] or 0) * rate / 1e9)
+                if r["quote_mint"] != SOLQ: w["tokn"] += 1
+    o_ = ownb.get((u, m))
+    if o_ is not None:
+        rt_ = RATE.get(r["quote_mint"]) or 0.0; v_ = (r["quote_amount"] or 0) * rt_ / 1e9
+        if r["is_buy"]: o_[0] += v_; o_[2] += r["tok"] or 0
+        else: o_[1] += v_; o_[3] += r["tok"] or 0
+    if not r["is_buy"]:
         b0 = openb.pop((u, m), None)
         if b0 is not None:
             hs = WS[u]["holds"]
             if len(hs) < 300: hs.append(t - b0)
     if n_rows % 5_000_000 == 0: prog(f"pass 1 (the wallets): {n_rows:,} trades, {len(WS):,} wallets")
-del seen, openb, launch
+own = collections.defaultdict(lambda: [0.0, 0, 0])   # wallet -> its realized SOL on coins it sold, coins sold, coins won
+for (u, m), (si_, so_, ti_, to_) in ownb.items():
+    if to_ > 0 and ti_ > 0:
+        pnl_ = so_ - si_ * min(1.0, to_ / ti_); x_ = own[u]; x_[0] += pnl_; x_[1] += 1; x_[2] += pnl_ > 0
+del seen, openb, launch, ownb, t0m
 why = collections.Counter(); CAND = {}
 for u, w in WS.items():
     if w["n"] < MIN_COPIES: why["fewer copies"] += 1; continue
@@ -160,6 +176,27 @@ for u in order:
     if tot + k_ > MAX_COPIES: why["over the run's size cap"] += 1; continue
     kept[u] = CAND[u]["n"]; tot += k_
 CAND = kept
+# ---- 9's search: WALLETS THAT TRADE LIKE WALLET 4 (Dec 1; the owner: "why arent we finding another qqq ... analyze how it trades to
+# find others similar"). Each wallet's fingerprint from its own trades on the tape (nothing about our copies' results): the size
+# of its buys, how many are 1.3+ SOL, how many token-priced coins, how long it holds, how often it holds past 10 min, its share of
+# create-slot buys, buys a day, the coin's age and market cap at its buy, and its own win rate on the coins it sold. Each number
+# in standard units over every wallet with MIN_COPIES+ buys and a buy in the last QUIET_H hours; the N_LIKE nearest to wallet 4
+# are followed in full (every copy up to PER_WALLET) and judged in section 9 with qqq's own exit.
+FP_NAMES = ["buy SOL", "1.3+ share", "token coins", "hold s", "held 10m+", "create slot", "buys/day", "coin age s", "mcap SOL", "own win"]
+def fprint(w, o):
+    hs = w["holds"] or [1800.0]; sols = w["sols"] or [0.5]
+    return np.array([np.log(np.median(sols)), np.mean(np.array(sols) >= 1.3), w["tokn"] / max(1, w["n"]), np.log1p(np.median(hs)),
+                     np.mean(np.array(hs) >= 600), w["cslot"] / max(1, w["n"]), np.log(w["n"] / max(1, len(w["days"]))),
+                     np.log1p(np.median(w["ages"] or [0])), np.log1p(np.median(w["mcaps"] or [0])), o[2] / o[1] if o[1] else 0.5])
+FPU = [u for u, w in WS.items() if w["n"] >= MIN_COPIES and w["last"] >= t_last - QUIET_H * 3600]
+LIKE = []
+if W4 in WS and WS[W4]["n"] >= 5 and len(FPU) > 50:
+    FPX = np.array([fprint(WS[u], own[u]) for u in FPU]); mu, sd_ = FPX.mean(0), FPX.std(0) + 1e-9
+    fw4 = (fprint(WS[W4], own[W4]) - mu) / sd_; dist = np.sqrt((((FPX - mu) / sd_ - fw4) ** 2).sum(1))
+    LIKE = [(float(dist[i]), FPU[i]) for i in np.argsort(dist) if FPU[i] != W4][:N_LIKE]
+    for _, u in LIKE: CAND.setdefault(u, WS[u]["n"])
+FPV = {u: fprint(WS[u], own[u]) for u in [W4] + [u for _, u in LIKE] if u in WS}
+OWN = {u: tuple(own[u]) for u in FPV}
 span_h = (t_last - t_first) / 3600
 say(f"THE SCREEN of {dt.datetime.now(dt.timezone.utc):%b %d %H:%M} UTC: the tape {dt.datetime.fromtimestamp(t_first, dt.timezone.utc):%b %d %H:%M} to "
     f"{dt.datetime.fromtimestamp(t_last, dt.timezone.utc):%b %d %H:%M} UTC ({span_h:.0f} h, {n_rows:,} trades)")
@@ -219,6 +256,15 @@ def finish(key, w):
     pk = np.maximum.accumulate(pr_); newhi = np.concatenate([[True], pk[1:] > pk[:-1]]); lasthi = np.maximum.accumulate(np.where(newhi, ar, -1e9))
     dec = dict(tp={x: first(pr_ >= x) for x in TPS if x}, trail={tr: first((pk >= tr[0]) & (pr_ <= (1 - tr[1]) * pk)) for tr in TRAILS if tr},
                stall=first((pk >= prem) & (ar - lasthi >= 240)), t420=first(ar >= 420))
+    # qqq's own exit (its live config): tp 4x its price, 600 s, the others' sales over their buys 5+ in 60 s from 30 s, stall 180,
+    # trail from 1.5x 40% under the high, and its own sale followed when it comes 30-290 s after its buy under 1.5x
+    ur, br = uu[e:], b[e:]; oth = ur != itsw; lo60 = np.searchsorted(ar, ar - 60, side="left")
+    cs1 = np.concatenate([[0], np.cumsum(oth & ~br)]); cb1 = np.concatenate([[0], np.cumsum(oth & br)])
+    press = (cs1[1:] - cs1[lo60]) - (cb1[1:] - cb1[lo60]); fi = first((ur == itsw) & ~br)
+    w4c = [first(pr_ >= 4.0), first(ar >= 600), first((press >= 5) & (ar >= 30)), first((pk >= prem) & (ar - lasthi >= 180)),
+           first((pk >= 1.5) & (pr_ <= 0.6 * pk))]
+    if fi is not None and 30 <= ar[fi] < 290 and pr_[fi] < 1.5: w4c.append(fi)
+    dec["w4"] = min([x for x in w4c if x is not None], default=None)
     rec.update(refused=False, pr=pr_.astype(np.float32), ar=ar.astype(np.float32), vr=val[e:].astype(np.float32), slr=(slr - slr[0]).astype(np.int32), si=(snaps - e).astype(np.int16),
                X=X, y=y, dec=dec, nr=nr)
     C.append(rec)
@@ -301,10 +347,11 @@ def model_cut(c, th, A, ds=1):
 
 
 def outcomes(cs_, ds=1):
-    """% a copy, copies x variants (and the standard exit, and today's live: the hybrid 0.65 / 2x with the standard)"""
+    """% a copy, copies x variants (and the standard exit, today's live: the hybrid 0.65 / 2x with the standard, and qqq's exit)"""
     out = np.zeros((len(cs_), len(VARS)), np.float32); std = np.zeros(len(cs_), np.float32); live = np.zeros(len(cs_), np.float32)
+    w4x = np.zeros(len(cs_), np.float32)
     for ci, c in enumerate(cs_):
-        if c["refused"]: out[ci] = std[ci] = live[ci] = -0.0004 / STAKE * 100; continue
+        if c["refused"]: out[ci] = std[ci] = live[ci] = w4x[ci] = -0.0004 / STAKE * 100; continue
         vr, end = c["vr"], c["nr"] - 1; d_ = c["dec"]
         M = {mc: (BIG if mc is None else model_cut(c, mc[0], mc[1], ds)) for mc in MCOMBO}
         TPI = {tp: (BIG if tp is None else exec_(c, d_["tp"][tp], ds)) for tp in TPS}
@@ -312,7 +359,8 @@ def outcomes(cs_, ds=1):
         for vi, (mc, tp, tr) in enumerate(VARS): out[ci, vi] = vr[min(M[mc], TPI[tp], TRI[tr], end)] / STAKE * 100
         si = min(TPI[3.0], exec_(c, d_["stall"], ds), exec_(c, d_["t420"], ds), end); std[ci] = vr[si] / STAKE * 100
         live[ci] = vr[min(model_cut(c, 0.65, 2.0, ds), si)] / STAKE * 100
-    return out, std, live
+        w4x[ci] = vr[min(exec_(c, d_.get("w4"), ds), end)] / STAKE * 100
+    return out, std, live, w4x
 
 
 def wo(v, frac=0.02):
@@ -326,7 +374,7 @@ def vname(v):
 
 
 refs = [c for c in scored] + [c for c in C if c["refused"] and c["day"] in sdays]
-O, STD, LIVE = outcomes(refs); dayv = np.array([c["day"] for c in refs]); A_ = dayv < half; B_ = ~A_
+O, STD, LIVE, W4X = outcomes(refs); dayv = np.array([c["day"] for c in refs]); A_ = dayv < half; B_ = ~A_
 fl = np.array([c["sol"] >= FLOOR and c["wallet"] in CAND for c in refs])
 if not (A_ & fl).any() or not (B_ & fl).any(): say("too few candidate copies in one of the halves"); sys.exit(1)
 best = int(np.argmax(O[A_ & fl].mean(0))); V = VARS[best]
@@ -347,7 +395,7 @@ bw = sum(1 for d_ in sdays if d_ >= half and pd_[dname(d_)][0] > pd_[dname(d_)][
 say(f"   the picked exit beats the standard on {bw} of {sum(1 for d_ in sdays if d_ >= half)} second-half days")
 idxB = [i for i in np.flatnonzero(B_ & fl)]
 for ds in (2, 4):
-    o_, s_, _ = outcomes([refs[i] for i in idxB], ds)
+    o_, s_, _, _ = outcomes([refs[i] for i in idxB], ds)
     say(f"   its sale {ds} slots after the decision (second half): {o_[:, best].mean():+.1f} against the standard's {s_.mean():+.1f}")
 
 # the scored copies, slim, for the entry test (`sss enter`, enter.py: a different question, run from these in minutes)
@@ -414,6 +462,34 @@ for un in UNITS:
         better = O[ib_, own].mean() > O[ib_, best].mean()
         say(f"      its own search (first half, {len(ia_)} copies): {vname(VARS[own])}: second half {O[ib_, own].mean():+6.1f} against the picked "
             f"{O[ib_, best].mean():+6.1f}: {'KEEP ITS OWN' if better else 'the shared one'}")
+
+# ---- 9. WALLETS THAT TRADE LIKE WALLET 4, judged with qqq's own exit (the fingerprint search is above, after section 1)
+if LIKE:
+    say(f"9. wallets that trade like wallet 4: the {len(LIKE)} nearest by their own trades' fingerprint (no copy result used to pick them), "
+        f"their copies (0.5+ SOL; wallet 4's 1.3+) with qqq's own exit (tp 4x, 600 s, sell pressure 5/60, stall 180, trail 1.5x / 40%, "
+        f"its early sale), % a copy:")
+    say(f"   {'wallet':12s} {'dist':>4s} | {'buy':>4s} {'1.3+':>4s} {'tok':>4s} {'hold':>5s} {'10m+':>4s} {'crt':>4s} {'/day':>5s} {'age':>5s} {'mcap':>5s} {'win':>4s} "
+        f"{'own SOL':>8s} | {'first half':>12s} {'second half':>12s} {'w/o best':>8s} {'days up':>7s} | {'hybrid exit 2nd':>15s}")
+    WX = collections.defaultdict(list)
+    for i, c in enumerate(refs):
+        if c["sol"] >= (1.3 if c["wallet"] == W4 else FLOOR) - 1e-9: WX[c["wallet"]].append((c["day"], float(W4X[i]), c["t"], float(O[i, best])))
+    def row9(u, dist_):
+        f = FPV[u]; o = OWN[u]; xs = WX.get(u, [])
+        ja, jb = judge(xs, sdays[0], half), judge(xs, half, inf)
+        hb = [x[3] for x in xs if x[0] >= half]
+        say(f"   {(u[:8] + (' (qqq)' if u == W4 else '')):12s} {dist_:4.1f} | {np.exp(f[0]):4.1f} {f[1]:4.0%} {f[2]:4.0%} {np.expm1(f[3]):5.0f} {f[4]:4.0%} {f[5]:4.0%} "
+            f"{np.exp(f[6]):5.1f} {np.expm1(f[7]):5.0f} {np.expm1(f[8]):5.0f} {f[9]:4.0%} {o[0]:+8.1f} | "
+            + (f"{ja['mean']:+6.1f} ({ja['n']:3d})" if ja else "     -      ") + " "
+            + (f"{jb['mean']:+6.1f} ({jb['n']:3d}) {jb['wob']:+8.1f} {jb['up']:3d} of {jb['nd']:<2d}" if jb else "     -                        ")
+            + (f" | {np.mean(hb):+14.1f}" if hb else ""))
+    if W4 in FPV: row9(W4, 0.0)
+    for d_, u in LIKE[:20]: row9(u, d_)
+    allB9 = [x[1] for u in [u for _, u in LIKE] for x in WX.get(u, []) if x[0] >= half]
+    everyB = [float(W4X[i]) for i in range(len(refs)) if B_[i] and fl[i]]
+    near10 = [x[1] for u in [u for _, u in LIKE[:10]] for x in WX.get(u, []) if x[0] >= half]
+    say(f"   second half with qqq's exit: the {len(LIKE)} nearest together {np.mean(allB9) if allB9 else float('nan'):+.1f}% a copy on {len(allB9)} "
+        f"(without the best 2% {wo(allB9) if allB9 else float('nan'):+.1f}); the 10 nearest {np.mean(near10) if near10 else float('nan'):+.1f} on {len(near10)}; "
+        f"every wallet's copies {np.mean(everyB):+.1f} on {len(everyB)}")
 
 # ---- 8. OUR LIVE TRADES WITH THE HYBRID (Dec 1; the owner: "for all the trades we took today, with the new model how would it
 # have changed, also for the full trades of every running wallet"). Each running unit's real closed trades on the scored days,

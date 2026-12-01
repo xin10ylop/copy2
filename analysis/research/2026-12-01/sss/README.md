@@ -26,6 +26,14 @@ Retrain: run `sss` every 3-4 days; install its model only when its walk-forward 
 Caveats: token-priced coins are valued at today's price (as every screen before); a busy coin's path ends at 1,500 trades,
 so its "30 min" sale can come earlier; the paths keep our own wallet's trades (as the live helper's).
 
+## Section 9: wallets that trade like wallet 4 (Dec 1; the owner: "why arent we finding another qqq ... analyze how it trades to find others similar")
+
+Every wallet's fingerprint from its own trades on the tape, nothing about our copies' results: its median buy, its share of
+1.3+ SOL buys, of token-priced coins, its median hold, its share held 10+ min, of create-slot buys, buys a day, the coin's age
+and market cap at its buy, its own win rate on the coins it sold. In standard units over every wallet with 20+ buys and a buy in
+the last 48 h; the 40 nearest to wallet 4 are followed in full and judged with qqq's own exit (tp 4x, 600 s, sell pressure 5/60
+from 30 s, stall 180, trail 1.5x / 40%, its sale followed 30-290 s under 1.5x) on both halves, against every wallet's copies.
+
 ## `sss enter`: wait, then enter? (`enter.py`, separate: the owner, "it is completely different")
 
 Still copy trading: the trigger is a copied wallet's buy, as now. Instead of buying at once, wait D s (2 / 5 / 10 / 20), ask
