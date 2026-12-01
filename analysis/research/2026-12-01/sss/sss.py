@@ -265,6 +265,7 @@ def finish(key, w):
            first((pk >= 1.5) & (pr_ <= 0.6 * pk))]
     if fi is not None and 30 <= ar[fi] < 290 and pr_[fi] < 1.5: w4c.append(fi)
     dec["w4"] = min([x for x in w4c if x is not None], default=None)
+    dec["its"] = fi   # its own first sale (our sale lands a slot after it: the price its sale left)
     rec.update(refused=False, pr=pr_.astype(np.float32), ar=ar.astype(np.float32), vr=val[e:].astype(np.float32), slr=(slr - slr[0]).astype(np.int32), si=(snaps - e).astype(np.int16),
                X=X, y=y, dec=dec, nr=nr)
     C.append(rec)
@@ -349,9 +350,9 @@ def model_cut(c, th, A, ds=1):
 def outcomes(cs_, ds=1):
     """% a copy, copies x variants (and the standard exit, today's live: the hybrid 0.65 / 2x with the standard, and qqq's exit)"""
     out = np.zeros((len(cs_), len(VARS)), np.float32); std = np.zeros(len(cs_), np.float32); live = np.zeros(len(cs_), np.float32)
-    w4x = np.zeros(len(cs_), np.float32)
+    w4x = np.zeros(len(cs_), np.float32); itx = np.zeros(len(cs_), np.float32)
     for ci, c in enumerate(cs_):
-        if c["refused"]: out[ci] = std[ci] = live[ci] = w4x[ci] = -0.0004 / STAKE * 100; continue
+        if c["refused"]: out[ci] = std[ci] = live[ci] = w4x[ci] = itx[ci] = -0.0004 / STAKE * 100; continue
         vr, end = c["vr"], c["nr"] - 1; d_ = c["dec"]
         M = {mc: (BIG if mc is None else model_cut(c, mc[0], mc[1], ds)) for mc in MCOMBO}
         TPI = {tp: (BIG if tp is None else exec_(c, d_["tp"][tp], ds)) for tp in TPS}
@@ -360,7 +361,8 @@ def outcomes(cs_, ds=1):
         si = min(TPI[3.0], exec_(c, d_["stall"], ds), exec_(c, d_["t420"], ds), end); std[ci] = vr[si] / STAKE * 100
         live[ci] = vr[min(model_cut(c, 0.65, 2.0, ds), si)] / STAKE * 100
         w4x[ci] = vr[min(exec_(c, d_.get("w4"), ds), end)] / STAKE * 100
-    return out, std, live, w4x
+        itx[ci] = vr[min(exec_(c, d_.get("its"), ds), end)] / STAKE * 100   # sell with it (or at the path's end)
+    return out, std, live, w4x, itx
 
 
 def wo(v, frac=0.02):
@@ -374,7 +376,7 @@ def vname(v):
 
 
 refs = [c for c in scored] + [c for c in C if c["refused"] and c["day"] in sdays]
-O, STD, LIVE, W4X = outcomes(refs); dayv = np.array([c["day"] for c in refs]); A_ = dayv < half; B_ = ~A_
+O, STD, LIVE, W4X, ITX = outcomes(refs); dayv = np.array([c["day"] for c in refs]); A_ = dayv < half; B_ = ~A_
 fl = np.array([c["sol"] >= FLOOR and c["wallet"] in CAND for c in refs])
 if not (A_ & fl).any() or not (B_ & fl).any(): say("too few candidate copies in one of the halves"); sys.exit(1)
 best = int(np.argmax(O[A_ & fl].mean(0))); V = VARS[best]
@@ -395,7 +397,7 @@ bw = sum(1 for d_ in sdays if d_ >= half and pd_[dname(d_)][0] > pd_[dname(d_)][
 say(f"   the picked exit beats the standard on {bw} of {sum(1 for d_ in sdays if d_ >= half)} second-half days")
 idxB = [i for i in np.flatnonzero(B_ & fl)]
 for ds in (2, 4):
-    o_, s_, _, _ = outcomes([refs[i] for i in idxB], ds)
+    o_, s_, _, _, _ = outcomes([refs[i] for i in idxB], ds)
     say(f"   its sale {ds} slots after the decision (second half): {o_[:, best].mean():+.1f} against the standard's {s_.mean():+.1f}")
 
 # the scored copies, slim, for the entry test (`sss enter`, enter.py: a different question, run from these in minutes)
@@ -457,7 +459,8 @@ for un in UNITS:
     say(f"   {un['cmd']} ({un['wallet'][:8]}, {un['floor']}+ SOL, {'all' if un['sol'] and un['token'] else 'SOL' if un['sol'] else 'token'} coins), "
         f"{len(ia_)} | {len(ib_)} copies: the picked exit {f_(ia_, best)} | {f_(ib_, best)};  standard "
         f"{(STD[ia_].mean() if ia_ else float('nan')):+6.1f} | {(STD[ib_].mean() if ib_ else float('nan')):+6.1f};  today's live "
-        f"{(LIVE[ia_].mean() if ia_ else float('nan')):+6.1f} | {(LIVE[ib_].mean() if ib_ else float('nan')):+6.1f}")
+        f"{(LIVE[ia_].mean() if ia_ else float('nan')):+6.1f} | {(LIVE[ib_].mean() if ib_ else float('nan')):+6.1f};  "
+        f"selling a slot after it sells {(ITX[ia_].mean() if ia_ else float('nan')):+6.1f} | {(ITX[ib_].mean() if ib_ else float('nan')):+6.1f}")
     if own != best and ib_:
         better = O[ib_, own].mean() > O[ib_, best].mean()
         say(f"      its own search (first half, {len(ia_)} copies): {vname(VARS[own])}: second half {O[ib_, own].mean():+6.1f} against the picked "

@@ -89,3 +89,11 @@ trades; 238 wallets kept, 70,000 copies: the size cap cut 6,735 wallets, so thes
 Today (Dec 1 UTC) -0.8899 live against -0.6548 with it. **The hybrid is kept where it added (rrr, uuu, hhh, yyy even) and the
 trials, and taken off qqq, iii, ttt and kkk** (`config/hybrid-units.live`). The exit pick and the units' tape slices as in run
 2; the method check weaker (top 5 / 10 / 20: +1.8 / +0.1 / +0.6, without the best 2% -4.1 / -4.7 / -3.6, random about -2.0).
+
+**Keeping part of each copy until the wallet sells (`deploy/bin/rugsnipe-moonbag-check`, Dec 1 evening, every unit's real trades
+with the copied wallet's own result from the chain):** all units +3.8460 SOL real against +1.6023 / +0.7837 / -0.0323 / -1.6632 /
+-5.7387 keeping 10 / 20 / 30 / 50 / 100% until it sold (20% with its still-held coins at the bot's exit: +3.5371). Worse for qqq
+(+8.2032 -> +7.4738 at 20%), yyy (+3.4324 -> +2.1756), hhh (-0.3680 -> -0.5713, despite EBwiomLk 7.0x) and most others; better only
+where the wallet sells fast at a profit (rrr +0.8979 -> +1.2883, iii +0.3824 -> +0.4724, the stopped eee, jam, hlz), and there the
+check flatters it: it sells at the wallet's own price, while our sale lands after its sale has moved the price. Not built. sss
+section 6 now shows each unit's copies sold a slot after the wallet's own sale, to judge that properly on the tape.
