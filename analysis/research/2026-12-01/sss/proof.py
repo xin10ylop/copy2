@@ -10,7 +10,8 @@
 #    their mean without their best coin), the top 5 / 10 / 20 judged on day D against every ranked wallet's copies that day
 #    (what a wallet picked at random gives). Every day a fresh pick, never a day it was ranked on. For all coins, token coins
 #    only (qqq's kind) and SOL coins only. WORKS only if the top beat the rest on 2 of 3 days or more AND the 90% interval of
-#    the gain (resampled by wallet-day) stays above 0.
+#    the gain (resampled by wallet-day) stays above 0; MAKES MONEY only if, on top of that, the top's own mean is above 0, also
+#    without their best 2% (added after the first box run: there the top 20 beat the rest at +0.3% a copy, -3.3 without 2%).
 #   sudo /opt/rugsnipe/rvenv/bin/python -I proof.py /var/lib/rugsnipe-screen/sss [/var/lib/rugsnipe-tape] [/etc/rugsnipe]
 import collections, datetime as dt, glob, gzip, json, os, pickle, sys, tomllib
 import numpy as np
@@ -44,6 +45,14 @@ for i, c in enumerate(C):
     W4[i] = val(c, exec_(c, d.get("w4")))
 
 # the coin kind (SOL-priced or priced in another token): saved by sss since 45b55b3, else read once from the tape and kept
+def field(l, key):
+    a = l.find(key)
+    if a < 0: return None
+    a = l.find('"', a + len(key))
+    if a < 0: return None
+    return l[a + 1:l.find('"', a + 1)]
+
+
 kinds_f = os.path.join(OUT, "kinds.json")
 if any("solcoin" not in c for c in C):
     kind = {}
@@ -58,15 +67,14 @@ if any("solcoin" not in c for c in C):
             try:
                 with op(f, "rt") as fh:
                     for l in fh:
-                        a = l.find('"mint": "')
-                        if a < 0: continue
-                        b = l.find('"', a + 9); m = l[a + 9:b]
-                        if m not in want: continue
-                        q = l.find('"quote_mint": "')
-                        if q < 0: continue
-                        kind[m] = l[q + 15:l.find('"', q + 15)] == SOLQ; want.discard(m)
+                        m, q = field(l, '"mint":'), None   # (the recorder writes compact JSON: "mint":"..."; the test tape spaces)
+                        if m is None or m not in want: continue
+                        q = field(l, '"quote_mint":')
+                        if q is None: continue
+                        kind[m] = q == SOLQ; want.discard(m)
             except (EOFError, OSError): pass
             if not want: break
+        print(f"(found {sum(1 for c in C if c['mint'] in kind):,} of {len(C):,} copies' coins)", flush=True)
         try: json.dump(kind, open(kinds_f, "w"))
         except OSError: pass
     for c in C:
@@ -162,10 +170,12 @@ def test(uni, V, lab):
             bb = np.concatenate([np.full(len(clus[N][j][0]), clus[N][j][1]) for j in k]); bs.append(float(xs.mean() - bb.mean()))
         lo, hi = np.percentile(bs, [5, 95]); won = sum(1 for x in g if x > 0)
         tw = np.sort(tops[N]); wo2 = float(tw[:-max(1, round(0.02 * len(tw)))].mean()) if len(tw) > 50 else float("nan")
-        v = won >= 2 * len(g) / 3 and lo > 0; verdict[N] = v
+        v = won >= 2 * len(g) / 3 and lo > 0
+        money = v and np.mean(tops[N]) > 0 and wo2 > 0   # (added after the first box run, stricter: beating the rest at -1% is no income)
+        verdict[N] = "MAKES MONEY" if money else "beats the rest, no money" if v else "no"
         print(f"      top {N:2d}: {np.mean(tops[N]):+6.1f}% a copy on {len(tops[N]):4d} (without the best 2% {wo2:+6.1f}) against the rest's "
               f"{np.mean(base_all):+6.1f}; better on {won} of {len(g)} days; the gain's 90% interval {lo:+.1f} to {hi:+.1f} -> "
-              + ("WORKS" if v else "not proven"))
+              + ("WORKS, and the top make money (also without the best 2%)" if money else "WORKS against the rest, but the top lose or only break even" if v else "not proven"))
     return verdict
 
 
@@ -174,5 +184,5 @@ for lab, uni in (("ALL COINS", FL.copy()), ("TOKEN COINS ONLY (qqq's kind)", FL 
     for exl, V in (("the picked exit", OB), ("qqq's exit", W4)):
         res[(lab, exl)] = test(uni, V, f"{lab}, {exl}")
 print("\nVERDICT (rules fixed before the run): " + "; ".join(
-    f"{lab}, {exl}: " + (", ".join(f"top {N} {'WORKS' if ok_ else 'no'}" for N, ok_ in v.items()) if v else "-")
+    f"{lab}, {exl}: " + (", ".join(f"top {N} {ok_}" for N, ok_ in v.items()) if v else "-")
     for (lab, exl), v in res.items()))
