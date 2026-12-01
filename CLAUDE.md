@@ -198,7 +198,7 @@ Wallet 4's strategies:
   it can recover", after it held qqq from 02:53 UTC at -2.01 SOL on 10 trades, wallet 4 itself losing on 7 of 9; 0 would stop every buy).
   **Since Dec 1 (UTC, ~01:20): JAmx4Wsh's unit (`jam`, `rugsnipe-long-jam`) is stopped and disabled, with a KILL file** (the owner, on
   "should we stop it?": 18 real, about -1.71 SOL; 16 of them its SOL coins, which lost about -1.8 SOL while the wallet itself lost on
-  most of them; 12 sold on the stall rule after peaks of 1.05-1.6x, e.g. #16 peak 1.39x, -64.1%, the wallet out in 2 s at +3.3%). To
+  most of them; 13 sold on the stall rule after peaks of 1.05-1.72x, e.g. #16 peak 1.39x, -64.1%, the wallet out in 2 s at +3.3%). To
   close a stopped unit's open coins: `sudo touch /var/lib/rugsnipe-long-X/KILL`, start it (no new buys, exits run), stop it at `0 open`.
   **Since Nov 30 (UTC, late): CgyPomTG's unit (`eee`, `rugsnipe-long-cgy`) is stopped and disabled** (the owner: "do you think we should
   remove eee?": 42 real +0.0344 SOL, its last 15 two won and -1.20 SOL, 11 of them out on the stall rule at peaks of 1.07-1.6x while
