@@ -374,6 +374,45 @@ for i_, un in enumerate(UN):
     if len(cc) < 5: continue
     cells = [np.mean([pc(CD[c]["vr"][CD[c]["sp"][k_]]) for c in cc]) for k_ in ("count 5 (today's)", "net 1.0 SOL sold", "net 2.0 SOL sold", "net 3.0 SOL sold", "one sale of 2.0+ SOL")]
     print(f"   {un:4s} {len(cc):4d} copies: " + " / ".join(f"{v_:+6.1f}" for v_ in cells) + f"   (standard alone {np.mean([pc(CD[c]['vr'][CD[c]['std'][1]]) for c in cc]):+6.1f})")
+# 9. THE HYBRID (Dec 1, after the first full run: the model cut the losers on 7 of 8 days but sold our best wallets' runners
+# early, xxx / nnn / kkk / rrr): the model may only cut a copy that has NOT yet reached A x our fill (its peak so far); once a
+# copy has reached A, it is the standard exit's. A and the threshold picked on half 1 (the good wallets' copies), half 2 per unit.
+PKI = NAMES.index("peak_vs_fill")
+
+
+def hybrid(m, cs_, thr, A, dslot=1):
+    out = []; SC = scores_of(m, cs_)
+    for c in cs_:
+        x = CD[c]; sc = SC[c]; std_i = x["std"][dslot]; cut = None
+        for k_, i in enumerate(x["snap"]):
+            if i >= std_i: break
+            if x["X"][k_, PKI] >= A: break          # it has taken off: the standard exit's from here
+            if sc[k_] > thr: cut = exec_at_(x, int(i), dslot); break
+        out.append(pc(x["vr"][min(cut, std_i) if cut is not None else std_i]))
+    return np.array(out)
+
+
+grid = [(A, th) for A in (1.1, 1.2, 1.5, 2.0) for th in (0.0, 0.2, 0.35, 0.5, 0.65)]
+bestA, bestth = max(grid, key=lambda g_: hybrid(m, h1, g_[1], g_[0]).mean())
+print(f"\n9. THE HYBRID: the model may only cut a copy that has not yet reached A x our fill; after that the standard exit "
+      f"(picked on half 1: A = {bestA}x, threshold {bestth}); half 2, % a copy (without the best 2%):")
+hy2 = hybrid(m, h2, bestth, bestA)
+print(f"   good wallets' copies: the hybrid {hy2.mean():+.1f} ({wo(hy2):+.1f}), the standard {std2.mean():+.1f} ({wo(std2):+.1f}), "
+      f"the model alone {mine.mean():+.1f} ({wo(mine):+.1f}); the hybrid beats the standard on "
+      f"{sum(1 for x in dd if hy2[day[h2] == x].mean() > std2[day[h2] == x].mean())} of {len(dd)} days")
+hu, ou_ = [], []
+for i_, un in enumerate(UN):
+    cc = u2[unit_of[u2] == i_]
+    if len(cc) < 5: continue
+    v_ = hybrid(m, cc, bestth, bestA); own = pc(d["c_w4"][cc]) if UX[i_] == "w4" else np.array([pc(CD[c]["vr"][CD[c]["std"][1]]) for c in cc])
+    hu += list(v_); ou_ += list(own)
+    print(f"   {un:4s} {len(cc):4d} copies: the hybrid {v_.mean():+6.1f}% (w/o 2% {wo(v_):+6.1f}), its own ({UX[i_]}) {own.mean():+6.1f}% (w/o 2% {wo(own):+6.1f})")
+if hu:
+    print(f"   all our units: the hybrid {np.mean(hu):+.1f}% (w/o 2% {wo(np.array(hu)):+.1f}), their own {np.mean(ou_):+.1f}% (w/o 2% {wo(np.array(ou_)):+.1f})")
+print("   every A and threshold on half 2, all our units (the pick marked *):")
+for A in (1.1, 1.2, 1.5, 2.0):
+    print("   " + f"A {A}x: " + "  ".join(f"thr {th}: {hybrid(m, u2, th, A).mean():+5.1f}{'*' if (A, th) == (bestA, bestth) else ' '}" for th in (0.0, 0.2, 0.35, 0.5, 0.65)))
+
 print("\nREAD IT: worth building only if 1 beats the standard with and without the best 2%, on most days, 3 (walk-forward) too, far "
       "over 2 (shuffled), and 4 holds for our units. 5 says how late today's exit is and what speed is worth; 6 and 7 say what "
       "the chart shows before a dump.")

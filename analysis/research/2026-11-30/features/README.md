@@ -128,6 +128,18 @@ and our units one by one. And: how late today's standard exit sells (seconds aft
 what each slot of delay costs (0 / 1 / 2 / 4), what the model leans on, a 3-level tree to read. The offline replay of the
 standard exit matched the screen's own on 100% of the synthetic tape's copies.
 
+**v4 on the box (Dec 1, 36,793 copies, 15.8 M trades; the replayed standard exit = the screen's on 100% of 22,406):**
+half 2, good wallets' copies: the run-or-dump exit +3.5% a copy (w/o 2% -4.1) against the standard +2.7 (-8.9) and wallet
+4's +3.6 (-6.9); +2.2 over shuffled (+9.6 w/o 2%); walk-forward better than the standard on 7 of 8 days. Our units: wallet
+4's coins (all its copies of 0.5+, not only qqq's slice, 1,452) +5.7 against -2.0, yyy +4.3 against -13.0, but the others
+about +1.9% against +9.3% (xxx +4.0 / +25.9, nnn +2.2 / +24.8, kkk +6.4 / +12.0, rrr +6.8 / +14.4): it sells the runners.
+**How late:** the standard exit sells a median 241 s after the copy's peak, giving back a mean 61.8% of the stake from it
+(median 51.7%). **Delay:** the standard +1.9 / +2.7 / +2.7 / +3.0 at 0 / 1 / 2 / 4 slots, the model +5.0 / +3.5 / +2.7 /
++2.2 (speed matters only to the fast exit). **Before a dump** (share dumped first, low to high): full exits in 120 s
+44-68%, the last 10 s candle's upper wick 52-66% and range 41-66%, buys in 120 s 40-67%; the calmest leaf (few buys, the
+top 10 not sold, little volume) 26% on half 2. **Sell pressure by size: no** (count as good or better on most units; no
+sell pressure best for nnn, xxx, kkk, rrr). Next: section 9, the hybrid (the model cuts only before a copy reaches A x).
+
 ## Next, if the exit model passes (the owner, Nov 30)
 
 "If that works, we not only search for wallets like now, we also add a search for how good a wallet picks its coins."
