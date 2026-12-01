@@ -245,6 +245,18 @@ Wallet 4's strategies:
   (even) and the trials w2k, w78; OFF on qqq (+11.58 -> +6.57 on 99: it cut wallet 4's runners), iii (+0.53 -> -0.05), ttt (+0.34
   -> -0.13), kkk (+1.38 -> +1.23). The same run's method check was weaker: the top 5 / 10 / 20 of the first half +1.8 / +0.1 /
   +0.6 % a copy on the second (without the best 2% -4.1 / -4.7 / -3.6) against about -2.0 at random.
+  **Since Dec 1 night: sss's qqq slice was wrong in every screen until `45b55b3`** (sss read a unit with no `copy_sol_coins`
+  key as copying SOL coins; the bot's default is off and qqq never set it: qqq has only ever copied wallet 4's TOKEN coins,
+  about a quarter of its buys; `sss check` on the fifth Dec 1 run: the 96 qqq traded +8.8% a copy replayed, the other 580,
+  nearly all SOL coins, -1.3; the replay itself held, live +17.1% a trade against +9.9 replayed on 102). **And two 0.25 SOL
+  trials of wallets' TOKEN coins (the owner: "build both"), units 27 and 28, daily stop 0.5, stopped at -1.0 SOL in all or if
+  negative after 20 trades:** `rugsnipe-long-cya` (CyaE1Vxv, `wcy`), wallet 4's exit, no hybrid, and `rugsnipe-long-2xk`
+  (2xKDETTh, `w2x`), sss's picked exit: the hybrid, tp 99x (none), trail [2.0, 0.4], 1790 s, nothing else
+  (`config/long-cya.live.example.toml`, `long-2xk`; sss section 10, the token-coin slices, whose method check passed: top 10
+  of the first half +11.2% a copy on the second against -1.7 at random; CyaE1Vxv +5.8 | +21.0 on 50 | 47, 5 of 5 days, qqq's
+  exit +27.8 against the hybrid's +21.0; 2xKDETTh +19.2 | +15.4 on 65 | 33, qqq's exit -7.4). Watch list for the next sss:
+  VJSDW6S7, 3tBPaKKy, GqHU9xJa, 6ngQMfKv, AJ8SJWgX, FqJMNzzY (token coins up in both halves, 10-20 copies a half). The 28
+  units skip each other's coins (config.rs test: every config lists the other 27).
   **Since Dec 1 evening: GqWfqfG6's unit (`uuu`, `rugsnipe-long-gqw`) is stopped and disabled** (the owner: "hhh and uuu, worth
   removing?": 84 real +0.2164 SOL, its last 15 -3.27 SOL with 3 won, Dec 1 9 closed -0.8511; the wallet itself lost on 10 of the 12
   of those it sold, -1% to -33%, selling in 3-74 s: the xxx / nnn pattern, no exit saves it). hhh (2GJUPUrk) kept to its trial rule:
