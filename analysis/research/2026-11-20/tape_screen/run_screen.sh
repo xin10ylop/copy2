@@ -16,7 +16,7 @@ D=/var/lib/rugsnipe-screen; O=$D/sss; U=rugsnipe-screen
 # a number among the arguments = the wallets' buy floor (Dec 1 night; the owner: "why havent you ranked at 0.25+?"): sss 0.25,
 # sss proof 0.25, sss own 0.25 ... run and read their own folder (sss_0.25), so the 0.5 run stays as it was
 SSS_FLOOR=0.5; ARGS=(); ORIG=("$@")
-for a in "$@"; do case $a in ''|*[!0-9.]*) ARGS+=("$a");; *) SSS_FLOOR=$a;; esac; done
+for a in "$@"; do case $a in ''|*[!0-9.]*) ARGS+=("$a");; *.*) SSS_FLOOR=$a;; *) ARGS+=("$a");; esac; done   # (only a number with a point: sss recent 12 = hours)
 [ "$SSS_FLOOR" != 0.5 ] && O=$D/sss_$SSS_FLOOR
 set -- "${ARGS[@]}"
 # the running units, check command:config file (Dec 1: xxx, uuu, hhh, w2k and w78 stopped; wcy, w2x and the token portfolio added)
