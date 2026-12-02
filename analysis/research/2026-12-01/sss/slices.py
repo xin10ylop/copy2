@@ -212,7 +212,7 @@ for n, cf in UNITS:
     lfl = float(cf.get("min_sol", 0.5)); lk = "both" if cf.get("copy_sol_coins") and cf.get("copy_token_coins", True) else "SOL" if cf.get("copy_sol_coins") else "token"
     lcap = 1 + float(cf.get("max_premium", 0.5)); dfl = min(lfl, 0.5)
     rows = [c for c in C if c.get("wallet") == w and "pr" in c and not c.get("refused") and c.get("solcoin") is not None]
-    nb = sum(1 for c in rows if buyable(c)); rows = [c for c in rows if buyable(c)]
+    nb = len(rows); rows = [c for c in rows if buyable(c)]
     say(f"\n   {n} ({w[:8]}, {stake:g} SOL a copy, {mo} open at most): {len(rows)} copies it can buy on the tape ({nb} of its buys of {dfl:g}+ SOL)")
     if len(rows) < 20: say("      too few: keep it as it is"); continue
     SL = [(fl, kd, cap) for fl in FLOORS for kd in KINDS for cap in CAPS if fl >= dfl - 1e-9]
