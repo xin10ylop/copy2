@@ -173,3 +173,10 @@ only: its buys of 1.3-2 SOL (+8.5 | +2.9, +0.0), our buy 1.05-1.15x its price (+
 (+29.5 | +5.6, +7.2; 85 copies). Not acted on: thin, and that many tries make a lucky pass likely. **Fixed for the next run: if
 the 1.15-1.30x slice (others already bought it 15-30% up before our buy) passes again on the new days, build a minimum-premium
 filter and test it at 0.25 SOL; else drop it.**
+
+**`sss exits wide` (Dec 2 night) and a screen flaw it showed.** Each running unit's slice with the three exits its copies carry,
+both halves: the picked exit (the hybrid) leads on both for yyy, t7k, rbf, rbu, re2 and tgj; the standard for kkk (its live exit is
+close to it); mixed for the rest (the live exit kept). **Wallet 4 had no copies in the wide screen:** sss's launch-bundle rule (half
+or more of its buys in a coin's create slot) left it out, as it leaves out every wallet like it, since wallet 4 buys 59% of its coins
+there and holds a median 145 s; it was in the main runs only as a unit. Fixed for the next runs: a create-slot buyer is a launch
+bundle only if it also holds a median under 60 s.

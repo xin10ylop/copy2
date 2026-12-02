@@ -5,7 +5,7 @@
 # risk, floats; their scripts stay in git). Every rule is fixed here, before the run:
 #   1. THE WALLETS (pass 1 over the whole tape): every wallet's first buys of a coin of FLOOR+ SOL (token-priced coins valued
 #      at Jupiter's price now). Kept: MIN_COPIES+ such buys on MIN_DAYS+ days, a median hold (its buy to its first sale) of
-#      MIN_HOLD+ s (a faster trader can't be copied), under BUNDLE of its buys in the coin's create slot (a launch bundle,
+#      MIN_HOLD+ s (a faster trader can't be copied), under BUNDLE of its buys in the coin's create slot unless it holds a median 60+ s (a launch bundle,
 #      unreachable), a buy in the last QUIET_H hours (a quiet wallet has moved on); a busy wallet's copies sampled to
 #      PER_WALLET (by the coin's address). Our running units' wallets always, at their own floor and coin kind.
 #   2. OUR COPY OF EACH BUY (pass 2): its path from its buy to 30 min (1,500 trades), built by hyb_tape.py, the live
@@ -175,7 +175,9 @@ if PLAN is None:
         if w["n"] < MIN_COPIES: why["fewer copies"] += 1; continue
         if len(w["days"]) < MIN_DAYS: why[f"buying on under {MIN_DAYS} days"] += 1; continue
         if w["holds"] and np.median(w["holds"]) < MIN_HOLD: why["speed trader"] += 1; continue
-        if w["cslot"] >= BUNDLE * w["n"]: why["launch bundle"] += 1; continue
+        # (Dec 2: a launch bundle is a create-slot buyer that also dumps fast; wallet 4 buys 59% of its coins in the create slot
+        # and holds a median 145 s, so the create-slot share alone left it, and any wallet like it, out of every screen but as a unit)
+        if w["cslot"] >= BUNDLE * w["n"] and w["holds"] and np.median(w["holds"]) < 60: why["launch bundle"] += 1; continue
         if w["last"] < t_last - QUIET_H * 3600: why[f"quiet {QUIET_H}+ h"] += 1; continue
         CAND[u] = w
 else:
@@ -240,7 +242,7 @@ OWN = {u: tuple(own[u]) for u in FPV}
 N_TOK = int(E_("N_TOK", 200))
 TOKN = {u: w["tokn"] for u, w in WS.items()}
 TOKW = set(sorted([u for u, w in WS.items() if w["tokn"] >= MIN_COPIES and len(w["days"]) >= MIN_DAYS and w["last"] >= t_last - QUIET_H * 3600
-                   and not (w["holds"] and np.median(w["holds"]) < MIN_HOLD) and w["cslot"] < BUNDLE * w["n"]], key=lambda u: -WS[u]["tokn"])[:N_TOK])
+                   and not (w["holds"] and np.median(w["holds"]) < MIN_HOLD) and not (w["cslot"] >= BUNDLE * w["n"] and w["holds"] and np.median(w["holds"]) < 60)], key=lambda u: -WS[u]["tokn"])[:N_TOK])
 NALL = {u: WS[u]["n"] for u in TOKW}
 span_h = (t_last - t_first) / 3600
 say(f"THE SCREEN of {dt.datetime.now(dt.timezone.utc):%b %d %H:%M} UTC: the tape {dt.datetime.fromtimestamp(t_first, dt.timezone.utc):%b %d %H:%M} to "
