@@ -1,15 +1,15 @@
 # /etc/rugsnipe/hybrid-units: the units whose open copies the hybrid exit may sell (Dec 1, the owner: "BUILD IT LIVE").
 # Since Dec 1 evening by each unit's REAL closed trades (sss section 8, analysis/research/2026-12-01/sss/ README: each trade on
 # the scored days replayed with the hybrid as it runs now, each day's walk-forward model): on where it added, off where it cost.
-long-3xe    # rrr: +1.59 -> +3.59 SOL on 36 real trades
 long-6nn    # yyy: -0.21 -> -0.22 on 23 (even; the tape slice better with it on its worse half)
 # stopped: long-2ks, long-78o (w2k, w78, Dec 1 night: picked on all coins, which sss proof failed); long-2gj (hhh, Dec 1 night: its trial rule, 21 real -0.3129 SOL, negative after 20); long-gqw (uuu, Dec 1 evening: its wallet losing on its own coins, its last 15 real trades -3.27 SOL)
+# off Dec 3 (sss units, no model; the owner: "forget about the model"): long-3xe (rrr) and long-985 (t98), their no-model exits won on
+# the unseen half; see CLAUDE.md, Dec 3
 # off: long (qqq: +11.58 -> +6.57 SOL on 99 real trades: it cut wallet 4's runners), long-bng (iii: +0.53 -> -0.05 on 23),
 # long-6lw (ttt: +0.34 -> -0.13 on 7), long-cnq (kkk: +1.38 -> +1.23 on 22)
 # the token group, Dec 2 evening: re-picked by sss proof wide (token coins we can buy, the picked exit) and the new-unit checklist:
 long-gij    # tgj, GijFWw4o
 long-e8b    # te8, E8B7Edi7
-long-985    # t98, 985sqazo
 long-7ky    # t7k, 7kyv4fyC
 # from sss rich (Dec 2 night: the wallets that make the most themselves, a copy can follow, our copies positive):
 long-sto    # rst, STorreSu

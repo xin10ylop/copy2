@@ -134,10 +134,10 @@ for n, cf in units:
           f"{b:+.3f}, {cR - b:+.3f}); the same rule fired on {same} of {len(rows)}")
     pairs = {}
     for r in rows:
-        k = (r["reason"], r["rule"]); q = pairs.setdefault(k, [0, 0.0, 0.0, []]); q[0] += 1; q[1] += r["tv"]; q[2] += r["rv"]; q[3].append(r["rsec"] - r["sec"])
-    print(f"         {'bot sold on':14s} {'replay sells on':16s} {'trades':>6s} {'tape at bot':>11s} {'replay':>8s} {'replay later by (median s)':>27s}")
+        k = (r["reason"], r["rule"]); q = pairs.setdefault(k, [0, 0.0, 0.0, [], 0.0]); q[0] += 1; q[1] += r["tv"]; q[2] += r["rv"]; q[3].append(r["rsec"] - r["sec"]); q[4] += r["net"]
+    print(f"         {'bot sold on':14s} {'replay sells on':16s} {'trades':>6s} {'real':>8s} {'tape at bot':>11s} {'replay':>8s} {'replay later by (median s)':>27s}")
     for k, q in sorted(pairs.items(), key=lambda kv: -kv[1][0]):
-        print(f"         {k[0]:14s} {k[1]:16s} {q[0]:6d} {q[1]:+11.3f} {q[2]:+8.3f} {np.median(q[3]):+27.0f}")
+        print(f"         {k[0]:14s} {k[1]:16s} {q[0]:6d} {q[4]:+8.3f} {q[1]:+11.3f} {q[2]:+8.3f} {np.median(q[3]):+27.0f}")
     print(f"         the 12 trades where the replay differs most (UTC; s after its buy; SOL):")
     print(f"         {'bought':11s} {'coin':8s} {'fill':>6s} {'tape':>6s} | {'bot':13s} {'at':>6s} {'real':>8s} {'tape':>8s} | {'replay':13s} {'at':>6s} {'SOL':>8s}")
     for r in sorted(rows, key=lambda r: -abs(r["rv"] - r["tv"]))[:12]:

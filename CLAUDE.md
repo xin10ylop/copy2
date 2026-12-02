@@ -245,6 +245,17 @@ Wallet 4's strategies:
   (even) and the trials w2k, w78; OFF on qqq (+11.58 -> +6.57 on 99: it cut wallet 4's runners), iii (+0.53 -> -0.05), ttt (+0.34
   -> -0.13), kkk (+1.38 -> +1.23). The same run's method check was weaker: the top 5 / 10 / 20 of the first half +1.8 / +0.1 /
   +0.6 % a copy on the second (without the best 2% -4.1 / -4.7 / -3.6) against about -2.0 at random.
+  **Since Dec 3 (UTC, ~00:30): `sss units`** (the owner: "why dont we directly only get the coins the wallets we copy? ... forget about
+  the model, just as it is"; `analysis/research/2026-12-01/sss/units.py`): the running units' wallets' coins only, every trade raw, no model,
+  then search / best / table / what / land on them, sell pressure working. **rrr: hybrid off, no take profit, 1790 s, stall 240, sell
+  pressure [10, 120, 30], its sale followed under 1.5x at any time (`follow_early_s = [0, 1790]`), 0.25 SOL, daily stop 0.5** (its real
+  trades: picked on the first 22, -0.16 SOL on the last 22 against the live -1.50; the tape slice's pick +2.62 against +0.81; `sss live`:
+  16 trades -1.76 SOL, NOT NORMAL, the wallet now selling in a median 25 s). **t98: hybrid off, tp 4x, 300 s, stall 240, no trail** (the
+  tape: +0.93 on the second half against -0.21 without the model and +0.29 with it in the run before; the third test in a row to pick
+  tp 4x / 300 s / stall). Every other unit kept: the no-model pick lost on the unseen half to the hybrid live exit for rst (-5.22 against
+  +2.48), rgk (+7.99 against +14.43), te8, t7k, rcz; qqq's real trades -3.25 against +2.32. qqq's replay now sells on the same rule as
+  the bot on 99 of 125 at the same second, but the tape values its sale a slot later: its sell-pressure exits -3.64 SOL on the tape
+  against +1.20 at the bot's own moments (the tape is pessimistic on fast-dump exits).
   **Since Dec 3 (UTC, early): `sss what` (what to copy AND how to sell, by SOL, one coin at a time, only coins our routes buy; picked on
   the first half of the tape, judged on the second): rst (STorreSu) buys of 0.75+ SOL, token AND SOL coins, max_premium 0.1, take profit 2x,
   600 s, no trail, the hybrid kept (+10.56 | +5.41 SOL against the live +2.25 | +2.07, 2,000+ copies a half); t7k (7kyv4fyC) its SOL coins
