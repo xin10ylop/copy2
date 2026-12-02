@@ -14,7 +14,7 @@
 import collections, datetime as dt, glob, gzip, json, os, pickle, subprocess, sys, time, tomllib
 import numpy as np
 
-DAYS = bool(os.environ.get("DAYS")); UNREACH = bool(os.environ.get("UNREACH")); OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; TAPE = sys.argv[3] if len(sys.argv) > 3 else "/var/lib/rugsnipe-tape"
+DAYS = bool(os.environ.get("DAYS")); UNREACH = os.environ.get("UNREACH") or ""; REACH = UNREACH == "reach"; OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; TAPE = sys.argv[3] if len(sys.argv) > 3 else "/var/lib/rugsnipe-tape"
 T0 = time.time(); BIG = 10 ** 9; SOLQ, WSOL = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
 
 
@@ -213,7 +213,9 @@ def sdesc(fl, kd, cap): return f"buys of {fl:g}+ SOL, {kd} coins, our price at m
 
 
 TOK = collections.defaultdict(lambda: [0.0, 0.0, 0, 0, set(), 0])
-if UNREACH: say("THE TOKEN COINS OUR BOTS COULD NOT BUY (priced in a token that is no float and that no unit ever traded through), by that token, "
+if REACH: say("THE TOKEN COINS OUR BOTS CAN BUY (priced in a float or a token a unit traded through), by that token, each unit's slice and "
+              "live exit, every copy (not one at a time), at its stake")
+elif UNREACH: say("THE TOKEN COINS OUR BOTS COULD NOT BUY (priced in a token that is no float and that no unit ever traded through), by that token, "
                 "each unit's slice and live exit, every copy (not one at a time), at its stake")
 say(f"WHAT EACH RUNNING UNIT SHOULD COPY, AND HOW TO SELL IT, BY SOL ({OUT}; {NV:,} exits x {len(FLOORS) * len(KINDS) * len(CAPS)} slices; "
     f"only coins our routes can buy; one at a time as the bot (its max_open); first half | second half of the days)")
@@ -226,7 +228,7 @@ for n, cf in UNITS:
     if UNREACH:   # (sss tokens: the token coins of its slice our routes cannot buy, by quote token, its live exit, every copy)
         if not cf.get("copy_token_coins", True): continue
         for c in rows:
-            if c["solcoin"] or buyable(c) or c["sol"] < lfl - 1e-9 or float(c.get("prem") or 1.0) > lcap + 1e-9: continue
+            if c["solcoin"] or buyable(c) != REACH or c["sol"] < lfl - 1e-9 or float(c.get("prem") or 1.0) > lcap + 1e-9: continue
             g, end, live = grid(c); li = live(live_exit(cf, hyb, False)); v = float(c["vr"][li]) / STAKE * stake
             q = QUOTE.get(c["mint"], "?"); x = TOK[q]; k = 0 if c["day"] < half else 1; x[k] += v; x[2 + k] += 1; x[4].add(n); x[5] += v > 0
         continue
