@@ -256,6 +256,12 @@ Wallet 4's strategies:
   +2.48), rgk (+7.99 against +14.43), te8, t7k, rcz; qqq's real trades -3.25 against +2.32. qqq's replay now sells on the same rule as
   the bot on 99 of 125 at the same second, but the tape values its sale a slot later: its sell-pressure exits -3.64 SOL on the tape
   against +1.20 at the bot's own moments (the tape is pessimistic on fast-dump exits).
+  **And rst and rgk off the hybrid, on `sss units`' what-to-copy-and-how-to-sell picks** (the owner: no new sss, no model; counted one
+  copy at a time as the bot trades): rst its TOKEN coins of 1.3+ SOL, our price at most 1.5x its, no tp / trail / stall / pressure, 120 s,
+  its early sale followed (30-290 s, under 1.5x): +3.96 | +3.17 SOL on 319 | 373 bought (+0.0085 SOL a copy on the unseen half, against
+  its hybrid live exit's +2.07 on the earlier `sss what`, and +0.0018 a copy over all its copies in the run before); rgk its token coins
+  of 0.5+, tp 3x, trail [2.0, 0.3], 420 s, stall 180, sell pressure [5, 30, 30], its sale followed (`follow_its_sell`): +3.46 | +6.59 on
+  825 | 821 (+0.0080 a copy against the hybrid's +0.0059 over all its copies in the run before). Not one test: two runs and two measures.
   **Since Dec 3 (UTC, early): `sss what` (what to copy AND how to sell, by SOL, one coin at a time, only coins our routes buy; picked on
   the first half of the tape, judged on the second): rst (STorreSu) buys of 0.75+ SOL, token AND SOL coins, max_premium 0.1, take profit 2x,
   600 s, no trail, the hybrid kept (+10.56 | +5.41 SOL against the live +2.25 | +2.07, 2,000+ copies a half); t7k (7kyv4fyC) its SOL coins
