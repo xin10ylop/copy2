@@ -443,7 +443,7 @@ mod tests {
     }
 
     /// FatoU1bj's unit (Nov 24): its own exit (tp 1.5x, 15 s, behind its sale) parses and passes `validate`, and every
-    /// live example (40 since Dec 2 evening) validates and lists the other 39 units' state dirs, never its own.
+    /// live example (47 since Dec 2 night) validates and lists the other 46 units' state dirs, never its own.
     #[test]
     fn the_flippers_example_config_is_valid_and_the_units_skip_each_other() {
         let c = LongCfg::from_toml_str(include_str!("../../../config/long-fat.live.example.toml")).unwrap();
@@ -491,10 +491,17 @@ mod tests {
             include_str!("../../../config/long-e8b.live.example.toml"),
             include_str!("../../../config/long-985.live.example.toml"),
             include_str!("../../../config/long-7ky.live.example.toml"),
+            include_str!("../../../config/long-sto.live.example.toml"),
+            include_str!("../../../config/long-gkf.live.example.toml"),
+            include_str!("../../../config/long-czw.live.example.toml"),
+            include_str!("../../../config/long-gro.live.example.toml"),
+            include_str!("../../../config/long-buk.live.example.toml"),
+            include_str!("../../../config/long-e21.live.example.toml"),
+            include_str!("../../../config/long-bfh.live.example.toml"),
         ] {
             let u = LongCfg::from_toml_str(src).unwrap();
             assert!(u.validate().is_ok(), "{}: {:?}", u.state_dir, u.validate());
-            assert_eq!(u.other_state_dirs.len(), 39, "{}", u.state_dir);
+            assert_eq!(u.other_state_dirs.len(), 46, "{}", u.state_dir);
             assert!(!u.other_state_dirs.contains(&u.state_dir), "{}", u.state_dir);
         }
     }

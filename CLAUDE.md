@@ -245,6 +245,14 @@ Wallet 4's strategies:
   (even) and the trials w2k, w78; OFF on qqq (+11.58 -> +6.57 on 99: it cut wallet 4's runners), iii (+0.53 -> -0.05), ttt (+0.34
   -> -0.13), kkk (+1.38 -> +1.23). The same run's method check was weaker: the top 5 / 10 / 20 of the first half +1.8 / +0.1 /
   +0.6 % a copy on the second (without the best 2% -4.1 / -4.7 / -3.6) against about -2.0 at random.
+  **Since Dec 2 night: seven units from `sss rich`** (the owner: "the important is that the wallet by itself makes a lot of money,
+  this is how we found qqq"; every wallet ranked by its own realized SOL on the tape, the ones a copy can follow, our copies of it from
+  the wide screen; then the checklist `sss recent 24`): `rugsnipe-long-sto` (STorreSu, `rst`, token coins; own +2,341 SOL in 11 days,
+  copies +14.8% its token coins), `-gkf` (GKFQoVyW, `rgk`, token; +499, +11.5%), `-czw` (CzwWvTVn, `rcz`, token; +261, +7.6%), and SOL
+  coins: `-gro` (Grozoe2L, `rgr`; +1,619, +5.0%), `-buk` (BUkpShoE, `rbu`; +1,675, +3.4%), `-e21` (E2x1ewwX, `re2`; +1,597, +3.4%), `-bfh`
+  (BfHei4cK, `rbf`; +398, +29.2% on 54, median buy 14.8 SOL); all 0.25 SOL, one open, the hybrid exit (tp 99x, trail [2.0, 0.4], 1790 s),
+  daily stop 0.5, -1.0 SOL each; CCU4M7K2 failed the check (34% sold within 10 s). The rich list's first-slot rule had left out wallet 4
+  (59%) and 3XeFcZKS (32%): dropped (`4c74c72`). The 47 units skip each other's coins (config.rs test: every config lists the other 46).
   **Since Dec 2 evening: the token group re-picked by `sss proof wide`** (every wallet, 7,365; token coins our routes can buy, the
   picked exit, picked each day on the days before: top 5 / 10 / 20 +8.0 / +9.0 / +5.7% a copy, +5.2 / +5.1 / +2.3 without the best 2%,
   6 of 8 days; the single-wallet forecast failed the same run, 5 of 12 signs: judge the group) and the checklist (`sss recent 24`):
