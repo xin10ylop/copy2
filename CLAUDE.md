@@ -366,7 +366,8 @@ of `claude/magical-einstein-k78idp`). A code change meant to run on the box goes
   shows how).
 - **Before ANY new unit (Dec 2, after the token portfolio was built and cut within a day): every check BEFORE the deploy, never
   after.** (1) `sss proof` passes on the exact slice the unit will trade, on the coins our routes can buy; (2) `sss recent` shows the
-  wallet bought buyable coins of that slice in the last 12-24 h; (3) the wallet itself is not quiet; (4) then 0.25 SOL. A test
+  wallet bought buyable coins of that slice in the last 12-24 h; (3) the wallet itself is not quiet; (4) it is no fast seller (`sss rich`
+  "fast": its coins sold out within 10 s; iii's wallet sold 8 of its last 15 in 0-2 s and passed the median-hold rule); (5) then 0.25 SOL. A test
   that has not been run on what the bot can actually buy is not a pass.
 - Be honest about losses and your own bugs. The copy bot lost −5.13 SOL live. The stuck coin was a code bug.
 

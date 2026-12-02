@@ -116,14 +116,15 @@ say(f"THE RICH LIST of {dt.datetime.now(dt.timezone.utc):%b %d %H:%M} UTC: every
     f"{dt.datetime.fromtimestamp(t_first, dt.timezone.utc):%b %d %H:%M} to {dt.datetime.fromtimestamp(t_last, dt.timezone.utc):%b %d %H:%M} UTC "
     f"({days:.1f} days, pump curve trades); {len(BIGW):,} wallets with {MIN_COINS}+ coins and {MIN_SOL:g}+ SOL bought; the top {TOPN}:")
 say(f"   own SOL = realized on its sales; w/o best = without its best coin; up = days it gained; hold = median s from its buy to its last "
-    f"sale; snipe = its buys in the coin's first slot; token = token-priced coins, reach = of those, priced in a token our routes "
+    f"sale; snipe = its buys in the coin's first slot; fast = its coins sold out within 10 s of its buy (not copyable: iii's wallet); token = token-priced coins, reach = of those, priced in a token our routes "
     f"reach; {cpnote}, % a copy, all / its token coins")
 say(f"   {'#':>3s} {'wallet':44s} {'own SOL':>8s} {'a day':>7s} {'w/o best':>8s} {'up':>5s} {'coins':>5s} {'med buy':>7s} {'hold s':>6s} "
-    f"{'snipe':>5s} {'token':>5s} {'reach':>5s} | {'copies':>6s} {'all':>6s} {'token':>6s} | last buy (UTC)")
+    f"{'snipe':>5s} {'fast':>5s} {'token':>5s} {'reach':>5s} | {'copies':>6s} {'all':>6s} {'token':>6s} | last buy (UTC)")
 for k, (tot, u) in enumerate(R[:TOPN]):
     w = info[u]; dd = real[u]; b = sorted(w["buys"]); h = sorted(w["holds"]); cp = CP.get(u, [[], []])
     say(f"   {k + 1:3d} {u:44s} {tot:+8.1f} {tot / days:+7.1f} {tot - best[u]:+8.1f} {sum(1 for x in dd.values() if x > 0):2d}/{len(dd):<2d} "
         f"{w['n']:5d} {b[len(b) // 2] if b else 0:7.2f} {h[len(h) // 2] if h else -1:6.0f} {w['cs'] / max(1, w['n']):5.0%} "
+        f"{sum(1 for x in h if x <= 10) / max(1, len(h)):5.0%} "
         f"{w['tok'] / max(1, w['n']):5.0%} {w['tokr'] / max(1, w['tok']) if w['tok'] else 0:5.0%} | {len(cp[0]):6d} "
         f"{np.mean(cp[0]) if cp[0] else float('nan'):+6.1f} {np.mean(cp[1]) if cp[1] else float('nan'):+6.1f} | "
         f"{dt.datetime.fromtimestamp(w['last'], dt.timezone.utc):%m-%d %H:%M}" + (f"  OURS {UNITS[u]}" if u in UNITS else ""))
