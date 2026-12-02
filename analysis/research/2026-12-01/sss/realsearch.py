@@ -22,7 +22,9 @@ def say(s): print(s, flush=True)
 with open(os.path.join(OUT, "copies.pkl"), "rb") as f: S = pickle.load(f)
 C = S["copies"]; STAKE = S["stake"]
 days = sorted({c["day"] for c in C}); half = S.get("half") or days[len(days) // 2]
-COP = {(c["wallet"], c["mint"]): c for c in C if c.get("mint") and not c.get("refused") and "pr" in c}
+COP = {}   # (wallet, coin) -> its copies (a coin bought more than once: the one nearest the real buy is matched)
+for c in C:
+    if c.get("mint") and not c.get("refused") and "pr" in c: COP.setdefault((c["wallet"], c["mint"]), []).append(c)
 say(f"progress {(time.time() - T0) / 60:.1f} min: {len(C):,} copies loaded")
 
 MODELS = [None] + [(th, A) for th in (0.5, 0.65, 0.8) for A in (1.5, 2.0, 3.0, 99.0)]
@@ -227,8 +229,10 @@ for n, cf in UNITS:
             try: p = json.loads(l)
             except Exception: continue
             if p.get("paper") or p.get("dropped") or not p.get("closed_ms"): continue
-            c = COP.get((w, p.get("mint")))
-            if c is None: continue
+            cands = COP.get((w, p.get("mint")))
+            if not cands: continue
+            c = min(cands, key=lambda c: abs(c["t"] - (p.get("seen_ms") or 0) / 1000))
+            if abs(c["t"] - (p.get("seen_ms") or 0) / 1000) > 60: continue
             te = (p.get("sell_sent_ms") or p["closed_ms"]) / 1000; ie = first(c["t"] + c["ar"] >= te); ie = c["nr"] - 1 if ie is None else ie
             st_ = (p.get("stake_lamports") or 0) / 1e9 or stake; net = (p.get("net_lamports") or 0) / 1e9
             v, _ = grid(c, st_); tv = float(c["vr"][ie]) / STAKE * st_
@@ -244,9 +248,7 @@ for n, cf in UNITS:
             a = np.array(land, float); md = lambda x: float(np.nanmedian(x)) if np.isfinite(x).any() else float("nan")
             say(f"      LANDING, live against the tape on its {len(a)} real trades the tape has: real {a[:, 0].sum():+.3f} SOL, the tape at the "
                 f"same sale times {a[:, 1].sum():+.3f} SOL (the difference = our real fills and fees against the tape's)")
-            say(f"         our buy price over its price, median: live {md(a[:, 2]):.3f}x, tape {md(a[:, 3]):.3f}x (the tape buys at the end of its slot); "
-                f"live dearer than the tape on {int(np.sum(a[:, 2] > a[:, 3] * 1.02))} of {int(np.isfinite(a[:, 2]).sum())} by 2%+")
-            say(f"         we saw its buy {md(a[:, 4]):+.2f} s after it (median), sent ours {md(a[:, 5]):+.2f} s after it")
+            say(f"         we saw its buy {md(a[:, 4]):+.2f} s after it (median); the buy price and the exit trade by trade: sss land")
             table(ac, "REAL", live_exit(cf, hyb, False)); fr = None
         else: fr = judge(ac, "REAL")
     else: say("      REAL: no closed trade on the tape's scored days")

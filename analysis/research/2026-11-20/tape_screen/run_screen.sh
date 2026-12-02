@@ -3,6 +3,7 @@
 # "so we dont have many sss ... isnt it just simply check the best wallets over the whole tape, with the fixed landing blocks,
 # then the hybrid model and full exit engineering, without timer, and then evaluate wallets?"):
 #   sss what     WHAT each running unit should copy (buy size, token / SOL coins, premium) and its exit, by SOL, one coin at a time (../../2026-12-01/sss/slices.py)
+#   sss land     live against the tape: the buy price, the SOL at the bot's sale moments, its rules replayed against its real exits
 #   sss table    each running unit's settings one at a time, in SOL, real and tape, and live landing against the tape
 #   sss best     each running unit's exit by the SOL it makes: its real trades and its tape slice, every exit (../../2026-12-01/sss/realsearch.py)
 #   sss search   THE EXIT SEARCH on the copies the last sss saved: 131,040 exits, every unit judged, minutes (../../2026-12-01/sss/search.py)
@@ -114,6 +115,16 @@ if [ "$1" = what ]; then
   sleep 5
   while systemctl is-active --quiet rugsnipe-what; do echo "$(date '+%H:%M') $(sudo tail -n 1 $O/what.txt | cut -c1-100)"; sleep 30; done
   sudo grep -v '^progress' $O/what.txt
+  exit 0
+fi
+if [ "$1" = land ]; then
+  # (Dec 3; the owner: "make sure we are landing live is like in the tape"): each running unit's real trades against the tape: our buy
+  # price over its price live and on the tape, the SOL at the moments the bot sold, and its rules replayed on the tape against the
+  # bot's real exits, rule by rule (../../2026-12-01/sss/land.py). `sss land qqq` = one unit, every detail.
+  sudo test -s $O/copies.pkl || { echo "no saved copies yet: run sss first"; exit 1; }
+  if systemctl is-active --quiet $U; then echo "sss is running and both would not fit the memory: sudo systemctl stop $U, then sss land"; exit 1; fi
+  n=""; if [ -n "$2" ]; then n="$2"; for x in ${RUNNING_UNITS//,/ }; do [ "${x%%:*}" = "$2" ] && n="${x#*:}"; done; fi
+  sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-12-01/sss/land.py $O /etc/rugsnipe $n | sudo tee $O/land.txt
   exit 0
 fi
 if [ "$1" = table ]; then
