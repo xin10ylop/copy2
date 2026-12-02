@@ -89,6 +89,7 @@ def finish(w):
     C.append(rec)
 
 
+QUOTE = {}   # each copied coin's quote token (sss what reads it: no second pass over the tape)
 W = {}; BYMINT = collections.defaultdict(list); due = []; seen = set(); n = 0; t_last = 0
 for r in rows():
     n += 1; m, u, t = r["mint"], r["user"], r["ts"]; t_last = t; rate = RATE.get(r["quote_mint"])
@@ -101,6 +102,7 @@ for r in rows():
         seen.add((u, m))
         if (r["quote_amount"] or 0) * rate / 1e9 >= FLOOR:
             W[(u, m)] = dict(wallet=u, mint=m, t0=t, vta=r["vtok"], rows=[]); BYMINT[m].append((u, m)); heapq.heappush(due, (t + MAXAGE + 1, (u, m)))
+            QUOTE[m] = r["quote_mint"]
     if rate and m in BYMINT:
         q_ = (r["quote_amount"] or 0) * rate / 1e9; bp = (r["fee_bps"] or 0) + 1e4 * (r.get("creator_fee") or 0) / max(1, r["quote_amount"] or 1)
         for k in BYMINT[m]:
@@ -113,6 +115,7 @@ C = [c for c in C if c["t"] <= t_last - MAXAGE]
 days = sorted({c["day"] for c in C if not c["refused"]})
 if len(days) < 2: sys.exit("too few days on the tape")
 half = days[len(days) // 2]
+json.dump(QUOTE, open(os.path.join(OUT, "quotes.json"), "w"))
 with open(os.path.join(OUT, "copies.pkl"), "wb") as f:
     pickle.dump(dict(copies=C, stake=STAKE, fl=[False] * len(C), half=half, units_only=True), f, protocol=pickle.HIGHEST_PROTOCOL)
 by = collections.Counter(c["wallet"][:8] for c in C if not c["refused"])
