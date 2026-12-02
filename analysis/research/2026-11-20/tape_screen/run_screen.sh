@@ -2,6 +2,7 @@
 # sss: THE wallet screen on the Frankfurt box (the alias `sss`). Since Dec 1 one pipeline, ../../2026-12-01/sss/sss.py (the owner:
 # "so we dont have many sss ... isnt it just simply check the best wallets over the whole tape, with the fixed landing blocks,
 # then the hybrid model and full exit engineering, without timer, and then evaluate wallets?"):
+#   sss what     WHAT each running unit should copy (buy size, token / SOL coins, premium) and its exit, by SOL, one coin at a time (../../2026-12-01/sss/slices.py)
 #   sss best     each running unit's exit by the SOL it makes: its real trades and its tape slice, every exit (../../2026-12-01/sss/realsearch.py)
 #   sss search   THE EXIT SEARCH on the copies the last sss saved: 131,040 exits, every unit judged, minutes (../../2026-12-01/sss/search.py)
 #   sss exits [wide]  each running unit's slice with the picked exit, the standard and qqq's, both halves (a quick look)
@@ -96,6 +97,22 @@ if [ "$1" = enter ]; then
   sudo test -s $O/copies.pkl || { echo "no saved copies yet: run sss first"; exit 1; }
   echo "wait, then enter? on the copies of the sss of $(date -d @"$(cat $O/start 2>/dev/null || echo 0)" '+%b %d %H:%M') (box time), a few minutes:"
   sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I analysis/research/2026-12-01/sss/enter.py $O | sudo tee $O/enter.txt
+  exit 0
+fi
+if [ "$1" = what ]; then
+  # (Dec 3; the owner: "what to copy, buy size, tokens only or both ... exactly like we did on qqq"): each unit's slice and exit by
+  # SOL, one coin at a time as the bot, only coins our routes can buy (../../2026-12-01/sss/slices.py)
+  sudo test -s $O/copies.pkl || { echo "no saved copies yet: run sss first"; exit 1; }
+  if [ "$2" = show ]; then sudo cat $O/what.txt 2>/dev/null || echo "not run yet"; exit 0; fi
+  if systemctl is-active --quiet $U; then echo "sss is running and both would not fit the memory: sudo systemctl stop $U, then sss what"; exit 1; fi
+  if ! systemctl is-active --quiet rugsnipe-what; then
+    sudo systemd-run --unit=rugsnipe-what --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c \
+      'exec /opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-12-01/sss/slices.py $1 /etc/rugsnipe /var/lib/rugsnipe-tape > $1/what.txt 2>&1' _ $O || exit 1
+  fi
+  echo "what each unit should copy, in the background (a few minutes); Ctrl+C stops watching only: sss what show when done"
+  sleep 5
+  while systemctl is-active --quiet rugsnipe-what; do echo "$(date '+%H:%M') $(sudo tail -n 1 $O/what.txt | cut -c1-100)"; sleep 30; done
+  sudo grep -v '^progress' $O/what.txt
   exit 0
 fi
 if [ "$1" = best ]; then

@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+# slices.py (`sss what`): WHAT each running unit should copy, and how to sell it, by the SOL it makes (Dec 3; the owner: "also should know
+# what to copy, buy size, tokens only or both ... exactly like we did on qqq"). On the tape's copies of the unit's wallet (the last sss;
+# every buy of 0.5+ SOL, or the unit's floor if lower), only coins our routes can BUY (SOL coins, and token coins priced in a token one
+# of our units has traded through or holds as a float):
+#   the slice: its buy size from 0.5 / 0.75 / 1 / 1.3 / 2 / 3 / 5 SOL x token coins / SOL coins / both x our price at most 1.1x /
+#              1.25x / 1.5x its price (the bot's max_premium 0.1 / 0.25 / 0.5)
+#   the exit:  search.py's grid (131,040: the model, take profit, trail, timer, stall, sell pressure, its sale followed)
+# Each counted in SOL at the unit's stake, ONE AT A TIME as the bot buys (its max_open: a buy while it holds max_open coins is missed).
+# Picked on the first half of the days, judged on the second, against the live slice and exit:
+#   a) the live slice, the live exit   b) the best slice, the live exit   c) the best slice with its best exit
+# A unit switches to b or c only when it makes more SOL than a on BOTH halves (the second half is the fair one).
+#   sudo /opt/rugsnipe/rvenv/bin/python -I slices.py /var/lib/rugsnipe-screen/sss [/etc/rugsnipe] [/var/lib/rugsnipe-tape]
+import glob, gzip, json, os, pickle, subprocess, sys, time, tomllib
+import numpy as np
+
+OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; TAPE = sys.argv[3] if len(sys.argv) > 3 else "/var/lib/rugsnipe-tape"
+T0 = time.time(); BIG = 10 ** 9; SOLQ, WSOL = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
+
+
+def say(s): print(s, flush=True)
+
+
+with open(os.path.join(OUT, "copies.pkl"), "rb") as f: S = pickle.load(f)
+C = S["copies"]; STAKE = S["stake"]
+days = sorted({c["day"] for c in C}); half = S.get("half") or days[len(days) // 2]
+say(f"progress {(time.time() - T0) / 60:.1f} min: {len(C):,} copies loaded")
+
+MODELS = [None] + [(th, A) for th in (0.5, 0.65, 0.8) for A in (1.5, 2.0, 3.0, 99.0)]
+TPS = (1.5, 2.0, 2.5, 3.0, 4.0, 5.0, None)
+TRAILS = (None, (1.5, 0.3), (1.5, 0.4), (2.0, 0.3), (2.0, 0.4), (3.0, 0.4))
+TIMERS = (None, 120, 300, 420, 600)
+STALLS = (None, 60, 180, 240)
+HAS_OD = any("od" in c for c in C[:5000] if "pr" in c)
+PRESS = (None, (5, 60, 30), (3, 60, 30), (8, 60, 30), (10, 60, 30), (5, 120, 30), (10, 120, 30), (5, 30, 30)) if HAS_OD else (None, (5, 60, 30))
+FOLLOW = ("never", "always", "early", "60s", "after60", "under1.5")
+DIMS = (MODELS, TPS, TRAILS, TIMERS, STALLS, PRESS, FOLLOW); SHAPE = tuple(len(d) for d in DIMS); NV = int(np.prod(SHAPE))
+DNAME = ("model", "take profit", "trail", "timer", "stall", "sell pressure", "its sale followed")
+FLOORS = (0.5, 0.75, 1.0, 1.3, 2.0, 3.0, 5.0); KINDS = ("token", "SOL", "both"); CAPS = (1.1, 1.25, 1.5)
+
+
+def lab(dim, x):
+    if dim == 0: return "none" if x is None else f"{x[0]} " + ("always" if x[1] >= 99 else f"under {x[1]:g}x")
+    if dim == 1: return "none" if x is None else f"{x:g}x"
+    if dim == 2: return "none" if x is None else f"{x[0]:g}x/{int(x[1] * 100)}%"
+    if dim in (3, 4): return "none" if x is None else f"{x} s"
+    if dim == 5: return "off" if x is None else f"{x[0]} in {x[1]} s"
+    return {"never": "never", "always": "always", "early": "early (30-290 s, <1.5x)", "60s": "within 60 s", "after60": "after 60 s",
+            "under1.5": "under 1.5x"}[x]
+
+
+def vname(vi):
+    ix = np.unravel_index(vi, SHAPE)
+    return "; ".join(f"{DNAME[k]} {lab(k, DIMS[k][ix[k]])}" for k in range(7))
+
+
+def first(m):
+    i = np.flatnonzero(m); return int(i[0]) if len(i) else None
+
+
+def grid(c):
+    """per copy: the seven choice arrays (each choice's sale index), the path's end, and the live exit's sale index for a config"""
+    pr, ar, slr, nr, d_ = c["pr"], c["ar"], c["slr"], c["nr"], c.get("dec") or {}; end = nr - 1; prem = float(c.get("prem") or 1.0)
+
+    def ex(i):
+        if i is None: return BIG
+        return min(int(np.searchsorted(slr, slr[i] + 1, "left")), end)
+    pk = np.maximum.accumulate(pr); newhi = np.concatenate([[True], pk[1:] > pk[:-1]]); lasthi = np.maximum.accumulate(np.where(newhi, ar, -1e9))
+    si = np.asarray(c.get("si", []), np.int64); sc = np.asarray(c.get("sc", []), float)
+    pkf = pk[si] / prem if len(si) and len(sc) == len(si) else np.zeros(0)
+
+    def mcut(th, A):
+        if not len(pkf): return BIG
+        ka = first(pkf >= A); kb = first(sc > th)
+        return ex(int(si[kb])) if kb is not None and (ka is None or kb < ka) else BIG
+    od = c.get("od"); net = None
+    if od is not None and len(od) == nr: net = np.concatenate([[0], np.cumsum(od < 0) - np.cumsum(od > 0)])
+
+    def pcut(x):
+        if x is None: return BIG
+        if net is None: return ex(d_.get("press"))
+        lo = np.searchsorted(ar, ar - x[1], side="left")
+        return ex(first((net[1:] - net[lo] >= x[0]) & (ar >= x[2])))
+    fi = d_.get("its")
+    fo = {"never": BIG, "always": ex(fi)}
+    fo["early"] = ex(fi) if fi is not None and 30 <= ar[fi] < 290 and pr[fi] < 1.5 else BIG
+    fo["60s"] = ex(fi) if fi is not None and ar[fi] < 60 else BIG
+    fo["after60"] = ex(fi) if fi is not None and ar[fi] >= 60 else BIG
+    fo["under1.5"] = ex(fi) if fi is not None and pr[fi] < 1.5 else BIG
+    g = [np.array([BIG if m is None else mcut(*m) for m in MODELS], np.int64),
+         np.array([BIG if x is None else ex(first(pr >= x)) for x in TPS], np.int64),
+         np.array([BIG if x is None else ex(first((pk >= x[0]) & (pr <= (1 - x[1]) * pk))) for x in TRAILS], np.int64),
+         np.array([BIG if x is None else ex(first(ar >= x)) for x in TIMERS], np.int64),
+         np.array([BIG if x is None else ex(first((pk >= prem) & (ar - lasthi >= x))) for x in STALLS], np.int64),
+         np.array([pcut(x) for x in PRESS], np.int64),
+         np.array([fo[x] for x in FOLLOW], np.int64)]
+
+    def live(L):
+        m, tp, tr, tm, st, ps, fl_ = L
+        if fl_ is None: fx = BIG
+        elif fl_ == "always": fx = fo["always"]
+        else: fx = ex(fi) if fi is not None and fl_[0] <= ar[fi] < fl_[1] and pr[fi] < fl_[2] else BIG
+        return min(BIG if m is None else mcut(*m), BIG if tp is None else ex(first(pr >= tp)),
+                   BIG if tr is None else ex(first((pk >= tr[0]) & (pr <= (1 - tr[1]) * pk))), BIG if tm is None else ex(first(ar >= tm)),
+                   BIG if st is None else ex(first((pk >= prem) & (ar - lasthi >= st))), pcut(ps), fx, end)
+    return g, end, live
+
+
+def all_idx(g, end):
+    m_ = np.ix_(*g); idx = m_[0]
+    for k in range(1, 7): idx = np.minimum(idx, m_[k])
+    return np.minimum(idx.ravel(), end)
+
+
+def one_idx(g, end, vi):
+    ix = np.unravel_index(vi, SHAPE); return min(min(int(g[k][ix[k]]) for k in range(7)), end)
+
+
+# ---- the units, their live exits, the quote tokens our routes reach
+HYB = {}
+try:
+    for l in open(os.path.join(ETC, "hybrid-units")):
+        f_ = l.split("#")[0].split()
+        if f_: HYB[f_[0]] = (float(f_[1]) if len(f_) > 1 else 0.65, float(f_[2]) if len(f_) > 2 else 3.0)
+except OSError: pass
+
+
+def live_exit(cf, hyb, solcoin):
+    se = solcoin and cf.get("sol_exits", False); g = lambda k, d: cf.get(("sol_" + k) if se else k, cf.get(k, d))
+    tp = float(g("take_profit", 99.0)); tp = None if tp >= 50 else tp
+    tm = int(g("max_hold_s", 1790)); tm = None if tm >= 1790 else tm
+    st = int(g("stall_s", 0)) or None
+    sp = list(g("sell_pressure", []) or []); ps = (tuple(int(x) for x in sp) + (5, 60, 30)[len(sp):]) if sp else None
+    if ps is not None and not HAS_OD: ps = (5, 60, 30)
+    tr = cf.get("trail") or None; tr = tuple(tr) if tr else None
+    fo = "always" if cf.get("follow_its_sell") else ((cf["follow_early_s"][0], cf["follow_early_s"][1], float(cf.get("follow_early_below", 1.5)))
+                                                       if cf.get("follow_early_s") else None)
+    return (hyb, tp, tr, tm, st, ps, fo)
+
+
+UNITS = []; REACHED = {SOLQ, WSOL}
+for f in sorted(glob.glob(os.path.join(ETC, "long*.toml"))):
+    try: cf = tomllib.load(open(f, "rb"))
+    except Exception: continue
+    n = os.path.basename(f)[:-5]; REACHED.update(cf.get("floats") or [])
+    try:
+        for l in open(os.path.join(cf.get("state_dir") or f"/var/lib/rugsnipe-{n}", "closed.jsonl")):
+            try: p = json.loads(l)
+            except Exception: continue
+            if not p.get("paper") and p.get("quote_mint"): REACHED.add(p["quote_mint"])
+    except OSError: pass
+    if cf.get("copy_wallet") and (os.environ.get("ALL_UNITS") or subprocess.run(["systemctl", "is-active", "--quiet", "rugsnipe-" + n]).returncode == 0):
+        UNITS.append((n, cf))
+UW = {cf["copy_wallet"] for _, cf in UNITS}
+
+# each token coin's quote token (quotes.json, as sss proof keeps it; the units' wallets' coins it lacks read from the tape once)
+QF = os.path.join(OUT, "quotes.json")
+try: QUOTE = json.load(open(QF))
+except Exception: QUOTE = {}
+want = {c["mint"] for c in C if c.get("wallet") in UW and c.get("solcoin") is False and c["mint"] not in QUOTE}
+
+
+def field(l, key):
+    a = l.find(key)
+    if a < 0: return None
+    a = l.find('"', a + len(key))
+    return None if a < 0 else l[a + 1:l.find('"', a + 1)]
+
+
+if want:
+    say(f"progress {(time.time() - T0) / 60:.1f} min: the quote token of {len(want):,} token coins, from the tape (once)")
+    for f in sorted(glob.glob(os.path.join(TAPE, "tape_*.jsonl*")), reverse=True):
+        op = gzip.open if f.endswith(".gz") else open
+        try:
+            with op(f, "rt") as fh:
+                for l in fh:
+                    m = field(l, '"mint":')
+                    if m is None or m not in want: continue
+                    q = field(l, '"quote_mint":')
+                    if q: QUOTE[m] = q; want.discard(m)
+        except (EOFError, OSError): pass
+        if not want: break
+    try: json.dump(QUOTE, open(QF, "w"))
+    except OSError: pass
+
+
+def buyable(c):
+    if c.get("solcoin"): return True
+    return QUOTE.get(c["mint"]) in REACHED
+
+
+def sim(items, mo):
+    """one at a time as the bot: items (t, hold s, SOL, first half?) by time; a buy while max_open coins are held is missed"""
+    held = []; tot = [0.0, 0.0]; n = [0, 0]
+    for t, h, v, a in sorted(items):
+        held = [e for e in held if e > t]
+        if len(held) >= mo: continue
+        held.append(t + max(h, 1.0)); k = 0 if a else 1; tot[k] += v; n[k] += 1
+    return tot, n
+
+
+def fmt(r): return f"{r[0][0]:+7.3f} | {r[0][1]:+7.3f} SOL ({r[1][0]} | {r[1][1]} bought)"
+
+
+def sdesc(fl, kd, cap): return f"buys of {fl:g}+ SOL, {kd} coins, our price at most {cap:g}x its"
+
+
+say(f"WHAT EACH RUNNING UNIT SHOULD COPY, AND HOW TO SELL IT, BY SOL ({OUT}; {NV:,} exits x {len(FLOORS) * len(KINDS) * len(CAPS)} slices; "
+    f"only coins our routes can buy; one at a time as the bot (its max_open); first half | second half of the days)")
+for n, cf in UNITS:
+    w = cf["copy_wallet"]; stake = float(cf.get("stake_sol", 0.25)); mo = int(cf.get("max_open", 1)); hyb = HYB.get(n)
+    lfl = float(cf.get("min_sol", 0.5)); lk = "both" if cf.get("copy_sol_coins") and cf.get("copy_token_coins", True) else "SOL" if cf.get("copy_sol_coins") else "token"
+    lcap = 1 + float(cf.get("max_premium", 0.5)); dfl = min(lfl, 0.5)
+    rows = [c for c in C if c.get("wallet") == w and "pr" in c and not c.get("refused") and c.get("solcoin") is not None]
+    nb = sum(1 for c in rows if buyable(c)); rows = [c for c in rows if buyable(c)]
+    say(f"\n   {n} ({w[:8]}, {stake:g} SOL a copy, {mo} open at most): {len(rows)} copies it can buy on the tape ({nb} of its buys of {dfl:g}+ SOL)")
+    if len(rows) < 20: say("      too few: keep it as it is"); continue
+    SL = [(fl, kd, cap) for fl in FLOORS for kd in KINDS for cap in CAPS if fl >= dfl - 1e-9]
+    acc = {s: [np.zeros(NV), np.zeros(NV)] for s in SL}; keep = []
+    for c in rows:
+        g, end, live = grid(c); a = c["day"] < half; k = 0 if a else 1
+        v = c["vr"][all_idx(g, end)].astype(np.float64) / STAKE * stake
+        sc_ = bool(c["solcoin"]); prem = float(c.get("prem") or 1.0)
+        for s in SL:
+            fl, kd, cap = s
+            if c["sol"] >= fl - 1e-9 and (kd == "both" or (kd == "SOL") == sc_) and prem <= cap + 1e-9: acc[s][k] += v
+        li = live(live_exit(cf, hyb, sc_)); keep.append((c, g, end, li))
+
+    def items(s, vi):
+        fl, kd, cap = s; out = []
+        for c, g, end, li in keep:
+            sc_ = bool(c["solcoin"]); prem = float(c.get("prem") or 1.0)
+            if not (c["sol"] >= fl - 1e-9 and (kd == "both" or (kd == "SOL") == sc_) and prem <= cap + 1e-9): continue
+            i = li if vi is None else one_idx(g, end, vi)
+            out.append((c["t"], float(c["ar"][i]), float(c["vr"][i]) / STAKE * stake, c["day"] < half))
+        return out
+    cur = (lfl, lk, lcap) if (lfl, lk, lcap) in acc else min(SL, key=lambda s: (abs(s[0] - lfl), s[1] != lk, abs(s[2] - lcap)))
+    A = sim(items(cur, None), mo)
+    say(f"      a) live:             {fmt(A)}   {sdesc(*cur)}, its live exit")
+    # b) each slice with the live exit, one at a time; picked on half 1
+    bs = max(SL, key=lambda s: sim(items(s, None), mo)[0][0]); B = sim(items(bs, None), mo)
+    say(f"      b) best slice:       {fmt(B)}   {sdesc(*bs)}, its live exit")
+    # c) each slice's best exit on half 1 (every buy counted), then the slices compared one at a time on half 1
+    best = None
+    for s in SL:
+        vi = int(np.argmax(acc[s][0])); r = sim(items(s, vi), mo)
+        if best is None or r[0][0] > best[2][0][0]: best = (s, vi, r)
+    s_, vi, R = best
+    say(f"      c) best of both:     {fmt(R)}   {sdesc(*s_)}; {vname(vi)}")
+    ch = [(lab_, x) for lab_, x in (("b", B), ("c", R)) if x[0][0] > A[0][0] and x[0][1] > A[0][1]]
+    if ch:
+        lab_, x = max(ch, key=lambda z: z[1][0][1])
+        say(f"      -> SWITCH to {lab_}" + ("" if x[1][1] >= 20 else f"   (only {x[1][1]} bought in the second half: thin)"))
+    else: say("      -> KEEP it as it is")
+say(f"\nDone in {(time.time() - T0) / 60:.0f} min.")
