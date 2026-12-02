@@ -2,6 +2,7 @@
 # sss: THE wallet screen on the Frankfurt box (the alias `sss`). Since Dec 1 one pipeline, ../../2026-12-01/sss/sss.py (the owner:
 # "so we dont have many sss ... isnt it just simply check the best wallets over the whole tape, with the fixed landing blocks,
 # then the hybrid model and full exit engineering, without timer, and then evaluate wallets?"):
+#   sss w4sol    does a part of wallet 4's SOL coins pay to copy? by buy size, our premium, hour; three exits, both halves
 #   sss rich     every wallet ranked by what it makes ITSELF, and how our copies of it did (../../2026-12-01/sss/rich.py)
 #   sss wide     every kept wallet, in parts that fit the memory (the main run's exit); then sss proof wide, sss floats wide
 #   sss [0.25]   run it in the background (a number: the wallets' buy floor, default 0.5; its own folder) (rugsnipe-screen, 12 GB at most); a line a minute; a closed window loses nothing
@@ -43,6 +44,10 @@ if [ "$1" = show ]; then
 fi
 cd ~/rugsnipe || exit 1
 sudo -v || exit 1
+if [ "$1" = w4sol ]; then
+  sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I analysis/research/2026-12-01/sss/w4sol.py $O | sudo tee $O/w4sol.txt
+  exit 0
+fi
 if [ "$1" = rich ]; then
   # every wallet ranked by its OWN realized SOL (../../2026-12-01/sss/rich.py, about 20-30 minutes); in the background, after any
   # running sss (the two would not fit the memory together); `sss rich` again prints it once done
