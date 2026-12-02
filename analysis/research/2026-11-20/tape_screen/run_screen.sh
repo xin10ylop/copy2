@@ -27,8 +27,8 @@ MAIN=$O; WIDE_RUN=; A2=()
 for a in "${ARGS[@]}"; do if [ "$a" = wide ]; then [ ${#A2[@]} = 0 ] && WIDE_RUN=1; O=${O/\/sss/\/sss_wide}; else A2+=("$a"); fi; done
 ARGS=("${A2[@]}")
 set -- "${ARGS[@]}"
-# the running units, check command:config file (Dec 2: the proven six and the token pick's top 5 on buyable coins that run)
-RUNNING_UNITS=qqq:long,rrr:long-3xe,ttt:long-6lw,yyy:long-6nn,iii:long-bng,kkk:long-cnq,tvj:long-vjs,tgu:long-guw,tdk:long-dak,t3t:long-3tb
+# the running units, check command:config file (Dec 2: the proven five (iii stopped) and the token pick's top 5 on buyable coins that run)
+RUNNING_UNITS=qqq:long,rrr:long-3xe,ttt:long-6lw,yyy:long-6nn,kkk:long-cnq,tvj:long-vjs,tgu:long-guw,tdk:long-dak,t3t:long-3tb
 
 # (Dec 1: `git pull` replaced this file while bash was still reading the old one, so `sss` ran the old screen and `sss enter`
 # ran the copy from before `enter` existed: pull first, then start this script again from the pulled copy)
