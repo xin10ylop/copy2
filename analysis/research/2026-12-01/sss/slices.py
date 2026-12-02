@@ -11,10 +11,10 @@
 #   a) the live slice, the live exit   b) the best slice, the live exit   c) the best slice with its best exit
 # A unit switches to b or c only when it makes more SOL than a on BOTH halves (the second half is the fair one).
 #   sudo /opt/rugsnipe/rvenv/bin/python -I slices.py /var/lib/rugsnipe-screen/sss [/etc/rugsnipe] [/var/lib/rugsnipe-tape]
-import glob, gzip, json, os, pickle, subprocess, sys, time, tomllib
+import collections, datetime as dt, glob, gzip, json, os, pickle, subprocess, sys, time, tomllib
 import numpy as np
 
-OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; TAPE = sys.argv[3] if len(sys.argv) > 3 else "/var/lib/rugsnipe-tape"
+DAYS = bool(os.environ.get("DAYS")); OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; TAPE = sys.argv[3] if len(sys.argv) > 3 else "/var/lib/rugsnipe-tape"
 T0 = time.time(); BIG = 10 ** 9; SOLQ, WSOL = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
 
 
@@ -224,6 +224,23 @@ for n, cf in UNITS:
     if len(rows) < 20: say("      too few: keep it as it is"); continue
     SL = [(fl, kd, cap) for fl in FLOORS for kd in KINDS for cap in CAPS if fl >= dfl - 1e-9]
     acc = {s: [np.zeros(NV), np.zeros(NV)] for s in SL}; keep = []
+    if DAYS:   # (sss days: the unit as it runs, day by day; no search)
+        for c in rows:
+            g, end, live = grid(c); keep.append((c, g, end, live(live_exit(cf, hyb, bool(c["solcoin"])))))
+        held = []; per = collections.defaultdict(lambda: [0.0, 0, 0])
+        for c, g, end, li in sorted(keep, key=lambda x: x[0]["t"]):
+            fl, kd, cap = lfl, lk, lcap; sc_ = bool(c["solcoin"]); prem = float(c.get("prem") or 1.0)
+            if not (c["sol"] >= fl - 1e-9 and (kd == "both" or (kd == "SOL") == sc_) and prem <= cap + 1e-9): continue
+            t = c["t"]; held = [e for e in held if e > t]
+            if len(held) >= mo: continue
+            held.append(t + max(float(c["ar"][li]), 1.0)); v = float(c["vr"][li]) / STAKE * stake
+            d = per[c["day"]]; d[0] += v; d[1] += 1; d[2] += v > 0
+        neg = [d_ for d_, x in per.items() if x[0] < 0]
+        say(f"      by day (UTC): " + "  ".join(f"{dt.datetime.fromtimestamp(d_ * 86400, dt.timezone.utc):%m-%d} {x[0]:+.2f} ({x[1]})"
+                                              for d_, x in sorted(per.items())))
+        say(f"      {len(per) - len(neg)} of {len(per)} days up, {len(neg)} down; total {sum(x[0] for x in per.values()):+.3f} SOL; worst day "
+            + (f"{min(x[0] for x in per.values()):+.3f}" if per else "-"))
+        continue
     for c in rows:
         g, end, live = grid(c); a = c["day"] < half; k = 0 if a else 1
         v = c["vr"][all_idx(g, end)].astype(np.float64) / STAKE * stake
