@@ -245,6 +245,13 @@ Wallet 4's strategies:
   (even) and the trials w2k, w78; OFF on qqq (+11.58 -> +6.57 on 99: it cut wallet 4's runners), iii (+0.53 -> -0.05), ttt (+0.34
   -> -0.13), kkk (+1.38 -> +1.23). The same run's method check was weaker: the top 5 / 10 / 20 of the first half +1.8 / +0.1 /
   +0.6 % a copy on the second (without the best 2% -4.1 / -4.7 / -3.6) against about -2.0 at random.
+  **Since Dec 3 night: the rich group's SOL-coin units rgr (Grozoe2L), rbu (BUkpShoE), re2 (E2x1ewwX) stopped, with KILL files** (the owner:
+  "they are losing a lot": 47 real -1.37 SOL on their first day, about -12% a copy against the tape's +1-2%, and the tape's edge negative
+  without their best 2%: -3.1 / -2.0 / -2.5). **qqq keeps wallet 4's exit**: `sss search` (131,040 exits on the saved copies, no new run)
+  picked the hybrid under 1.5x for it on the tape (+10.4% a copy against +2.6 on the second half), but its REAL trades replayed with that
+  exit (`trades.py` EXIT=...) made +7.22 SOL against the live +12.57 on 108: the hybrid sold wallet 4's runners in their first seconds, as
+  on Dec 1. On the screen's wallets the hybrid is what saves the copies (-0.6% a copy with it, -12.2 without); following the wallet's sale
+  lost in every group, sell pressure added nothing on top of the hybrid. No unit's exit changed.
   **Since Dec 2 night: seven units from `sss rich`** (the owner: "the important is that the wallet by itself makes a lot of money,
   this is how we found qqq"; every wallet ranked by its own realized SOL on the tape, the ones a copy can follow, our copies of it from
   the wide screen; then the checklist `sss recent 24`): `rugsnipe-long-sto` (STorreSu, `rst`, token coins; own +2,341 SOL in 11 days,
