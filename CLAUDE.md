@@ -257,7 +257,9 @@ Wallet 4's strategies:
   picked the hybrid under 1.5x for it on the tape (+10.4% a copy against +2.6 on the second half), but its REAL trades replayed with that
   exit (`trades.py` EXIT=...) made +7.22 SOL against the live +12.57 on 108: the hybrid sold wallet 4's runners in their first seconds, as
   on Dec 1. On the screen's wallets the hybrid is what saves the copies (-0.6% a copy with it, -12.2 without); following the wallet's sale
-  lost in every group, sell pressure added nothing on top of the hybrid. No unit's exit changed.
+  lost in every group. No unit's exit changed. **WRONG BASIS (Dec 3): those copies were saved before sss recorded sell pressure, and
+  every search read it as never firing (`ca7c551`; the raw tape fires qqq's rule on 6 of its 6 live pressure exits, `sss live`): no sell
+  pressure result before the next sss counts; search / best / table / what / land now refuse such copies.**
   **Since Dec 2 night: seven units from `sss rich`** (the owner: "the important is that the wallet by itself makes a lot of money,
   this is how we found qqq"; every wallet ranked by its own realized SOL on the tape, the ones a copy can follow, our copies of it from
   the wide screen; then the checklist `sss recent 24`): `rugsnipe-long-sto` (STorreSu, `rst`, token coins; own +2,341 SOL in 11 days,
