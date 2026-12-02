@@ -15,7 +15,7 @@ import datetime as dt, glob, json, os, pickle, re, subprocess, sys, tomllib
 import numpy as np
 
 OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; ONLY = sys.argv[3] if len(sys.argv) > 3 else None
-BIG = 10 ** 9
+BIG = 10 ** 9; HYB_SINCE = 1796118540   # the hybrid live, Dec 1 09:49 UTC
 with open(os.path.join(OUT, "copies.pkl"), "rb") as f: S = pickle.load(f)
 STAKE = S["stake"]
 COP = {}
@@ -112,7 +112,8 @@ for n, cf in units:
         if abs(c["t"] - seen) > 60: continue
         st_ = (p.get("stake_lamports") or 0) / 1e9 or float(cf.get("stake_sol", 0.25)); net = (p.get("net_lamports") or 0) / 1e9
         te = (p.get("sell_sent_ms") or p["closed_ms"]) / 1000; ie = first(c["t"] + c["ar"] >= te); ie = c["nr"] - 1 if ie is None else ie
-        rule, ir = replay(c, hyb, live_exit(cf, bool(c.get("solcoin"))))
+        # (the hybrid went live Dec 1 09:49 UTC: a trade before it is replayed without it, as the bot ran then)
+        rule, ir = replay(c, hyb if seen >= HYB_SINCE else None, live_exit(cf, bool(c.get("solcoin"))))
         rows.append(dict(t=c["t"], mint=p["mint"], st=st_, net=net, reason=str(p.get("reason") or "?"), sec=te - c["t"],
                          tv=float(c["vr"][ie]) / STAKE * st_, rule=rule, rsec=float(c["ar"][ir]), rv=float(c["vr"][ir]) / STAKE * st_,
                          lp=FX.get(p.get("id")), tp_=float(c.get("prem") or float("nan")), lag=seen - c["t"]))
