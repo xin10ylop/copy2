@@ -53,37 +53,49 @@ def field(l, key):
     return l[a + 1:l.find('"', a + 1)]
 
 
-kinds_f = os.path.join(OUT, "kinds.json")
-if any("solcoin" not in c for c in C):
-    kind = {}
-    if os.path.exists(kinds_f):
-        try: kind = json.load(open(kinds_f))
-        except Exception: kind = {}
-    want = {c["mint"] for c in C if c["mint"] not in kind}
-    if want:
-        print(f"(each coin's quote, from the tape, once: {len(want):,} coins; about 5-10 minutes)", flush=True)
-        for f in sorted(glob.glob(os.path.join(TAPE, "tape_*.jsonl*"))):
-            op = gzip.open if f.endswith(".gz") else open
-            try:
-                with op(f, "rt") as fh:
-                    for l in fh:
-                        m, q = field(l, '"mint":'), None   # (the recorder writes compact JSON: "mint":"..."; the test tape spaces)
-                        if m is None or m not in want: continue
-                        q = field(l, '"quote_mint":')
-                        if q is None: continue
-                        kind[m] = q == SOLQ; want.discard(m)
-            except (EOFError, OSError): pass
-            if not want: break
-        print(f"(found {sum(1 for c in C if c['mint'] in kind):,} of {len(C):,} copies' coins)", flush=True)
-        try: json.dump(kind, open(kinds_f, "w"))
-        except OSError: pass
-    for c in C:
-        if "solcoin" not in c: c["solcoin"] = kind.get(c["mint"])
+# each copy's coin's quote token (Dec 2: kept as the token itself, not only SOL / not SOL, to tell the coins our routes can buy),
+# read once from the tape and kept (quotes.json)
+quotes_f = os.path.join(OUT, "quotes.json"); QUOTE = {}
+try: QUOTE = json.load(open(quotes_f))
+except Exception: QUOTE = {}
+want = {c["mint"] for c in C if c["mint"] not in QUOTE}
+if want:
+    print(f"(each coin's quote token, from the tape, once: {len(want):,} coins; about 5-10 minutes)", flush=True)
+    for f in sorted(glob.glob(os.path.join(TAPE, "tape_*.jsonl*"))):
+        op = gzip.open if f.endswith(".gz") else open
+        try:
+            with op(f, "rt") as fh:
+                for l in fh:
+                    m = field(l, '"mint":')   # (the recorder writes compact JSON: "mint":"..."; the test tape spaces)
+                    if m is None or m not in want: continue
+                    q = field(l, '"quote_mint":')
+                    if q is None: continue
+                    QUOTE[m] = q; want.discard(m)
+        except (EOFError, OSError): pass
+        if not want: break
+    print(f"(found {sum(1 for c in C if c['mint'] in QUOTE):,} of {len(C):,} copies' coins)", flush=True)
+    try: json.dump(QUOTE, open(quotes_f, "w"))
+    except OSError: pass
+for c in C:
+    if "solcoin" not in c and c["mint"] in QUOTE: c["solcoin"] = QUOTE[c["mint"]] == SOLQ
+# the quote tokens our routes REACH: every quote one of our units ever closed a real trade through (stopped units too)
+REACHED = {SOLQ, "So11111111111111111111111111111111111111112"}
+for f in glob.glob(os.path.join(ETC, "long*.toml")):
+    try: sd = tomllib.load(open(f, "rb")).get("state_dir")
+    except Exception: continue
+    try:
+        for l in open(os.path.join(sd or "", "closed.jsonl")):
+            try: p_ = json.loads(l)
+            except Exception: continue
+            if not p_.get("paper") and p_.get("quote_mint"): REACHED.add(p_["quote_mint"])
+    except OSError: pass
 SOLC = np.array([c.get("solcoin") is True for c in C]); TOKC = np.array([c.get("solcoin") is False for c in C])
 DAY = np.array([c["day"] for c in C]); WAL = [c["wallet"] for c in C]; T = np.array([c["t"] for c in C], float)
 SOLAMT = np.array([c["sol"] for c in C], float)
+REACH = np.array([QUOTE.get(c["mint"]) in REACHED for c in C])
 print(f"the copies of the sss of {dname(min(DAY))} to {dname(max(DAY))}: {len(C):,} ({int(TOKC.sum()):,} token coins, "
-      f"{int(SOLC.sum()):,} SOL coins), % a copy of the stake after every cost")
+      f"{int(SOLC.sum()):,} SOL coins; {int((TOKC & REACH).sum()):,} token coins priced in one of the {len(REACHED) - 2} tokens our units "
+      f"have traded through), % a copy of the stake after every cost")
 
 # ---- 1. live against the forecast
 print("\n1. EVERY UNIT WE RAN: its slice on the tape BEFORE its first live trade (the forecast), against its real trades after")
@@ -224,6 +236,12 @@ res = {}
 for lab, uni in (("ALL COINS", FL.copy()), ("TOKEN COINS ONLY (qqq's kind)", FL & TOKC), ("SOL COINS ONLY", FL & SOLC)):
     for exl, V in (("the picked exit", OB), ("qqq's exit", W4)):
         res[(lab, exl)] = test(uni, V, f"{lab}, {exl}")
+print("\n   THE SAME, ONLY THE TOKEN COINS WE CAN BUY (Dec 2: their quote token one our units have traded through; the token pick of Dec 1"
+      " counted coins no route of ours reaches):")
+for exl, V in (("the picked exit", OB), ("qqq's exit", W4)):
+    res[("TOKEN COINS WE CAN BUY", exl)] = test(FL & TOKC & REACH, V, f"TOKEN COINS WE CAN BUY, {exl}")
+if OWND:
+    res[("TOKEN COINS WE CAN BUY, SELF-PROFITABLE", "the picked exit")] = test(FL & TOKC & REACH, OB, "TOKEN COINS WE CAN BUY, the picked exit, only self-profitable wallets", gate=True)
 if OWND:
     print("\n   THE SAME, ONLY WALLETS THAT MADE MONEY THEMSELVES on the days before (their own realized result > 0; rule fixed Dec 2,"
           " after sss own):")
@@ -247,12 +265,12 @@ try:
     for w, n in run.items():
         if subprocess.run(["systemctl", "is-active", "--quiet", "rugsnipe-" + n]).returncode == 0: act.add(w)
 except Exception: pass
-uni = FL & TOKC
+uni = FL & TOKC & REACH   # (Dec 2: only the token coins we can buy)
 for exl, V in (("the picked exit", OB), ("qqq's exit", W4)):
     hist = collections.defaultdict(list); hd = collections.defaultdict(set); lastt = {}
     for i in np.flatnonzero(uni): hist[WAL[i]].append((DAY[i], V[i])); hd[WAL[i]].add(DAY[i]); lastt[WAL[i]] = max(lastt.get(WAL[i], 0), T[i])
     rk = sorted(((float(np.sort([x for _, x in v])[:-1].mean()), u) for u, v in hist.items() if len(v) >= 10 and len(hd[u]) >= 2), reverse=True)
-    print(f"\n3. THE PICK NOW (token coins, {exl}, every scored day, ranked as in 2): the top 20 of {len(rk)} wallets, % a copy")
+    print(f"\n3. THE PICK NOW (token coins we can buy, {exl}, every scored day, ranked as in 2): the top 20 of {len(rk)} wallets, % a copy")
     print(f"   {'wallet':44s} {'copies':>6s} {'days':>4s} {'mean':>6s} {'w/o best':>8s} {'days up':>7s} {'own SOL':>8s}  last buy (UTC)")
     for k, (wob, u) in enumerate(rk[:20]):
         v = hist[u]; dd = collections.defaultdict(float)
