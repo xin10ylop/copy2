@@ -245,6 +245,14 @@ Wallet 4's strategies:
   (even) and the trials w2k, w78; OFF on qqq (+11.58 -> +6.57 on 99: it cut wallet 4's runners), iii (+0.53 -> -0.05), ttt (+0.34
   -> -0.13), kkk (+1.38 -> +1.23). The same run's method check was weaker: the top 5 / 10 / 20 of the first half +1.8 / +0.1 /
   +0.6 % a copy on the second (without the best 2% -4.1 / -4.7 / -3.6) against about -2.0 at random.
+  **Since Dec 2 evening: the token group re-picked by `sss proof wide`** (every wallet, 7,365; token coins our routes can buy, the
+  picked exit, picked each day on the days before: top 5 / 10 / 20 +8.0 / +9.0 / +5.7% a copy, +5.2 / +5.1 / +2.3 without the best 2%,
+  6 of 8 days; the single-wallet forecast failed the same run, 5 of 12 signs: judge the group) and the checklist (`sss recent 24`):
+  units `rugsnipe-long-gij` (GijFWw4o, `tgj`), `-e8b` (E8B7Edi7, `te8`), `-985` (985sqazo, `t98`), `-7ky` (7kyv4fyC, `t7k`), the
+  same setup as the token portfolio (0.25 SOL, one open, token coins of 0.5+, the picked exit with the hybrid, join_others off, daily
+  stop 0.5, -1.0 SOL each); **tvj, tgu, tdk, t3t stopped** (out of the wide top 20, or no buyable buys in 24 h; GuWqt1S6, Dak1CNLh and
+  3oC5pmjN trade as one). Left out of the top 20 by the checklist: Cpx7W5W2 and AG3ngAi7 (40% / 36% sold within 10 s), 8 with nothing
+  buyable in 24 h, 3 quiet. The 40 units skip each other's coins (config.rs test: every config lists the other 39).
   **Since Dec 2 afternoon: Bing35WC's unit (`iii`, `rugsnipe-long-bng`) is stopped and disabled** (the owner: "we remove it?": 31 real
   +0.1351 SOL at 0.5, its last 15 -1.23 SOL with 4 won; nearly all SOL coins, the kind `sss proof` shows no pick makes money on;
   the wallet itself sold in 0-2 s on 8 of those 15 while our stall / 420 s exit held: the xxx / nnn / eee pattern).
