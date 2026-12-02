@@ -49,7 +49,7 @@ SOLQ, WSOL = "11111111111111111111111111111111", "So1111111111111111111111111111
 OURW = uid("Eao8T2Pk2aDzPWUFCA8si7oWd5ndFKfnX3HjYMpERst6")   # our bot wallet: the bot leaves its trades out of sell pressure
 W4 = E_("W4", "H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg"); N_LIKE = int(E_("N_LIKE", 40))   # wallet 4 (qqq's), and how many wallets like it to follow
 THRS, ACAPS = (0.5, 0.65, 0.8), (1.5, 2.0, 3.0, 99.0)
-TPS = (3.0, 5.0, None)
+TPS = (1.5, 2.0, 2.5, 3.0, 5.0, None)   # (Dec 2, the owner: "1.5? 2? 2.5?": the low take profits added, 7,488 combinations)
 TRAILS = (None, (1.5, 0.3), (1.5, 0.4), (2.0, 0.3), (2.0, 0.4), (3.0, 0.4))
 BARRIER = (1.5, 0.8)
 os.makedirs(OUT, exist_ok=True)
@@ -424,7 +424,7 @@ def model_cut(c, th, A, ds=1):
 
 def outcomes(cs_, ds=1):
     """% a copy, copies x variants (and the standard exit, today's live: the hybrid 0.65 / 2x with the standard, and qqq's exit)"""
-    out = np.zeros((len(cs_), len(VARS)), np.float32 if FX else np.float16)   # (3,744 variants: half the memory)
+    out = np.zeros((len(cs_), len(VARS)), np.float32 if FX else np.float16)   # (7,488 variants: half the memory)
     std = np.zeros(len(cs_), np.float32); live = np.zeros(len(cs_), np.float32)
     w4x = np.zeros(len(cs_), np.float32); itx = np.zeros(len(cs_), np.float32)
     for ci, c in enumerate(cs_):
@@ -468,16 +468,24 @@ refs = [c for c in scored] + [c for c in C if c["refused"] and c["day"] in sdays
 O, STD, LIVE, W4X, ITX = outcomes(refs); dayv = np.array([c["day"] for c in refs]); A_ = dayv < half; B_ = ~A_
 fl = np.array([c["sol"] >= FLOOR and c["wallet"] in CAND for c in refs])
 if not (A_ & fl).any() or not (B_ & fl).any(): say("too few candidate copies in one of the halves"); sys.exit(1)
-best = 0 if FX else int(np.argmax(O[A_ & fl].mean(0))); V = VARS[best]
-say(f"4. the exit, no hold timer ({len(VARS)} combinations: the model's threshold x its cap x take profit x trailing stop x sell pressure x stall x following its sale, every "
+def cmean(mask, ch=4096):
+    """every variant's mean over the rows in mask, a chunk of rows at a time (O[mask] whole would copy a GB or more)"""
+    ii = np.flatnonzero(mask); s_ = np.zeros(O.shape[1], np.float64)
+    for a in range(0, len(ii), ch): s_ += O[ii[a:a + ch]].sum(0, dtype=np.float64)
+    return s_ / max(1, len(ii))
+
+
+MA = cmean(A_ & fl)
+best = 0 if FX else int(np.argmax(MA)); V = VARS[best]
+say(f"4. the exit, no hold timer ({len(VARS)} combinations: the model's threshold x its cap x take profit (1.5x to 5x, none) x trailing stop x sell pressure x stall x following its sale, every "
     f"sale a slot after its decision); picked on the first half ({int((A_ & fl).sum()):,} copies), judged on the second "
     f"({int((B_ & fl).sum()):,}), % a copy (without the best 2%):")
-rk = np.argsort(-O[A_ & fl].mean(0))
+rk = np.argsort(-MA)
 for vi in rk[:6]:
     say(f"   {vname(VARS[vi]):75s} first half {O[A_ & fl, vi].mean():+6.1f} ({wo(O[A_ & fl, vi]):+6.1f})   second {O[B_ & fl, vi].mean():+6.1f} ({wo(O[B_ & fl, vi]):+6.1f})")
 for lab, v_ in (("the standard (tp 3x, 420 s, stall 240)", STD), ("today's live (the hybrid 0.65 under 2x + the standard)", LIVE)):
     say(f"   {lab:75s} first half {v_[A_ & fl].mean():+6.1f} ({wo(v_[A_ & fl]):+6.1f})   second {v_[B_ & fl].mean():+6.1f} ({wo(v_[B_ & fl]):+6.1f})")
-nm = max((vi for vi, v in enumerate(VARS) if v[0] is None), key=lambda vi: O[A_ & fl, vi].mean())
+nm = max((vi for vi, v in enumerate(VARS) if v[0] is None), key=lambda vi: MA[vi])
 say(f"   {'the best without the model: ' + vname(VARS[nm]):75s} first half {O[A_ & fl, nm].mean():+6.1f}   second {O[B_ & fl, nm].mean():+6.1f} ({wo(O[B_ & fl, nm]):+6.1f})")
 say(f"   PICKED: {vname(V)}")
 pd_ = {dname(d_): (O[(dayv == d_) & fl, best].mean(), STD[(dayv == d_) & fl].mean(), LIVE[(dayv == d_) & fl].mean()) for d_ in sdays}
@@ -551,7 +559,7 @@ for un in UNITS:
     if not idx: say(f"   {un['cmd']}: no copies on the scored days"); continue
     ia_ = [i for i in idx if A_[i]]; ib_ = [i for i in idx if B_[i]]
     f_ = lambda ii, col: (f"{O[ii, col].mean():+6.1f}" if ii else "     -")
-    own = int(np.argmax(O[ia_].mean(0))) if len(ia_) >= 20 else best
+    own = int(np.argmax(O[ia_].mean(0, dtype=np.float64))) if len(ia_) >= 20 else best
     say(f"   {un['cmd']} ({un['wallet'][:8]}, {un['floor']}+ SOL, {'all' if un['sol'] and un['token'] else 'SOL' if un['sol'] else 'token'} coins), "
         f"{len(ia_)} | {len(ib_)} copies: the picked exit {f_(ia_, best)} | {f_(ib_, best)};  standard "
         f"{(STD[ia_].mean() if ia_ else float('nan')):+6.1f} | {(STD[ib_].mean() if ib_ else float('nan')):+6.1f};  today's live "

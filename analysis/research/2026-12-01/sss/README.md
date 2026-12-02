@@ -187,3 +187,7 @@ pressure 5/60 from 30 s on / off x stall 180 on / off x its sale followed never 
 rule) / only within 60 s; with and without the model, all computed at once per copy. Section 6 searches the same for each running
 unit, kept only if it beats the shared exit on the half it did not see. Every choice maps to a live config key (sell_pressure,
 stall_s, follow_its_sell, follow_early_s / follow_early_below).
+
+**The low take profits (Dec 2 night; the owner: "1.5? 2? 2.5?").** Take profit 1.5x, 2x and 2.5x added to 3x, 5x and none:
+7,488 combinations. The means over the halves are taken a chunk of rows at a time, so the table (about twice the size) stays
+under the screen's 12 GB.
