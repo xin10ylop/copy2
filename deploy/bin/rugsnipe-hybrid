@@ -32,10 +32,14 @@ log(f"hybrid: model of {M['built']} ({M['trained_on']:,} copies), cuts under {A_
 # ---- the units, the known and good wallets
 UNITS = {}
 for line in open(UNITS_FILE):
-    u = line.split("#")[0].strip()
-    if not u: continue
+    # a line: the unit, then optionally its own threshold and cap (Dec 3, `sss search`: "long 0.65 1.5"; cap 99 = always)
+    f_ = line.split("#")[0].split()
+    if not f_: continue
+    u = f_[0]
     c = tomllib.load(open(os.path.join(ETC, f"{u}.toml"), "rb"))
-    UNITS[u] = dict(wallet=c["copy_wallet"], state=c.get("state_dir", f"/var/lib/rugsnipe-{u}"))
+    UNITS[u] = dict(wallet=c["copy_wallet"], state=c.get("state_dir", f"/var/lib/rugsnipe-{u}"),
+                    thr=float(f_[1]) if len(f_) > 1 else THR, cap=float(f_[2]) if len(f_) > 2 else A_CAP)
+    if len(f_) > 1: log(f"hybrid: {u} cuts under {UNITS[u]['cap']}x at {UNITS[u]['thr']}")
 TRACK = collections.defaultdict(list)
 for u, x in UNITS.items(): TRACK[x["wallet"]].append(u)
 KNOWN = set()
@@ -136,11 +140,11 @@ def decide(u, m, now):
     cs_ = H.prepare(a, b, q, p, fr, kf, e, rp)
     row = H.row_at(i, a, q, p, v, e, o["prem"], rp, cs_)
     peak = row[H.NAMES.index("peak_vs_fill")]
-    if peak >= A_CAP:
+    if peak >= UNITS[u]["cap"]:
         w["off"].add((u, m)); log(f"hybrid {u} #{o['id']} {m[:8]}: reached {peak:.2f}x our fill, the unit's own exits from here"); return
     pr = MODEL.predict_proba(np.array([row], np.float32))[0]
     score = (pr[CL.index(0)] if 0 in CL else 0.0) - (pr[CL.index(2)] if 2 in CL else 0.0)
-    if score > THR:
+    if score > UNITS[u]["thr"]:
         w["done"].add((u, m))
         off = os.path.exists(os.path.join(HOME, "OFF"))
         if not off:

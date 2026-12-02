@@ -63,11 +63,11 @@ def first(m):
 
 
 # ---- the running units: slice and live exit from their configs
-HYB = set()
+HYB = {}   # unit -> (threshold, cap): the helper's 0.65 under 3x unless its line gives its own
 try:
     for l in open(os.path.join(ETC, "hybrid-units")):
-        n = l.split("#")[0].strip()
-        if n: HYB.add(n)
+        f_ = l.split("#")[0].split()
+        if f_: HYB[f_[0]] = (float(f_[1]) if len(f_) > 1 else 0.65, float(f_[2]) if len(f_) > 2 else 3.0)
 except OSError: pass
 UNITS = []
 for f in sorted(glob.glob(os.path.join(ETC, "long*.toml"))):
@@ -76,7 +76,7 @@ for f in sorted(glob.glob(os.path.join(ETC, "long*.toml"))):
     n = os.path.basename(f)[:-5]
     if cf.get("copy_wallet") and (os.environ.get("ALL_UNITS") or subprocess.run(["systemctl", "is-active", "--quiet", "rugsnipe-" + n]).returncode == 0):
         UNITS.append(dict(name=n, wallet=cf["copy_wallet"], floor=float(cf.get("min_sol", 0.5)), sol=bool(cf.get("copy_sol_coins", False)),
-                          token=bool(cf.get("copy_token_coins", True)), cf=cf, hyb=n in HYB))
+                          token=bool(cf.get("copy_token_coins", True)), cf=cf, hyb=HYB.get(n)))
 
 
 def live_exit(cf, hyb, solcoin):
@@ -91,7 +91,7 @@ def live_exit(cf, hyb, solcoin):
     tr = cf.get("trail") or None; tr = tuple(tr) if tr else None
     fo = "always" if cf.get("follow_its_sell") else ((cf["follow_early_s"][0], cf["follow_early_s"][1], float(cf.get("follow_early_below", 1.5)))
                                                        if cf.get("follow_early_s") else None)
-    return ((0.65, 3.0) if hyb else None, tp, tr, tm, st, ps, fo)
+    return (hyb, tp, tr, tm, st, ps, fo)
 
 
 def ldesc(L):
