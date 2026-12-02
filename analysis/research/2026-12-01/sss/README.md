@@ -165,3 +165,11 @@ its count (`plan.pkl`) and every later part takes it; the main run saves its wal
 part scores with them (each day's model still taught on the days before it only). A part should take about 15-20 minutes. Tested
 on the synthetic tape: the parts read the count and the models, every wallet screened, joined. A run already going when these
 arrive keeps its old way (no plan from its part 0, no models from a main run before this change).
+
+**`sss w4sol` (Dec 2; the owner: "maybe a part of his sol coins works").** Wallet 4's 2,002 SOL-coin buys of 0.5+ SOL on the main
+run's scored days: qqq's exit -7.4 | -3.0 % a copy (-11.3 without the best 2%), the picked exit +1.4 | +8.1 (-3.1), the standard
+-9.7 | -5.3. Three slices of 39 tried pass (30+ a half, positive in both, positive without the best 2%), all with the picked exit
+only: its buys of 1.3-2 SOL (+8.5 | +2.9, +0.0), our buy 1.05-1.15x its price (+1.8 | +26.5, +3.9), our buy 1.15-1.30x its price
+(+29.5 | +5.6, +7.2; 85 copies). Not acted on: thin, and that many tries make a lucky pass likely. **Fixed for the next run: if
+the 1.15-1.30x slice (others already bought it 15-30% up before our buy) passes again on the new days, build a minimum-premium
+filter and test it at 0.25 SOL; else drop it.**
