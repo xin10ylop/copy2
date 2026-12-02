@@ -260,7 +260,8 @@ Wallet 4's strategies:
   have low sol": plain SOL 0.97 with 8.5 SOL in floats; `UNREACH=reach` sss what, the token coins our bots can buy by the token paid in,
   each unit's live exit, half 1 | half 2 SOL: NVDAx -0.75 | -0.97 on 333 copies, USDC +0.32 | -1.54 on 204, PAID +0.10 | -0.10 on 19;
   kept hSOL +8.78 | +1.52, SPCX -0.50 | +7.60, PUMP +2.22 | +1.99, WBTC +0.88 | +2.32, TTWO +2.02 | -0.18). Floats now WBTC 0.5, PUMP 1.0,
-  SPCX 1.0, TTWO 1.5, hSOL 2.0 (`config/float-levels.live`, every config's `floats`). No unreachable token passes (`UNREACH=1`: positive in
+  SPCX 1.0, TTWO 1.5, hSOL 2.0 (`config/float-levels.live`, every config's `floats`). USDC and PAID sold by `float sell`; NVDAx's sale
+  was refused by Jupiter (6001) four times, at 50 and 300 bps (`float --slippage`, `7c40690`), and the owner sold it by hand. No unreachable token passes (`UNREACH=1`: positive in
   both halves on 20+ copies; all 1,071 copies -1.52 SOL).
   **Since Dec 3 night: every unit by `sss units`' one-copy-at-a-time test (what.txt), no model anywhere** (the owner: "DO THE TEST ON
   THE REST"; first half | unseen second half, SOL, copies bought): **t7k** its SOL coins of 0.75+ only, max_premium 0.25, its exit
