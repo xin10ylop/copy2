@@ -199,5 +199,8 @@ exit: 131,040 of them (the model none or 0.5 / 0.65 / 0.8 under 1.5x / 2x / 3x /
 timer none / 120 / 300 / 420 / 600 s x stall none / 60 / 180 / 240 s x sell pressure x its sale followed never / always / early /
 within 60 s / after 60 s / under 1.5x), picked on the first half, judged on the second, for the screen's wallets (all, token, SOL
 coins) and for each running unit against its live exit computed from its config: a few minutes, on the box, no new sss. A new exit
-idea is a change to search.py, not a new run. Only sell pressure is fixed at 5/60 (the saved paths keep that one signal).
+idea is a change to search.py, not a new run. Sell pressure is a COUNT (the bot's `sell_pressure = [n, w, from]`: the other traders'
+sales outnumber their buys by n over the last w s, from `from` s after its buy; qqq runs [5, 60, 30]). Since Dec 2 night sss saves
+each trade's side (`od`), and search.py then tests 5/60, 3/60, 8/60, 10/60, 5/120, 10/120 and 5/30 (524,160 exits; the 5/60 from the
+sides matched the saved signal on all 5,151 synthetic copies); copies saved before that carry qqq's 5/60 only.
 

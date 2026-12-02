@@ -3,10 +3,11 @@
 # "it should test all combinations ... why dont we get the data then run the tests on it? why everytime redo and reget the data").
 # sss builds every copy's path once (our buy at the end of its slot, every trade after it to 30 min, the model's score at each of
 # its moments) and saves them in copies.pkl; any exit is then a scan of those paths: minutes, not a new run.
-# The grid (131,040 exits): the model (none, or its threshold 0.5 / 0.65 / 0.8 x its cap 1.5x / 2x / 3x / always) x take profit
+# The grid (131,040 exits; 524,160 with the sell pressure choices): the model (none, or its threshold 0.5 / 0.65 / 0.8 x its cap 1.5x / 2x / 3x / always) x take profit
 # (1.5x, 2x, 2.5x, 3x, 4x, 5x, none; on the price over its price, as the bot) x trailing stop (none, armed at 1.5x / 2x / 3x, 30% or
 # 40% under the high) x a hold timer (none = the 30 min cap, 120, 300, 420, 600 s) x stall (none, 60, 180, 240 s without a new high
-# once back at our fill) x sell pressure 5/60 from 30 s (off / on; the others' sales over their buys, ours left out) x its sale
+# once back at our fill) x sell pressure (off, or n sales over buys in w s from 30 s: 5/60 as qqq, 3/60, 8/60, 10/60, 5/120, 10/120,
+# 5/30; only off / 5/60 on copies saved before Dec 2 night, which lack each trade's side) x its sale
 # followed (never, always, early: 30-290 s after its buy under 1.5x as qqq, within 60 s, after 60 s, under 1.5x at any time).
 # Every sale lands a slot after its decision. Picked on the FIRST half of the scored days, judged on the second, without the best
 # 2% too. For the screen's wallets (all coins, token coins, SOL coins) and for each running unit's own slice, with its live exit
@@ -33,7 +34,10 @@ TPS = (1.5, 2.0, 2.5, 3.0, 4.0, 5.0, None)
 TRAILS = (None, (1.5, 0.3), (1.5, 0.4), (2.0, 0.3), (2.0, 0.4), (3.0, 0.4))
 TIMERS = (None, 120, 300, 420, 600)
 STALLS = (None, 60, 180, 240)
-PRESS = (False, True)
+# sell pressure [n, w, from] (the bot's key: the other traders' sales outnumber their buys by n or more over the last w s, from
+# `from` s after its buy): several when the copies carry each trade's side (sss from Dec 2 night saves it), else qqq's 5/60/30 only
+HAS_OD = any("od" in c for c in C[:5000] if "pr" in c)
+PRESS = (None, (5, 60, 30), (3, 60, 30), (8, 60, 30), (10, 60, 30), (5, 120, 30), (10, 120, 30), (5, 30, 30)) if HAS_OD else (None, (5, 60, 30))
 FOLLOW = ("never", "always", "early", "60s", "after60", "under1.5")
 DIMS = (MODELS, TPS, TRAILS, TIMERS, STALLS, PRESS, FOLLOW); SHAPE = tuple(len(d) for d in DIMS); NV = int(np.prod(SHAPE))
 DNAME = ("model", "take profit", "trail", "timer", "stall", "sell pressure", "its sale followed")
@@ -44,7 +48,7 @@ def lab(dim, x):
     if dim == 1: return "none" if x is None else f"{x:g}x"
     if dim == 2: return "none" if x is None else f"{x[0]:g}x/{int(x[1] * 100)}%"
     if dim in (3, 4): return "none" if x is None else f"{x} s"
-    if dim == 5: return "5/60" if x else "off"
+    if dim == 5: return "off" if x is None else f"{x[0]} in {x[1]} s"
     return {"never": "never", "always": "always", "early": "early (30-290 s, <1.5x)", "60s": "within 60 s", "after60": "after 60 s",
             "under1.5": "under 1.5x"}[x]
 
@@ -81,7 +85,9 @@ def live_exit(cf, hyb, solcoin):
     se = solcoin and cf.get("sol_exits", False); g = lambda k, d: cf.get(("sol_" + k) if se else k, cf.get(k, d))
     tp = float(g("take_profit", 99.0)); tp = None if tp >= 50 else tp
     tm = int(g("max_hold_s", 1790)); tm = None if tm >= 1790 else tm
-    st = int(g("stall_s", 0)) or None; ps = bool(g("sell_pressure", []))
+    st = int(g("stall_s", 0)) or None
+    sp = list(g("sell_pressure", []) or []); ps = (tuple(int(x) for x in sp) + (5, 60, 30)[len(sp):]) if sp else None
+    if ps is not None and not HAS_OD: ps = (5, 60, 30)
     tr = cf.get("trail") or None; tr = tuple(tr) if tr else None
     fo = "always" if cf.get("follow_its_sell") else ((cf["follow_early_s"][0], cf["follow_early_s"][1], float(cf.get("follow_early_below", 1.5)))
                                                        if cf.get("follow_early_s") else None)
@@ -92,7 +98,7 @@ def ldesc(L):
     m, tp, tr, tm, st, ps, fo = L
     fo_ = "never" if fo is None else fo if isinstance(fo, str) else f"{fo[0]}-{fo[1]} s under {fo[2]:g}x"
     return (f"model {lab(0, m)}; take profit {lab(1, tp)}; trail {lab(2, tr)}; timer {'none' if tm is None else f'{tm} s'}; stall "
-            f"{'none' if st is None else f'{st} s'}; sell pressure {'5/60' if ps else 'off'}; its sale followed {fo_}")
+            f"{'none' if st is None else f'{st} s'}; sell pressure {lab(5, ps)}; its sale followed {fo_}")
 
 
 # ---- the groups: the screen's wallets (all, token coins, SOL coins), each unit's slice
@@ -116,6 +122,15 @@ def prims(c):
         if not len(pkf): return BIG
         ka = first(pkf >= A); kb = first(sc > th)
         return ex(int(si[kb])) if kb is not None and (ka is None or kb < ka) else BIG
+    od = c.get("od")
+    if od is not None and len(od) == nr:
+        net = np.concatenate([[0], np.cumsum(od < 0) - np.cumsum(od > 0)])
+
+    def pcut(x):
+        if x is None: return BIG
+        if od is None or len(od) != nr: return ex(d_.get("press"))   # (qqq's 5/60/30, all a copy without the sides carries)
+        lo = np.searchsorted(ar, ar - x[1], side="left")
+        return ex(first((net[1:] - net[lo] >= x[0]) & (ar >= x[2])))
     fi = d_.get("its")
     fo = {"never": BIG, "always": ex(fi)}
     fo["early"] = ex(fi) if fi is not None and 30 <= ar[fi] < 290 and pr[fi] < 1.5 else BIG
@@ -127,7 +142,7 @@ def prims(c):
          np.array([BIG if x is None else ex(first((pk >= x[0]) & (pr <= (1 - x[1]) * pk))) for x in TRAILS], np.int64),
          np.array([BIG if x is None else ex(first(ar >= x)) for x in TIMERS], np.int64),
          np.array([BIG if x is None else ex(first((pk >= prem) & (ar - lasthi >= x))) for x in STALLS], np.int64),
-         np.array([BIG, ex(d_.get("press"))], np.int64),
+         np.array([pcut(x) for x in PRESS], np.int64),
          np.array([fo[x] for x in FOLLOW], np.int64)]
 
     def live(L):
@@ -137,7 +152,7 @@ def prims(c):
         else: fx = ex(fi) if fi is not None and fl_[0] <= ar[fi] < fl_[1] and pr[fi] < fl_[2] else BIG
         i = min(BIG if m is None else mcut(*m), BIG if tp is None else ex(first(pr >= tp)),
                 BIG if tr is None else ex(first((pk >= tr[0]) & (pr <= (1 - tr[1]) * pk))), BIG if tm is None else ex(first(ar >= tm)),
-                BIG if st is None else ex(first((pk >= prem) & (ar - lasthi >= st))), ex(d_.get("press")) if ps else BIG, fx, end)
+                BIG if st is None else ex(first((pk >= prem) & (ar - lasthi >= st))), pcut(ps), fx, end)
         return float(c["vr"][i]) / STAKE * 100
     return g, end, live
 

@@ -321,6 +321,9 @@ def finish(key, w):
     # always, only early (30-290 s after its buy, under 1.5x: qqq's rule) or only within 60 s)
     dec["its_early"] = fi if fi is not None and 30 <= ar[fi] < 290 and pr_[fi] < 1.5 else None
     dec["its60"] = fi if fi is not None and ar[fi] < 60 else None
+    # (Dec 2 night; the owner: "only 5 in 60 s? shouldnt we test several?": each trade's side when another trader made it, +1 a buy,
+    # -1 a sale, 0 its wallet or ours, saved so sss search can test any sell pressure n / window / from)
+    rec["od"] = np.where(oth, np.where(br, 1, -1), 0).astype(np.int8)
     rec.update(refused=False, pr=pr_.astype(np.float32), ar=ar.astype(np.float32), vr=val[e:].astype(np.float32), slr=(slr - slr[0]).astype(np.int32), si=(snaps - e).astype(np.int16),
                X=X, y=y, dec=dec, nr=nr)
     C.append(rec)
@@ -506,7 +509,7 @@ except Exception as ex: say(f"(the compact results were not saved: {ex!r})")
 # the scored copies, slim, for the entry test (`sss enter`, enter.py: a different question, run from these in minutes)
 try:
     if WIDE is not None: raise RuntimeError("a wide part keeps its compact results only")
-    keep = ("wallet", "mint", "t", "day", "sol", "solcoin", "prem", "refused", "pr", "ar", "vr", "slr", "si", "sc", "nr", "dec")
+    keep = ("wallet", "mint", "t", "day", "sol", "solcoin", "prem", "refused", "pr", "ar", "vr", "slr", "si", "sc", "nr", "dec", "od")
     with open(os.path.join(OUT, "copies.pkl"), "wb") as f:
         pickle.dump(dict(V=V, half=half, floor=FLOOR, stake=STAKE, cost=COST, pmax=PMAX, fl=fl.tolist(), O_best=O[:, best].tolist(),
                          copies=[{k: c[k] for k in keep if k in c} for c in refs]), f, protocol=pickle.HIGHEST_PROTOCOL)
