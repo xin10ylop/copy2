@@ -180,3 +180,10 @@ close to it); mixed for the rest (the live exit kept). **Wallet 4 had no copies 
 or more of its buys in a coin's create slot) left it out, as it leaves out every wallet like it, since wallet 4 buys 59% of its coins
 there and holds a median 145 s; it was in the main runs only as a unit. Fixed for the next runs: a create-slot buyer is a launch
 bundle only if it also holds a median under 60 s.
+
+**The exit search widened (Dec 2 night; the owner: "it tests other variations of that too?", "and follow its sell or not ... same as
+qqq").** Step 4 now searches 3,744 combinations: the model's threshold x its cap x take profit x trailing stop (as before) x sell
+pressure 5/60 from 30 s on / off x stall 180 on / off x its sale followed never / always / only early (30-290 s, under 1.5x: qqq's
+rule) / only within 60 s; with and without the model, all computed at once per copy. Section 6 searches the same for each running
+unit, kept only if it beats the shared exit on the half it did not see. Every choice maps to a live config key (sell_pressure,
+stall_s, follow_its_sell, follow_early_s / follow_early_below).

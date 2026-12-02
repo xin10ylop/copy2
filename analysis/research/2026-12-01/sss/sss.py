@@ -313,6 +313,14 @@ def finish(key, w):
     if fi is not None and 30 <= ar[fi] < 290 and pr_[fi] < 1.5: w4c.append(fi)
     dec["w4"] = min([x for x in w4c if x is not None], default=None)
     dec["its"] = fi   # its own first sale (our sale lands a slot after it: the price its sale left)
+    # (Dec 2, the owner: "it tests other variations of that too?": sell pressure and the stall back in the search as on / off
+    # choices, with and without the model: the others' sales over their buys 5+ in 60 s from 30 s; no new high for 180 s once
+    # back at our fill)
+    dec["press"] = first((press >= 5) & (ar >= 30)); dec["stall180"] = first((pk >= prem) & (ar - lasthi >= 180))
+    # (and the owner: "if we follow its sell or not, and follow its sell if x or y or after x minutes": its first sale followed
+    # always, only early (30-290 s after its buy, under 1.5x: qqq's rule) or only within 60 s)
+    dec["its_early"] = fi if fi is not None and 30 <= ar[fi] < 290 and pr_[fi] < 1.5 else None
+    dec["its60"] = fi if fi is not None and ar[fi] < 60 else None
     rec.update(refused=False, pr=pr_.astype(np.float32), ar=ar.astype(np.float32), vr=val[e:].astype(np.float32), slr=(slr - slr[0]).astype(np.int32), si=(snaps - e).astype(np.int16),
                X=X, y=y, dec=dec, nr=nr)
     C.append(rec)
@@ -391,12 +399,14 @@ say(f"3. the run-or-dump model, walk-forward: each day scored by a model taught 
 
 # ---- 4. THE EXIT: every combination on every scored copy (indices first, values once)
 MCOMBO = [None] + [(th, A) for th in THRS for A in ACAPS]
-VARS = [(mc, tp, tr) for mc in MCOMBO for tp in TPS for tr in TRAILS]
+PS_ST = ((False, False), (False, True), (True, False), (True, True))   # sell pressure, stall 180
+FOLLOW = ("never", "always", "early", "60s")                           # its sale followed
+VARS = [(mc, tp, tr, ps, st, fo) for mc in MCOMBO for tp in TPS for tr in TRAILS for ps, st in PS_ST for fo in FOLLOW]
 FX = E_("FIXED_EXIT")   # (the wide screen: the main run's picked exit, from its sss_top.json; the second a no-model reference)
 if FX:
     fx = json.load(open(FX))["exit"]
-    VARS = [(None if fx["model"] is None else tuple(fx["model"]), fx["take_profit"], None if fx["trail"] is None else tuple(fx["trail"])),
-            (None, 3.0, None)]
+    VARS = [(None if fx["model"] is None else tuple(fx["model"]), fx["take_profit"], None if fx["trail"] is None else tuple(fx["trail"]),
+             bool(fx.get("pressure", False)), bool(fx.get("stall", False)), fx.get("follow", "never")), (None, 3.0, None, False, False, "never")]
 
 
 def exec_(c, i, ds=1):
@@ -414,7 +424,8 @@ def model_cut(c, th, A, ds=1):
 
 def outcomes(cs_, ds=1):
     """% a copy, copies x variants (and the standard exit, today's live: the hybrid 0.65 / 2x with the standard, and qqq's exit)"""
-    out = np.zeros((len(cs_), len(VARS)), np.float32); std = np.zeros(len(cs_), np.float32); live = np.zeros(len(cs_), np.float32)
+    out = np.zeros((len(cs_), len(VARS)), np.float32 if FX else np.float16)   # (3,744 variants: half the memory)
+    std = np.zeros(len(cs_), np.float32); live = np.zeros(len(cs_), np.float32)
     w4x = np.zeros(len(cs_), np.float32); itx = np.zeros(len(cs_), np.float32)
     for ci, c in enumerate(cs_):
         if c["refused"]: out[ci] = std[ci] = live[ci] = w4x[ci] = itx[ci] = -0.0004 / STAKE * 100; continue
@@ -422,7 +433,17 @@ def outcomes(cs_, ds=1):
         M = {mc: (BIG if mc is None else model_cut(c, mc[0], mc[1], ds)) for mc in MCOMBO}
         TPI = {tp: (BIG if tp is None else exec_(c, d_["tp"][tp], ds)) for tp in TPS}
         TRI = {tr: (BIG if tr is None else exec_(c, d_["trail"][tr], ds)) for tr in TRAILS}
-        for vi, (mc, tp, tr) in enumerate(VARS): out[ci, vi] = vr[min(M[mc], TPI[tp], TRI[tr], end)] / STAKE * 100
+        PSI = BIG if d_.get("press") is None else exec_(c, d_["press"], ds); STI = BIG if d_.get("stall180") is None else exec_(c, d_["stall180"], ds)
+        X4 = {(False, False): BIG, (False, True): STI, (True, False): PSI, (True, True): min(PSI, STI)}
+        FI = {"never": BIG, "always": exec_(c, d_.get("its"), ds), "early": exec_(c, d_.get("its_early"), ds), "60s": exec_(c, d_.get("its60"), ds)}
+        if FX: idx = np.array([min(M[mc], TPI[tp], TRI[tr], X4[(ps, st)], FI[fo], end) for (mc, tp, tr, ps, st, fo) in VARS], np.int64)
+        else:   # every combination at once, in VARS's order
+            g = [np.array([M[x] for x in MCOMBO]), np.array([TPI[x] for x in TPS]), np.array([TRI[x] for x in TRAILS]),
+                 np.array([X4[x] for x in PS_ST]), np.array([FI[x] for x in FOLLOW])]
+            m_ = np.ix_(*g); idx = m_[0]
+            for k_ in range(1, 5): idx = np.minimum(idx, m_[k_])
+            idx = np.minimum(idx.ravel(), end)
+        out[ci] = vr[idx] / STAKE * 100
         si = min(TPI[3.0], exec_(c, d_["stall"], ds), exec_(c, d_["t420"], ds), end); std[ci] = vr[si] / STAKE * 100
         live[ci] = vr[min(model_cut(c, 0.65, 2.0, ds), si)] / STAKE * 100
         w4x[ci] = vr[min(exec_(c, d_.get("w4"), ds), end)] / STAKE * 100
@@ -435,9 +456,12 @@ def wo(v, frac=0.02):
 
 
 def vname(v):
-    mc, tp, tr = v
+    mc, tp, tr, ps, st, fo = v
     s = "no model" if mc is None else (f"model cuts at {mc[0]}" + (" (always)" if mc[1] >= 99 else f" under {mc[1]}x"))
-    return s + f", tp {('%gx' % tp) if tp else 'none'}, trail {('%gx / %d%%' % (tr[0], tr[1] * 100)) if tr else 'none'}, 30 min cap"
+    return (s + f", tp {('%gx' % tp) if tp else 'none'}, trail {('%gx / %d%%' % (tr[0], tr[1] * 100)) if tr else 'none'}"
+            + (", sell pressure 5/60" if ps else "") + (", stall 180" if st else "")
+            + {"never": "", "always": ", its sale followed", "early": ", its early sale followed (30-290 s, under 1.5x)",
+               "60s": ", its sale within 60 s followed"}[fo] + ", 30 min cap")
 
 
 refs = [c for c in scored] + [c for c in C if c["refused"] and c["day"] in sdays]
@@ -445,7 +469,7 @@ O, STD, LIVE, W4X, ITX = outcomes(refs); dayv = np.array([c["day"] for c in refs
 fl = np.array([c["sol"] >= FLOOR and c["wallet"] in CAND for c in refs])
 if not (A_ & fl).any() or not (B_ & fl).any(): say("too few candidate copies in one of the halves"); sys.exit(1)
 best = 0 if FX else int(np.argmax(O[A_ & fl].mean(0))); V = VARS[best]
-say(f"4. the exit, no hold timer ({len(VARS)} combinations: the model's threshold x its cap x take profit x trailing stop, every "
+say(f"4. the exit, no hold timer ({len(VARS)} combinations: the model's threshold x its cap x take profit x trailing stop x sell pressure x stall x following its sale, every "
     f"sale a slot after its decision); picked on the first half ({int((A_ & fl).sum()):,} copies), judged on the second "
     f"({int((B_ & fl).sum()):,}), % a copy (without the best 2%):")
 rk = np.argsort(-O[A_ & fl].mean(0))
@@ -642,9 +666,9 @@ m, zero, nrow = fit(built)
 mc = V[0] or (0.65, 2.0)
 meta = dict(model=m, names=list(H.NAMES), a_cap=float(mc[1]), threshold=float(mc[0]), barrier=BARRIER, classes=list(m.classes_), zero_cols=zero,
             trained_on=len(built), rows=nrow, built=time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), source="sss.py (hyb_tape paths)",
-            exit=dict(model=V[0], take_profit=V[1], trail=V[2], cap_s=1790))
+            exit=dict(model=V[0], take_profit=V[1], trail=V[2], pressure=V[3], stall=V[4], follow=V[5], cap_s=1790))
 with open(os.path.join(OUT, "hybrid_model.pkl"), "wb") as f: pickle.dump(meta, f, protocol=pickle.HIGHEST_PROTOCOL)
-json.dump(dict(exit=dict(model=V[0], take_profit=V[1], trail=V[2]), wallets=[dict(wallet=u, **jb, first_half=ja) for _, u, jb, ja, _ in res[:60]]),
+json.dump(dict(exit=dict(model=V[0], take_profit=V[1], trail=V[2], pressure=V[3], stall=V[4], follow=V[5]), wallets=[dict(wallet=u, **jb, first_half=ja) for _, u, jb, ja, _ in res[:60]]),
           open(os.path.join(OUT, "sss_top.json"), "w"), indent=1)
 say(f"7. saved: the live model taught on every day ({len(built):,} copies, {nrow:,} moments; cuts under {mc[1]}x at {mc[0]}) "
     f"{OUT}/hybrid_model.pkl, the picks {OUT}/sss_top.json. Done in {(time.time() - T0) / 60:.0f} min.")
