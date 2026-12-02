@@ -127,6 +127,46 @@ if len(ok) >= 4:
 else:
     print("   (too few units with 10+ live trades and 10+ tape copies before their start)")
 
+# ---- the wallets' OWN result, realized by day (Dec 2; `sss own` showed 8 of the 10 token-portfolio wallets losing themselves
+# while every proven unit's wallet won): each sale against the average cost of the tokens it held, on the day of the sale,
+# pump curve trades only, at the last sss's prices; read once from the tape and kept (own_days.json)
+SOLQ_, WSOL_ = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
+own_f = os.path.join(OUT, "own_days.json"); OWND = None
+try:
+    j = json.load(open(own_f))
+    if j.get("n") == len(C): OWND = {u: {int(k): v for k, v in dd.items()} for u, dd in j["own"].items()}
+except Exception: pass
+if OWND is None:
+    try:
+        prc = json.load(open(os.path.join(OUT, "prices.json"))); su_ = (prc.get(WSOL_) or {}).get("usdPrice"); RT = {SOLQ_: 1.0}
+        for q_, v_ in prc.items():
+            if su_ and v_ and v_.get("usdPrice") and v_.get("decimals") is not None: RT[q_] = v_["usdPrice"] / su_ * 1e9 / 10 ** v_["decimals"]
+        WS_ = set(WAL); OWND = collections.defaultdict(lambda: collections.defaultdict(float)); held = {}
+        print(f"(each copied wallet's own result by day, from the tape, once: {len(WS_):,} wallets; about 5-10 minutes)", flush=True)
+        for f in sorted(glob.glob(os.path.join(TAPE, "tape_*.jsonl*"))):
+            op = gzip.open if f.endswith(".gz") else open
+            try:
+                with op(f, "rt") as fh:
+                    for l in fh:
+                        u = field(l, '"user":')
+                        if u not in WS_: continue
+                        try: r = json.loads(l)
+                        except Exception: continue
+                        rt = RT.get(r.get("quote_mint"))
+                        if r.get("k") != "t" or rt is None: continue
+                        v_ = (r.get("quote_amount") or 0) * rt / 1e9; tk = float(r.get("tok") or 0); h = held.setdefault((u, r["mint"]), [0.0, 0.0])
+                        if r["is_buy"]: h[0] += v_; h[1] += tk
+                        elif h[1] > 0 and tk > 0:
+                            sold = min(tk, h[1]); cost = h[0] * sold / h[1]
+                            OWND[u][int(r["ts"] // PERIOD)] += v_ * sold / tk - cost; h[0] -= cost; h[1] -= sold
+            except (EOFError, OSError): pass
+        OWND = {u: dict(dd) for u, dd in OWND.items()}
+        try: json.dump({"n": len(C), "own": OWND}, open(own_f, "w"))
+        except OSError: pass
+    except Exception as ex:
+        print(f"(the wallets' own results not read: {ex!r})"); OWND = {}
+own_before = lambda u, d: sum(v for k, v in OWND.get(u, {}).items() if k < d)
+
 # ---- 2. picking, day by day
 print("\n2. PICKING, DAY BY DAY: each day's top wallets ranked on the days before it only (10+ copies on 2+ days, by the mean "
       "without the best coin), judged that day against every ranked wallet's copies (= a wallet at random); % a copy")
@@ -134,13 +174,14 @@ days = sorted(set(DAY[FL].tolist()))
 rng = np.random.default_rng(7)
 
 
-def test(uni, V, lab):
+def test(uni, V, lab, gate=False):
     gains = {N: [] for N in (5, 10, 20)}; tops = {N: [] for N in (5, 10, 20)}; base_all = []; clus = {N: [] for N in (5, 10, 20)}
     perday = []
     for d in days[2:]:
         hist = collections.defaultdict(list); hd = collections.defaultdict(set)
         for i in np.flatnonzero(uni & (DAY < d)): hist[WAL[i]].append(V[i]); hd[WAL[i]].add(DAY[i])
-        rk = sorted(((float(np.sort(v)[:-1].mean()), u) for u, v in hist.items() if len(v) >= 10 and len(hd[u]) >= 2), reverse=True)
+        rk = sorted(((float(np.sort(v)[:-1].mean()), u) for u, v in hist.items() if len(v) >= 10 and len(hd[u]) >= 2
+                     and (not gate or own_before(u, d) > 0)), reverse=True)
         if len(rk) < 25: continue
         today = collections.defaultdict(list)
         for i in np.flatnonzero(uni & (DAY == d)): today[WAL[i]].append(V[i])
@@ -183,6 +224,12 @@ res = {}
 for lab, uni in (("ALL COINS", FL.copy()), ("TOKEN COINS ONLY (qqq's kind)", FL & TOKC), ("SOL COINS ONLY", FL & SOLC)):
     for exl, V in (("the picked exit", OB), ("qqq's exit", W4)):
         res[(lab, exl)] = test(uni, V, f"{lab}, {exl}")
+if OWND:
+    print("\n   THE SAME, ONLY WALLETS THAT MADE MONEY THEMSELVES on the days before (their own realized result > 0; rule fixed Dec 2,"
+          " after sss own):")
+    for lab, uni in (("ALL COINS", FL.copy()), ("TOKEN COINS ONLY (qqq's kind)", FL & TOKC)):
+        for exl, V in (("the picked exit", OB), ("qqq's exit", W4)):
+            res[(lab + ", SELF-PROFITABLE", exl)] = test(uni, V, f"{lab}, {exl}, only self-profitable wallets", gate=True)
 print("\nVERDICT (rules fixed before the run): " + "; ".join(
     f"{lab}, {exl}: " + (", ".join(f"top {N} {ok_}" for N, ok_ in v.items()) if v else "-")
     for (lab, exl), v in res.items()))
@@ -206,10 +253,10 @@ for exl, V in (("the picked exit", OB), ("qqq's exit", W4)):
     for i in np.flatnonzero(uni): hist[WAL[i]].append((DAY[i], V[i])); hd[WAL[i]].add(DAY[i]); lastt[WAL[i]] = max(lastt.get(WAL[i], 0), T[i])
     rk = sorted(((float(np.sort([x for _, x in v])[:-1].mean()), u) for u, v in hist.items() if len(v) >= 10 and len(hd[u]) >= 2), reverse=True)
     print(f"\n3. THE PICK NOW (token coins, {exl}, every scored day, ranked as in 2): the top 20 of {len(rk)} wallets, % a copy")
-    print(f"   {'wallet':44s} {'copies':>6s} {'days':>4s} {'mean':>6s} {'w/o best':>8s} {'days up':>7s}  last buy (UTC)")
+    print(f"   {'wallet':44s} {'copies':>6s} {'days':>4s} {'mean':>6s} {'w/o best':>8s} {'days up':>7s} {'own SOL':>8s}  last buy (UTC)")
     for k, (wob, u) in enumerate(rk[:20]):
         v = hist[u]; dd = collections.defaultdict(float)
         for d_, x in v: dd[d_] += x
         st = (" RUNNING " + run[u]) if u in act else (" (ran: " + run[u] + ", stopped)") if u in run else ""
-        print(f"   {u:44s} {len(v):6d} {len(hd[u]):4d} {np.mean([x for _, x in v]):+6.1f} {wob:+8.1f} {sum(1 for z in dd.values() if z > 0):3d} of {len(dd):<2d} "
+        print(f"   {u:44s} {len(v):6d} {len(hd[u]):4d} {np.mean([x for _, x in v]):+6.1f} {wob:+8.1f} {sum(1 for z in dd.values() if z > 0):3d} of {len(dd):<2d} {sum(OWND.get(u, {}).values()):+8.1f} "
               f" {dt.datetime.fromtimestamp(lastt[u], dt.timezone.utc):%m-%d %H:%M}{st}")
