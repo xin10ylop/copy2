@@ -245,6 +245,12 @@ Wallet 4's strategies:
   (even) and the trials w2k, w78; OFF on qqq (+11.58 -> +6.57 on 99: it cut wallet 4's runners), iii (+0.53 -> -0.05), ttt (+0.34
   -> -0.13), kkk (+1.38 -> +1.23). The same run's method check was weaker: the top 5 / 10 / 20 of the first half +1.8 / +0.1 /
   +0.6 % a copy on the second (without the best 2% -4.1 / -4.7 / -3.6) against about -2.0 at random.
+  **Since Dec 3 (UTC, early): `sss what` (what to copy AND how to sell, by SOL, one coin at a time, only coins our routes buy; picked on
+  the first half of the tape, judged on the second): rst (STorreSu) buys of 0.75+ SOL, token AND SOL coins, max_premium 0.1, take profit 2x,
+  600 s, no trail, the hybrid kept (+10.56 | +5.41 SOL against the live +2.25 | +2.07, 2,000+ copies a half); t7k (7kyv4fyC) its SOL coins
+  too, max_premium 0.25 (+1.81 | +1.42 against +1.11 | +0.21, 65 bought in half 2).** Every other unit kept: the pick lost on the unseen
+  half, or won by under 0.4 SOL (rrr, yyy); qqq's best pick made +41.5 SOL on half 1 and -11.2 on half 2. `sss best` (each unit's exit
+  by SOL on its real trades and its slice) kept every exit too; the hindsight best never repeated.
   **Since Dec 3 night: the rich group's SOL-coin units rgr (Grozoe2L), rbu (BUkpShoE), re2 (E2x1ewwX) stopped, with KILL files** (the owner:
   "they are losing a lot": 47 real -1.37 SOL on their first day, about -12% a copy against the tape's +1-2%, and the tape's edge negative
   without their best 2%: -3.1 / -2.0 / -2.5). **qqq keeps wallet 4's exit**: `sss search` (131,040 exits on the saved copies, no new run)

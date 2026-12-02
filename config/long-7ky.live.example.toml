@@ -32,7 +32,7 @@ max_hold_s = 1790
 max_open = 1
 # our buy refused when the price before our fill is more than this over the price its buy left (the
 # backtest's limit; our own impact is not part of it)
-max_premium = 0.5
+max_premium = 0.25
 # no new buys once today's (UTC) realized result is at or below -daily_stop_sol
 daily_stop_sol = 0.5
 
@@ -101,7 +101,7 @@ other_state_dirs = ["/var/lib/rugsnipe-long", "/var/lib/rugsnipe-long-cq", "/var
 # analysis/research/2026-11-25/consensus/); both units hold it, the shared account stays open while either does
 join_others = false
 # not its SOL-priced coins (sss section 10 judged its token coins only)
-copy_sol_coins = false
+copy_sol_coins = true
 # its coins priced in another token (qqq's kind; sss section 10)
 copy_token_coins = true
 # its SOL coins with their own exits (Nov 22: on its blind blocks, SOL coins tp 2x / 120 s +11.06 SOL on 124, positive in
