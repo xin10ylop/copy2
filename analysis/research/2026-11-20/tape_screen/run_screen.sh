@@ -3,6 +3,7 @@
 # "so we dont have many sss ... isnt it just simply check the best wallets over the whole tape, with the fixed landing blocks,
 # then the hybrid model and full exit engineering, without timer, and then evaluate wallets?"):
 #   sss what     WHAT each running unit should copy (buy size, token / SOL coins, premium) and its exit, by SOL, one coin at a time (../../2026-12-01/sss/slices.py)
+#   sss tests    every test on the saved copies in one go: search, best, table, what, land
 #   sss live     the last 48 h of real trades on the tape: normal for the tape, or something wrong (dead coins, exits, the wallet)
 #   sss land     live against the tape: the buy price, the SOL at the bot's sale moments, its rules replayed against its real exits
 #   sss table    each running unit's settings one at a time, in SOL, real and tape, and live landing against the tape
@@ -118,6 +119,32 @@ if [ "$1" = what ]; then
   sudo grep -v '^progress' $O/what.txt
   exit 0
 fi
+if [ "$1" = tests ]; then
+  # (Dec 3; the owner: "then we filter by buy size, tp, sell pressure, model, no model, combinations to find the best ... on seen
+  # and unseen data"): every test on the saved copies in one go, one after the other: the exit search (search.txt), each unit's
+  # exit by SOL (best.txt), each setting one at a time (table.txt), what to copy and how to sell (what.txt), live against the
+  # tape (land.txt). Then `sss X show` for each, or the decision lines printed at the end.
+  sudo test -s $O/copies.pkl || { echo "no saved copies yet: run sss first"; exit 1; }
+  if systemctl is-active --quiet $U; then echo "sss is still building: wait for it (sss show), then sss tests"; exit 1; fi
+  if ! systemctl is-active --quiet rugsnipe-tests; then
+    sudo systemd-run --unit=rugsnipe-tests --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c '
+      P="/opt/rugsnipe/rvenv/bin/python -I"; S=~ops/rugsnipe/analysis/research/2026-12-01/sss
+      $P $S/search.py $1 /etc/rugsnipe > $1/search.txt 2>&1
+      $P $S/realsearch.py $1 /etc/rugsnipe > $1/best.txt 2>&1
+      TABLE=1 $P $S/realsearch.py $1 /etc/rugsnipe > $1/table.txt 2>&1
+      $P $S/slices.py $1 /etc/rugsnipe /var/lib/rugsnipe-tape > $1/what.txt 2>&1
+      $P $S/land.py $1 /etc/rugsnipe > $1/land.txt 2>&1' _ $O || exit 1
+  fi
+  echo "every test on the saved copies, one after the other, in the background; Ctrl+C stops watching only"
+  sleep 5
+  while systemctl is-active --quiet rugsnipe-tests; do
+    echo "$(date '+%H:%M') $(cd $O && sudo ls -t search.txt best.txt table.txt what.txt land.txt 2>/dev/null | head -1): $(cd $O && sudo tail -n 1 $(sudo ls -t search.txt best.txt table.txt what.txt land.txt 2>/dev/null | head -1) | cut -c1-90)"
+    sleep 60
+  done
+  echo "=== THE DECISIONS (full outputs: sss search show, sss best show, sss table show qqq, sss what show, sss land show) ==="
+  sudo grep -hE '^   long|-> |SWITCH|KEEP|EXIT:|SAME SALE|^these copies' $O/best.txt $O/what.txt $O/land.txt 2>/dev/null
+  exit 0
+fi
 if [ "$1" = live ]; then
   # (Dec 3; the owner: "for the new wallets added, what is the problem or what is happening is normal? only losses"): each running
   # unit's real trades of the last HOURS (default 48) on the tape as it is now: what each coin did after our buy and after our sale,
@@ -132,6 +159,7 @@ if [ "$1" = land ]; then
   # price over its price live and on the tape, the SOL at the moments the bot sold, and its rules replayed on the tape against the
   # bot's real exits, rule by rule (../../2026-12-01/sss/land.py). `sss land qqq` = one unit, every detail.
   sudo test -s $O/copies.pkl || { echo "no saved copies yet: run sss first"; exit 1; }
+  if [ "$2" = show ]; then sudo cat $O/land.txt 2>/dev/null || echo "not run yet"; exit 0; fi
   if systemctl is-active --quiet $U; then echo "sss is running and both would not fit the memory: sudo systemctl stop $U, then sss land"; exit 1; fi
   n=""; if [ -n "$2" ]; then n="$2"; for x in ${RUNNING_UNITS//,/ }; do [ "${x%%:*}" = "$2" ] && n="${x#*:}"; done; fi
   sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-12-01/sss/land.py $O /etc/rugsnipe $n | sudo tee $O/land.txt
