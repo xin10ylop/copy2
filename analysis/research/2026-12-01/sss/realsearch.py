@@ -13,7 +13,7 @@
 import glob, json, os, pickle, subprocess, sys, time, tomllib
 import numpy as np
 
-OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; T0 = time.time(); BIG = 10 ** 9
+TABLE = bool(os.environ.get("TABLE")); OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; T0 = time.time(); BIG = 10 ** 9
 
 
 def say(s): print(s, flush=True)
@@ -155,6 +155,56 @@ def judge(acc, lab_):
     return out
 
 
+def near(seq, x, key=lambda a: a):
+    """the grid's index of x, or the nearest value's (flagged)"""
+    if x in seq: return seq.index(x), False
+    if x is None: return 0, True
+    cand = [(abs(key(a) - key(x)), i) for i, a in enumerate(seq) if a is not None]
+    return min(cand)[1], True
+
+
+def live_ix(L):
+    """the live exit's place on the grid (approx = one of its settings is not on the grid: the nearest is used)"""
+    m, tp, tr, tm, st, ps, fl_ = L; ap = False
+    i0, a = near(MODELS, m, lambda a: a[0] * 10 + a[1]); ap |= a
+    i1, a = near(TPS, tp); ap |= a
+    i2, a = near(TRAILS, tr, lambda a: a[0] * 10 + a[1]); ap |= a
+    i3, a = near(TIMERS, tm); ap |= a
+    i4, a = near(STALLS, st); ap |= a
+    i5, a = near(PRESS, ps, lambda a: a[0] * 1000 + a[1]); ap |= a
+    if fl_ is None: f = "never"
+    elif fl_ == "always": f = "always"
+    elif tuple(fl_) == (30, 290, 1.5): f = "early"
+    elif fl_[0] == 0 and fl_[1] <= 60: f = "60s"
+    elif fl_[0] >= 60: f = "after60"
+    elif fl_[0] == 0: f = "under1.5"
+    else: f = "early"
+    ap |= f not in ("never", "always", "early") or (f == "early" and tuple(fl_) != (30, 290, 1.5))
+    return int(np.ravel_multi_index((i0, i1, i2, i3, i4, i5, FOLLOW.index(f)), SHAPE)), ap
+
+
+RP = "the live exit replayed on the tape"
+
+
+def table(acc, lab_, L):
+    """the live exit, then each setting changed ONE at a time to every value it can take: SOL on half 1 | half 2 | all"""
+    li, ap = live_ix(L); sa, sb = acc.s; la, lb = acc.l; ix = np.unravel_index(li, SHAPE)
+    say(f"      {lab_}: {acc.n[0] + acc.n[1]} trades ({acc.n[0]} | {acc.n[1]}), SOL half 1 | half 2 | all, and all against the live exit")
+    say(f"         {'the live exit (' + ('real result' if lab_ == 'REAL' else 'its config') + ')':34s} {la:+8.3f} | {lb:+8.3f} | {la + lb:+8.3f}"
+        + ("   (a setting of it is not on the grid: the rows change the nearest)" if ap else ""))
+    say(f"         {RP:34s} {sa[li]:+8.3f} | {sb[li]:+8.3f} | {sa[li] + sb[li]:+8.3f}")
+    for k in range(7):
+        for j, x in enumerate(DIMS[k]):
+            if j == ix[k]: continue
+            t = list(ix); t[k] = j; vi = int(np.ravel_multi_index(tuple(t), SHAPE)); d = sa[vi] + sb[vi] - (sa[li] + sb[li])
+            win = sa[vi] > sa[li] and sb[vi] > sb[li]
+            say(f"         {DNAME[k] + ' ' + lab(k, x):34s} {sa[vi]:+8.3f} | {sb[vi]:+8.3f} | {sa[vi] + sb[vi]:+8.3f}   {d:+7.3f}"
+                + ("   better on both halves" if win else ""))
+    p = int(np.argmax(np.where(NOMODEL, sa, -1e18))); q = int(np.argmax(sa))
+    say(f"         best with NO hybrid, picked on half 1: {sa[p]:+.3f} | half 2 {sb[p]:+.3f}   {vname(p)}")
+    say(f"         best with ANY exit,  picked on half 1: {sa[q]:+.3f} | half 2 {sb[q]:+.3f}   {vname(q)}")
+
+
 UNITS = []
 for f in sorted(glob.glob(os.path.join(ETC, "long*.toml"))):
     try: cf = tomllib.load(open(f, "rb"))
@@ -171,7 +221,7 @@ for n, cf in UNITS:
     cs, ct = bool(cf.get("copy_sol_coins", False)), bool(cf.get("copy_token_coins", True)); hyb = HYB.get(n)
     say(f"\n   {n} ({w[:8]}, {stake:g} SOL a copy, hybrid {'on' if hyb else 'off'})")
     # REAL
-    real = []
+    real = []; land = []
     try:
         for l in open(os.path.join(cf.get("state_dir", f"/var/lib/rugsnipe-{n}"), "closed.jsonl")):
             try: p = json.loads(l)
@@ -181,14 +231,24 @@ for n, cf in UNITS:
             if c is None: continue
             te = (p.get("sell_sent_ms") or p["closed_ms"]) / 1000; ie = first(c["t"] + c["ar"] >= te); ie = c["nr"] - 1 if ie is None else ie
             st_ = (p.get("stake_lamports") or 0) / 1e9 or stake; net = (p.get("net_lamports") or 0) / 1e9
-            v, _ = grid(c, st_)
-            real.append((c["t"], net + v - float(c["vr"][ie]) / STAKE * st_, net))
+            v, _ = grid(c, st_); tv = float(c["vr"][ie]) / STAKE * st_
+            real.append((c["t"], net + v - tv, net))
+            rp = (p["quote_in"] / p["tokens"]) / (p["its_quote_in"] / p["its_tokens"]) if p.get("tokens") and p.get("its_tokens") and p.get("its_quote_in") and p.get("quote_in") else float("nan")
+            land.append((net, tv, rp, float(c.get("prem") or float("nan")), p.get("seen_ms", 0) / 1000 - c["t"], (p.get("buy_sent_ms") or 0) / 1000 - c["t"]))
     except OSError: pass
     fr = None
     if real:
         tm = sorted(r[0] for r in real)[len(real) // 2]; ac = Acc()
         for r in real: ac.add(r[0] < tm, r[1], r[2])
-        fr = judge(ac, "REAL")
+        if TABLE:
+            a = np.array(land, float); md = lambda x: float(np.nanmedian(x)) if np.isfinite(x).any() else float("nan")
+            say(f"      LANDING, live against the tape on its {len(a)} real trades the tape has: real {a[:, 0].sum():+.3f} SOL, the tape at the "
+                f"same sale times {a[:, 1].sum():+.3f} SOL (the difference = our real fills and fees against the tape's)")
+            say(f"         our buy price over its price, median: live {md(a[:, 2]):.3f}x, tape {md(a[:, 3]):.3f}x (the tape buys at the end of its slot); "
+                f"live dearer than the tape on {int(np.sum(a[:, 2] > a[:, 3] * 1.02))} of {int(np.isfinite(a[:, 2]).sum())} by 2%+")
+            say(f"         we saw its buy {md(a[:, 4]):+.2f} s after it (median), sent ours {md(a[:, 5]):+.2f} s after it")
+            table(ac, "REAL", live_exit(cf, hyb, False)); fr = None
+        else: fr = judge(ac, "REAL")
     else: say("      REAL: no closed trade on the tape's scored days")
     # TAPE
     ac = Acc()
@@ -197,6 +257,10 @@ for n, cf in UNITS:
         sc_ = c.get("solcoin")
         if sc_ is None or not (cs if sc_ else ct): continue
         v, live = grid(c, stake); ac.add(c["day"] < half, v, live(live_exit(cf, hyb, bool(sc_))))
+    if TABLE:
+        if ac.n[0] + ac.n[1]: table(ac, "TAPE", live_exit(cf, hyb, False))
+        else: say("      TAPE: no copies of its slice")
+        continue
     ft = judge(ac, "TAPE") if ac.n[0] + ac.n[1] else None
     if not ac.n[0] + ac.n[1]: say("      TAPE: no copies of its slice")
     dec = fr if len(real) >= 30 else ft

@@ -3,6 +3,7 @@
 # "so we dont have many sss ... isnt it just simply check the best wallets over the whole tape, with the fixed landing blocks,
 # then the hybrid model and full exit engineering, without timer, and then evaluate wallets?"):
 #   sss what     WHAT each running unit should copy (buy size, token / SOL coins, premium) and its exit, by SOL, one coin at a time (../../2026-12-01/sss/slices.py)
+#   sss table    each running unit's settings one at a time, in SOL, real and tape, and live landing against the tape
 #   sss best     each running unit's exit by the SOL it makes: its real trades and its tape slice, every exit (../../2026-12-01/sss/realsearch.py)
 #   sss search   THE EXIT SEARCH on the copies the last sss saved: 131,040 exits, every unit judged, minutes (../../2026-12-01/sss/search.py)
 #   sss exits [wide]  each running unit's slice with the picked exit, the standard and qqq's, both halves (a quick look)
@@ -113,6 +114,30 @@ if [ "$1" = what ]; then
   sleep 5
   while systemctl is-active --quiet rugsnipe-what; do echo "$(date '+%H:%M') $(sudo tail -n 1 $O/what.txt | cut -c1-100)"; sleep 30; done
   sudo grep -v '^progress' $O/what.txt
+  exit 0
+fi
+if [ "$1" = table ]; then
+  # (Dec 3; the owner: "where are the values of different tp's and sell pressure ... hybrid vs no hybrid ... and make sure we are
+  # landing live is like in the tape"): each running unit, its live exit, then every setting changed ONE at a time to every value
+  # (the hybrid on / off and its levels, take profit 1.5x-none, trail, timer, stall, the sell pressure settings, its sale followed),
+  # the SOL on half 1 | half 2 | all, on its REAL trades and on its tape slice; first the landing check: its real trades against the
+  # tape (our buy price over its price, live and tape; the SOL; how fast we saw and sent). `sss table show qqq` = one unit.
+  sudo test -s $O/copies.pkl || { echo "no saved copies yet: run sss first"; exit 1; }
+  if [ "$2" = show ]; then
+    n="$3"; for x in ${RUNNING_UNITS//,/ }; do [ "${x%%:*}" = "$3" ] && n="${x#*:}"; done
+    if [ -n "$3" ]; then sudo awk -v u="$n" '/^   long/ {p = ($1 == u)} p' $O/table.txt 2>/dev/null; else sudo cat $O/table.txt 2>/dev/null || echo "not run yet"; fi
+    exit 0
+  fi
+  if systemctl is-active --quiet $U; then echo "sss is running and both would not fit the memory: sudo systemctl stop $U, then sss table"; exit 1; fi
+  if ! systemctl is-active --quiet rugsnipe-table; then
+    sudo systemd-run --unit=rugsnipe-table --collect -q -p MemoryMax=12G -p Nice=19 -E TABLE=1 /bin/bash -c \
+      'exec /opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-12-01/sss/realsearch.py $1 /etc/rugsnipe > $1/table.txt 2>&1' _ $O || exit 1
+  fi
+  echo "each unit's settings one at a time, in SOL, in the background (a few minutes): sss table show [unit] when done"
+  sleep 5
+  while systemctl is-active --quiet rugsnipe-table; do echo "$(date '+%H:%M') $(sudo tail -n 1 $O/table.txt | cut -c1-100)"; sleep 30; done
+  sudo grep -v '^progress' $O/table.txt | grep -E '^   long|LANDING|our buy price|we saw|live exit|best with'
+  echo "the full tables: sss table show qqq (or long-3xe, ...)"
   exit 0
 fi
 if [ "$1" = best ]; then
