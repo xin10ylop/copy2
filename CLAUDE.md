@@ -256,6 +256,12 @@ Wallet 4's strategies:
   +2.48), rgk (+7.99 against +14.43), te8, t7k, rcz; qqq's real trades -3.25 against +2.32. qqq's replay now sells on the same rule as
   the bot on 99 of 125 at the same second, but the tape values its sale a slot later: its sell-pressure exits -3.64 SOL on the tape
   against +1.20 at the bot's own moments (the tape is pessimistic on fast-dump exits).
+  **Since Dec 3 night: floats NVDAx, USDC and PAID removed and sold** (the owner: "check if any token we hold is losing a lot ... we
+  have low sol": plain SOL 0.97 with 8.5 SOL in floats; `UNREACH=reach` sss what, the token coins our bots can buy by the token paid in,
+  each unit's live exit, half 1 | half 2 SOL: NVDAx -0.75 | -0.97 on 333 copies, USDC +0.32 | -1.54 on 204, PAID +0.10 | -0.10 on 19;
+  kept hSOL +8.78 | +1.52, SPCX -0.50 | +7.60, PUMP +2.22 | +1.99, WBTC +0.88 | +2.32, TTWO +2.02 | -0.18). Floats now WBTC 0.5, PUMP 1.0,
+  SPCX 1.0, TTWO 1.5, hSOL 2.0 (`config/float-levels.live`, every config's `floats`). No unreachable token passes (`UNREACH=1`: positive in
+  both halves on 20+ copies; all 1,071 copies -1.52 SOL).
   **Since Dec 3 night: every unit by `sss units`' one-copy-at-a-time test (what.txt), no model anywhere** (the owner: "DO THE TEST ON
   THE REST"; first half | unseen second half, SOL, copies bought): **t7k** its SOL coins of 0.75+ only, max_premium 0.25, its exit
   without the hybrid (+1.16 | +1.95 on 36 | 36, against its live slice -0.44 | -1.06); **t98 back to its old exit without the hybrid** (tp
