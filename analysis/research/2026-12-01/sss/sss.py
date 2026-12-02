@@ -324,6 +324,13 @@ def finish(key, w):
     # (Dec 2 night; the owner: "only 5 in 60 s? shouldnt we test several?": each trade's side when another trader made it, +1 a buy,
     # -1 a sale, 0 its wallet or ours, saved so sss search can test any sell pressure n / window / from)
     rec["od"] = np.where(oth, np.where(br, 1, -1), 0).astype(np.int8)
+    # (Dec 3; the owner: "why dont you get raw data on the trades, then do all these tests": every trade after our buy saved as it
+    # is on the tape, so a test computes any rule from it and never depends on a decision baked in here: who traded (0 another
+    # trader, 1 the copied wallet, 2 our bot), the trader's number within this copy (to count distinct traders), buy or sale, its
+    # SOL and tokens; the price after each trade is pr, our copy's value at it vr)
+    rec["raw"] = dict(who=np.where(ur == itsw, 1, np.where(ur == OURW, 2, 0)).astype(np.int8),
+                      tid=np.unique(ur, return_inverse=True)[1].astype(np.int32), buy=br.astype(np.int8),
+                      sol=q[e:].astype(np.float32), tok=tk[e:].astype(np.float32))
     rec.update(refused=False, pr=pr_.astype(np.float32), ar=ar.astype(np.float32), vr=val[e:].astype(np.float32), slr=(slr - slr[0]).astype(np.int32), si=(snaps - e).astype(np.int16),
                X=X, y=y, dec=dec, nr=nr)
     C.append(rec)
@@ -509,7 +516,7 @@ except Exception as ex: say(f"(the compact results were not saved: {ex!r})")
 # the scored copies, slim, for the entry test (`sss enter`, enter.py: a different question, run from these in minutes)
 try:
     if WIDE is not None: raise RuntimeError("a wide part keeps its compact results only")
-    keep = ("wallet", "mint", "t", "day", "sol", "solcoin", "prem", "refused", "pr", "ar", "vr", "slr", "si", "sc", "nr", "dec", "od")
+    keep = ("wallet", "mint", "t", "day", "sol", "solcoin", "prem", "refused", "pr", "ar", "vr", "slr", "si", "sc", "nr", "dec", "od", "raw")
     with open(os.path.join(OUT, "copies.pkl"), "wb") as f:
         pickle.dump(dict(V=V, half=half, floor=FLOOR, stake=STAKE, cost=COST, pmax=PMAX, fl=fl.tolist(), O_best=O[:, best].tolist(),
                          copies=[{k: c[k] for k in keep if k in c} for c in refs]), f, protocol=pickle.HIGHEST_PROTOCOL)
