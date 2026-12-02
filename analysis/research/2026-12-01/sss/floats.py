@@ -24,6 +24,7 @@ def first(m):
 
 
 def w4x(c):
+    if "w4x" in c: return c["w4x"]   # (the wide screen's joined copies)
     d = c.get("dec") or {}; i = d.get("w4")
     if c["refused"] or i is None: return float(c["vr"][-1]) / STAKE * 100 if not c["refused"] else 0.0
     k = first(c["slr"][i + 1:] >= c["slr"][i] + 1); j = c["nr"] - 1 if k is None else min(i + 1 + k, c["nr"] - 1)

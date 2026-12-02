@@ -150,3 +150,11 @@ token coins and SOL coins, with the picked exit and qqq's; WORKS only if better 
   % a copy (without the best 2%). **Picking works on token coins only; on SOL coins and all coins it makes no money.** The
   17 stopped trials were picked on all coins. w2k and w78 (all coins) stopped the same night; wcy and w2x (token coins) kept.
   `proof.py` section 3 prints the rule's pick now (the top 20 token-coin wallets) for the next trials.
+
+**`sss wide` (Dec 2; the owner: "how to screen all").** The main run keeps at most MAX_COPIES (70,000) copies and left out 10,558
+wallets for it, the busiest. The wide screen splits every kept wallet by its address into parts that fit (85% of the cap each),
+runs sss.py on each part in turn (`WIDE_PART=k`, the main run's picked exit fixed by `FIXED_EXIT` = its sss_top.json, no live
+model, no lookalike / token-trader extras), each part saving its compact results (`compact.pkl`: per copy the picked exit, the
+standard, qqq's exit, the coin kind, the floor flag); merge.py joins them into one copies.pkl that `sss proof wide` and `sss floats
+wide` read (proof.py ranks on the coins our routes can buy, `TOKEN COINS WE CAN BUY`). Each part about 50 minutes; each wide run's
+parts in their own dated folder. Tested on the synthetic tape with a 3,000-copy cap: 3 parts, every wallet, joined, proof run.

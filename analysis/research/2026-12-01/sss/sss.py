@@ -170,6 +170,16 @@ for u, w in WS.items():
     if w["cslot"] >= BUNDLE * w["n"]: why["launch bundle"] += 1; continue
     if w["last"] < t_last - QUIET_H * 3600: why[f"quiet {QUIET_H}+ h"] += 1; continue
     CAND[u] = w
+# THE WIDE SCREEN (Dec 2; the owner: "how to screen all"): the size cap left out 10,558 wallets, the busiest. With WIDE_PART=k
+# the kept wallets are split by their address into as many parts as fit MAX_COPIES (with room), and this run screens part k
+# only; `sss wide` runs every part in turn (with the main run's exit, FIXED_EXIT) and merge.py joins their compact results
+WIDE = E_("WIDE_PART")
+if WIDE is not None:
+    tot_all = sum(min(w["n"], PER_WALLET) for w in CAND.values()); NW = max(1, -(-tot_all // int(0.85 * MAX_COPIES)))
+    open(os.path.join(OUT, "parts"), "w").write(f"{NW} {tot_all}")
+    if int(WIDE) >= NW: say(f"the wide screen: part {WIDE} of {NW} does not exist"); sys.exit(3)
+    CAND = {u: w for u, w in CAND.items() if zlib.crc32(u.encode()) % NW == int(WIDE)}
+    say(f"the wide screen, part {int(WIDE) + 1} of {NW}: {len(CAND):,} wallets of every kept one ({tot_all:,} copies in all)")
 # the cap on the run's size: the wallets on the most days first, a busy wallet sampled
 order = sorted(CAND, key=lambda u: (-len(CAND[u]["days"]), -CAND[u]["n"])); kept, tot = {}, 0
 for u in order:
@@ -343,6 +353,11 @@ say(f"3. the run-or-dump model, walk-forward: each day scored by a model taught 
 # ---- 4. THE EXIT: every combination on every scored copy (indices first, values once)
 MCOMBO = [None] + [(th, A) for th in THRS for A in ACAPS]
 VARS = [(mc, tp, tr) for mc in MCOMBO for tp in TPS for tr in TRAILS]
+FX = E_("FIXED_EXIT")   # (the wide screen: the main run's picked exit, from its sss_top.json; the second a no-model reference)
+if FX:
+    fx = json.load(open(FX))["exit"]
+    VARS = [(None if fx["model"] is None else tuple(fx["model"]), fx["take_profit"], None if fx["trail"] is None else tuple(fx["trail"])),
+            (None, 3.0, None)]
 
 
 def exec_(c, i, ds=1):
@@ -390,7 +405,7 @@ refs = [c for c in scored] + [c for c in C if c["refused"] and c["day"] in sdays
 O, STD, LIVE, W4X, ITX = outcomes(refs); dayv = np.array([c["day"] for c in refs]); A_ = dayv < half; B_ = ~A_
 fl = np.array([c["sol"] >= FLOOR and c["wallet"] in CAND for c in refs])
 if not (A_ & fl).any() or not (B_ & fl).any(): say("too few candidate copies in one of the halves"); sys.exit(1)
-best = int(np.argmax(O[A_ & fl].mean(0))); V = VARS[best]
+best = 0 if FX else int(np.argmax(O[A_ & fl].mean(0))); V = VARS[best]
 say(f"4. the exit, no hold timer ({len(VARS)} combinations: the model's threshold x its cap x take profit x trailing stop, every "
     f"sale a slot after its decision); picked on the first half ({int((A_ & fl).sum()):,} copies), judged on the second "
     f"({int((B_ & fl).sum()):,}), % a copy (without the best 2%):")
@@ -411,8 +426,15 @@ for ds in (2, 4):
     o_, s_, _, _, _ = outcomes([refs[i] for i in idxB], ds)
     say(f"   its sale {ds} slots after the decision (second half): {o_[:, best].mean():+.1f} against the standard's {s_.mean():+.1f}")
 
+# every copy's results, compact (the wide screen's parts are joined from these; proof.py reads them as copies)
+try:
+    with open(os.path.join(OUT, "compact.pkl"), "wb") as f:
+        pickle.dump(dict(V=V, stake=STAKE, floor=FLOOR, rows=[(c["wallet"], c["mint"], c["t"], c["day"], c["sol"], c.get("solcoin"), c["refused"],
+                    bool(fl[i]), float(O[i, best]), float(STD[i]), float(W4X[i])) for i, c in enumerate(refs)]), f, protocol=pickle.HIGHEST_PROTOCOL)
+except Exception as ex: say(f"(the compact results were not saved: {ex!r})")
 # the scored copies, slim, for the entry test (`sss enter`, enter.py: a different question, run from these in minutes)
 try:
+    if WIDE is not None: raise RuntimeError("a wide part keeps its compact results only")
     keep = ("wallet", "mint", "t", "day", "sol", "solcoin", "prem", "refused", "pr", "ar", "vr", "slr", "si", "sc", "nr", "dec")
     with open(os.path.join(OUT, "copies.pkl"), "wb") as f:
         pickle.dump(dict(V=V, half=half, floor=FLOOR, stake=STAKE, cost=COST, pmax=PMAX, fl=fl.tolist(), O_best=O[:, best].tolist(),
@@ -574,7 +596,9 @@ for un in UNITS:
 say(f"   {'all':5s} {T_[0]:9d} {T_[1]:+9.4f} {T_[2]:+9.4f} | {T_[4]:+10.4f} {T_[5]:+9.4f} ({T_[3]:2d})")
 say("   (judged: the unit's real trades whose buy is on the scored tape days; the rest came before them or were not on the tape)")
 
-# ---- 7. the live model, taught on every day, with the picked settings
+# ---- 7. the live model, taught on every day, with the picked settings (not in a wide part: the main run's model is the live one)
+if WIDE is not None:
+    say(f"7. the wide screen's part done (no live model taught). Done in {(time.time() - T0) / 60:.0f} min."); sys.exit(0)
 m, zero, nrow = fit(built)
 mc = V[0] or (0.65, 2.0)
 meta = dict(model=m, names=list(H.NAMES), a_cap=float(mc[1]), threshold=float(mc[0]), barrier=BARRIER, classes=list(m.classes_), zero_cols=zero,

@@ -40,6 +40,7 @@ def val(c, i): return float(c["vr"][min(i, c["nr"] - 1)]) / STAKE * 100
 # every copy: the picked exit (as sss judged it), the standard (tp 3x, 420 s, stall 240) and qqq's exit, % a copy
 STD = np.zeros(len(C)); W4 = np.zeros(len(C))
 for i, c in enumerate(C):
+    if "std" in c: STD[i], W4[i] = c["std"], c["w4x"]; continue   # (the wide screen's joined copies carry their results)
     if c["refused"] or "dec" not in c: STD[i] = W4[i] = OB[i]; continue
     d = c["dec"]; STD[i] = val(c, min(exec_(c, d["tp"].get(3.0)), exec_(c, d["stall"]), exec_(c, d["t420"])))
     W4[i] = val(c, exec_(c, d.get("w4")))

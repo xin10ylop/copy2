@@ -2,6 +2,7 @@
 # sss: THE wallet screen on the Frankfurt box (the alias `sss`). Since Dec 1 one pipeline, ../../2026-12-01/sss/sss.py (the owner:
 # "so we dont have many sss ... isnt it just simply check the best wallets over the whole tape, with the fixed landing blocks,
 # then the hybrid model and full exit engineering, without timer, and then evaluate wallets?"):
+#   sss wide     every kept wallet, in parts that fit the memory (the main run's exit); then sss proof wide, sss floats wide
 #   sss [0.25]   run it in the background (a number: the wallets' buy floor, default 0.5; its own folder) (rugsnipe-screen, 12 GB at most); a line a minute; a closed window loses nothing
 #   sss show     print the last result again
 #   sss enter    wait, then enter? (../../2026-12-01/sss/enter.py): from the copies the last sss saved, a few minutes
@@ -19,6 +20,11 @@ D=/var/lib/rugsnipe-screen; O=$D/sss; U=rugsnipe-screen
 SSS_FLOOR=0.5; ARGS=(); ORIG=("$@")
 for a in "$@"; do case $a in ''|*[!0-9.]*) ARGS+=("$a");; *.*) SSS_FLOOR=$a;; *) ARGS+=("$a");; esac; done   # (only a number with a point: sss recent 12 = hours)
 [ "$SSS_FLOOR" != 0.5 ] && O=$D/sss_$SSS_FLOOR
+# `sss wide` (Dec 2; the owner: "how to screen all"): every kept wallet, in parts that fit the memory, with the main run's exit;
+# `sss proof wide`, `sss floats wide` ... read its joined result
+MAIN=$O; WIDE_RUN=; A2=()
+for a in "${ARGS[@]}"; do if [ "$a" = wide ]; then [ ${#A2[@]} = 0 ] && WIDE_RUN=1; O=${O/\/sss/\/sss_wide}; else A2+=("$a"); fi; done
+ARGS=("${A2[@]}")
 set -- "${ARGS[@]}"
 # the running units, check command:config file (Dec 2: the proven six and the token pick's top 5 on buyable coins that run)
 RUNNING_UNITS=qqq:long,rrr:long-3xe,ttt:long-6lw,yyy:long-6nn,iii:long-bng,kkk:long-cnq,tvj:long-vjs,tgu:long-guw,tdk:long-dak,t3t:long-3tb
@@ -74,9 +80,20 @@ if systemctl is-active --quiet $U; then
   echo "sss is already running: following it (not restarted)"
 else
   sudo install -d -m 755 $D $O; date +%s | sudo tee $O/start > /dev/null
+  if [ -n "$WIDE_RUN" ]; then
+    sudo test -s $MAIN/sss_top.json || { echo "no main run's exit yet ($MAIN/sss_top.json): run sss first"; exit 1; }
+    P=$O/run_$(date +%Y%m%d_%H%M); sudo install -d -m 755 $P
+    sudo systemd-run --unit=$U --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c 'W=$1; P=$2; F=$3; FL=$4; S=~ops/rugsnipe/analysis/research/2026-12-01/sss; k=0
+      while :; do echo "progress 0 min, memory 0 GB: part $((k+1)) starting"; mkdir -p $P/part_$k
+        WIDE_PART=$k FIXED_EXIT=$F FLOOR=$FL N_LIKE=0 N_TOK=0 /opt/rugsnipe/rvenv/bin/python -I $S/sss.py /var/lib/rugsnipe-tape $P/part_$k; rc=$?
+        [ $rc = 3 ] && break; [ $rc != 0 ] && exit 1; k=$((k+1)); done
+      /opt/rugsnipe/rvenv/bin/python -I $S/merge.py $W $P' _ $O $P $MAIN/sss_top.json $SSS_FLOOR || exit 1
+    echo "the wide screen started in the background: every kept wallet, in parts of about 50 minutes each; a closed window loses nothing: sss show wide when done."
+  else
   sudo systemd-run --unit=$U --collect -q -p MemoryMax=12G -p Nice=19 --setenv=RUNNING="$RUNNING_UNITS" --setenv=FLOOR="$SSS_FLOOR" \
     /opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-12-01/sss/sss.py /var/lib/rugsnipe-tape $O || exit 1
   echo "sss started in the background (about 40-70 minutes). If this window closes, nothing is lost: sss show when done."
+  fi
 fi
 trap 'echo; echo "stopped watching; it goes on. sss to follow it again, sss show when done."; exit 0' INT
 sleep 3

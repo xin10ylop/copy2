@@ -245,6 +245,9 @@ Wallet 4's strategies:
   (even) and the trials w2k, w78; OFF on qqq (+11.58 -> +6.57 on 99: it cut wallet 4's runners), iii (+0.53 -> -0.05), ttt (+0.34
   -> -0.13), kkk (+1.38 -> +1.23). The same run's method check was weaker: the top 5 / 10 / 20 of the first half +1.8 / +0.1 /
   +0.6 % a copy on the second (without the best 2% -4.1 / -4.7 / -3.6) against about -2.0 at random.
+  **Since Dec 2: `sss wide`** screens every kept wallet in parts that fit the memory (the main run's 70,000-copy cap had left out
+  10,558 wallets, the busiest), with the main run's exit; then `sss proof wide` / `sss floats wide` (`analysis/research/2026-12-01/sss/`
+  README). New units still pass the checklist below before any deploy.
   **Since Dec 2: the token portfolio cut to four: tvj (VJSDW6S7), tgu (GuWqt1S6), tdk (Dak1CNLh), t3t (3tBPaKKy); wcy, w2x,
   tgr, tcp, tbv, tcm stopped** (the owner: "we are only losing more and more"; `sss recent`: in 12 hours the ten wallets made 22
   buys in our slice, 5 priced in a token our routes reach; `sss proof` on the token coins we can buy, `3dc62c1`: top 5 +10.8% a
