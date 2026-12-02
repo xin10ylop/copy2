@@ -19,8 +19,8 @@ SSS_FLOOR=0.5; ARGS=(); ORIG=("$@")
 for a in "$@"; do case $a in ''|*[!0-9.]*) ARGS+=("$a");; *.*) SSS_FLOOR=$a;; *) ARGS+=("$a");; esac; done   # (only a number with a point: sss recent 12 = hours)
 [ "$SSS_FLOOR" != 0.5 ] && O=$D/sss_$SSS_FLOOR
 set -- "${ARGS[@]}"
-# the running units, check command:config file (Dec 1: xxx, uuu, hhh, w2k and w78 stopped; wcy, w2x and the token portfolio added)
-RUNNING_UNITS=qqq:long,rrr:long-3xe,ttt:long-6lw,yyy:long-6nn,iii:long-bng,kkk:long-cnq,wcy:long-cya,w2x:long-2xk,tgu:long-guw,tgr:long-gr2,tcp:long-cpx,tbv:long-bv6,tcm:long-cmc,tvj:long-vjs,tdk:long-dak,t3t:long-3tb
+# the running units, check command:config file (Dec 2: the proven six only; every trial stopped)
+RUNNING_UNITS=qqq:long,rrr:long-3xe,ttt:long-6lw,yyy:long-6nn,iii:long-bng,kkk:long-cnq
 
 # (Dec 1: `git pull` replaced this file while bash was still reading the old one, so `sss` ran the old screen and `sss enter`
 # ran the copy from before `enter` existed: pull first, then start this script again from the pulled copy)

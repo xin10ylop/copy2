@@ -245,6 +245,11 @@ Wallet 4's strategies:
   (even) and the trials w2k, w78; OFF on qqq (+11.58 -> +6.57 on 99: it cut wallet 4's runners), iii (+0.53 -> -0.05), ttt (+0.34
   -> -0.13), kkk (+1.38 -> +1.23). The same run's method check was weaker: the top 5 / 10 / 20 of the first half +1.8 / +0.1 /
   +0.6 % a copy on the second (without the best 2% -4.1 / -4.7 / -3.6) against about -2.0 at random.
+  **Since Dec 2: the token portfolio is stopped, all ten (wcy, w2x and the 8 of Dec 1 night), and only the six proven units run:
+  qqq, rrr, ttt, yyy, iii, kkk** (the owner: "we are only losing more and more"; all units +2.91 SOL in all, the 17 stopped trials
+  -10.71; the portfolio: wcy 9 real -0.4778, w2x 1 real -0.0364, the 8 new no trade in 12 hours: 6 saw no buy of their slice, 2
+  skipped coins priced in tokens no route of ours reaches, BTbP7Qck, DJTu7vi8, PreweJYE, which the tape test counted as copyable).
+  No new unit until a test counts only coins our routes can buy (`sss recent` shows reached quotes).
   **Since Dec 1 night: THE TOKEN PORTFOLIO** (the owner: "push your limits"): the top 10 of `sss proof` section 3 (token coins, the
   picked exit), less AmyhpdFR (quiet since Nov 28) and 2xKDETTh (already w2x): 8 new 0.25 SOL units, `rugsnipe-long-guw` (GuWqt1S6,
   `tgu`), `-gr2` (GR2RsM31, `tgr`), `-cpx` (Cpx7W5W2, `tcp`), `-bv6` (Bv6jMTGv, `tbv`), `-cmc` (CMCkuhr8, `tcm`), `-vjs` (VJSDW6S7,
