@@ -99,7 +99,7 @@ else
     P=$O/run_$(date +%Y%m%d_%H%M); sudo install -d -m 755 $P
     sudo systemd-run --unit=$U --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c 'W=$1; P=$2; F=$3; FL=$4; S=~ops/rugsnipe/analysis/research/2026-12-01/sss; k=0
       while :; do echo "progress 0 min, memory 0 GB: part $((k+1)) starting"; mkdir -p $P/part_$k
-        WIDE_PART=$k FIXED_EXIT=$F FLOOR=$FL N_LIKE=0 N_TOK=0 /opt/rugsnipe/rvenv/bin/python -I $S/sss.py /var/lib/rugsnipe-tape $P/part_$k; rc=$?
+        WIDE_PART=$k FIXED_EXIT=$F DAY_MODELS=$(dirname $F)/day_models.pkl FLOOR=$FL N_LIKE=0 N_TOK=0 /opt/rugsnipe/rvenv/bin/python -I $S/sss.py /var/lib/rugsnipe-tape $P/part_$k; rc=$?
         [ $rc = 3 ] && break; [ $rc != 0 ] && exit 1; k=$((k+1)); done
       /opt/rugsnipe/rvenv/bin/python -I $S/merge.py $W $P' _ $O $P $MAIN/sss_top.json $SSS_FLOOR || exit 1
     echo "the wide screen started in the background: every kept wallet, in parts of about 50 minutes each; a closed window loses nothing: sss show wide when done."

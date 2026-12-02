@@ -158,3 +158,10 @@ model, no lookalike / token-trader extras), each part saving its compact results
 standard, qqq's exit, the coin kind, the floor flag); merge.py joins them into one copies.pkl that `sss proof wide` and `sss floats
 wide` read (proof.py ranks on the coins our routes can buy, `TOKEN COINS WE CAN BUY`). Each part about 50 minutes; each wide run's
 parts in their own dated folder. Tested on the synthetic tape with a 3,000-copy cap: 3 parts, every wallet, joined, proof run.
+
+**The wide screen made faster (Dec 2; the owner: "it takes 5 hours?").** The first wide run took about 50 minutes a part, 7
+parts: each part re-read the tape to count the wallets (~10 min) and taught the 9 day models again (~25 min). Now part 0 saves
+its count (`plan.pkl`) and every later part takes it; the main run saves its walk-forward day models (`day_models.pkl`) and every
+part scores with them (each day's model still taught on the days before it only). A part should take about 15-20 minutes. Tested
+on the synthetic tape: the parts read the count and the models, every wallet screened, joined. A run already going when these
+arrive keeps its old way (no plan from its part 0, no models from a main run before this change).

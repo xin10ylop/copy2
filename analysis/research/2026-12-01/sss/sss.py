@@ -125,51 +125,70 @@ GOOD = set()
 try: GOOD = {d_["wallet"] for d_ in json.load(open(GOOD_JSON))}
 except Exception: pass
 
-# ---- 1. THE WALLETS: one pass, counting
-WS = collections.defaultdict(lambda: dict(n=0, days=set(), last=0.0, cslot=0, holds=[], sols=[], tokn=0, ages=[], mcaps=[]))
-seen = set(); openb = {}; launch = {}; n_rows = 0; t_first = t_last = None
-t0m = {}; ownb = {}   # a coin's first time on the tape; (wallet, coin) -> [SOL in, SOL out, tokens in, tokens out] (its own result)
-for r in rows():
-    n_rows += 1; m, u, t = r["mint"], r["user"], r["ts"]; t_first = t_first or t; t_last = t
-    if m not in launch:
-        t0m[m] = t
-        pre = (r["vtok"] or 0) + ((r["tok"] or 0) if r["is_buy"] else -(r["tok"] or 0))
-        launch[m] = r["slot"] if pre >= 1.0725e15 else None
-    if r["is_buy"]:
-        if u and (u, m) not in seen:
-            seen.add((u, m)); rate = RATE.get(r["quote_mint"])
-            if rate and (r["quote_amount"] or 0) * rate / 1e9 >= FLOOR:
-                w = WS[u]; w["n"] += 1; w["days"].add(int(t // PERIOD)); w["last"] = t
-                if launch.get(m) == r["slot"]: w["cslot"] += 1
-                openb[(u, m)] = t; ownb[(u, m)] = [0.0, 0.0, 0.0, 0.0]
-                if len(w["sols"]) < 300:
-                    w["sols"].append((r["quote_amount"] or 0) * rate / 1e9); w["ages"].append(t - t0m.get(m, t))
-                    w["mcaps"].append((r["vquote"] or 0) * rate / 1e9)
-                if r["quote_mint"] != SOLQ: w["tokn"] += 1
-    o_ = ownb.get((u, m))
-    if o_ is not None:
-        rt_ = RATE.get(r["quote_mint"]) or 0.0; v_ = (r["quote_amount"] or 0) * rt_ / 1e9
-        if r["is_buy"]: o_[0] += v_; o_[2] += r["tok"] or 0
-        else: o_[1] += v_; o_[3] += r["tok"] or 0
-    if not r["is_buy"]:
-        b0 = openb.pop((u, m), None)
-        if b0 is not None:
-            hs = WS[u]["holds"]
-            if len(hs) < 300: hs.append(t - b0)
-    if n_rows % 5_000_000 == 0: prog(f"pass 1 (the wallets): {n_rows:,} trades, {len(WS):,} wallets")
-own = collections.defaultdict(lambda: [0.0, 0, 0])   # wallet -> its realized SOL on coins it sold, coins sold, coins won
-for (u, m), (si_, so_, ti_, to_) in ownb.items():
-    if to_ > 0 and ti_ > 0:
-        pnl_ = so_ - si_ * min(1.0, to_ / ti_); x_ = own[u]; x_[0] += pnl_; x_[1] += 1; x_[2] += pnl_ > 0
-del seen, openb, launch, ownb, t0m
-why = collections.Counter(); CAND = {}
-for u, w in WS.items():
-    if w["n"] < MIN_COPIES: why["fewer copies"] += 1; continue
-    if len(w["days"]) < MIN_DAYS: why[f"buying on under {MIN_DAYS} days"] += 1; continue
-    if w["holds"] and np.median(w["holds"]) < MIN_HOLD: why["speed trader"] += 1; continue
-    if w["cslot"] >= BUNDLE * w["n"]: why["launch bundle"] += 1; continue
-    if w["last"] < t_last - QUIET_H * 3600: why[f"quiet {QUIET_H}+ h"] += 1; continue
-    CAND[u] = w
+# ---- 1. THE WALLETS (a wide screen's later parts take part 0's count instead: the same wallets, an hour saved per run)
+PLANF = os.path.join(os.path.dirname(os.path.abspath(OUT)), "part_0", "plan.pkl")
+PLAN = None
+if E_("WIDE_PART") not in (None, "0") and os.path.exists(PLANF):
+    try:
+        with open(PLANF, "rb") as f_: PLAN = pickle.load(f_)
+    except Exception: PLAN = None
+if PLAN is None:
+    # ---- 1. THE WALLETS: one pass, counting
+    WS = collections.defaultdict(lambda: dict(n=0, days=set(), last=0.0, cslot=0, holds=[], sols=[], tokn=0, ages=[], mcaps=[]))
+    seen = set(); openb = {}; launch = {}; n_rows = 0; t_first = t_last = None
+    t0m = {}; ownb = {}   # a coin's first time on the tape; (wallet, coin) -> [SOL in, SOL out, tokens in, tokens out] (its own result)
+    for r in rows():
+        n_rows += 1; m, u, t = r["mint"], r["user"], r["ts"]; t_first = t_first or t; t_last = t
+        if m not in launch:
+            t0m[m] = t
+            pre = (r["vtok"] or 0) + ((r["tok"] or 0) if r["is_buy"] else -(r["tok"] or 0))
+            launch[m] = r["slot"] if pre >= 1.0725e15 else None
+        if r["is_buy"]:
+            if u and (u, m) not in seen:
+                seen.add((u, m)); rate = RATE.get(r["quote_mint"])
+                if rate and (r["quote_amount"] or 0) * rate / 1e9 >= FLOOR:
+                    w = WS[u]; w["n"] += 1; w["days"].add(int(t // PERIOD)); w["last"] = t
+                    if launch.get(m) == r["slot"]: w["cslot"] += 1
+                    openb[(u, m)] = t; ownb[(u, m)] = [0.0, 0.0, 0.0, 0.0]
+                    if len(w["sols"]) < 300:
+                        w["sols"].append((r["quote_amount"] or 0) * rate / 1e9); w["ages"].append(t - t0m.get(m, t))
+                        w["mcaps"].append((r["vquote"] or 0) * rate / 1e9)
+                    if r["quote_mint"] != SOLQ: w["tokn"] += 1
+        o_ = ownb.get((u, m))
+        if o_ is not None:
+            rt_ = RATE.get(r["quote_mint"]) or 0.0; v_ = (r["quote_amount"] or 0) * rt_ / 1e9
+            if r["is_buy"]: o_[0] += v_; o_[2] += r["tok"] or 0
+            else: o_[1] += v_; o_[3] += r["tok"] or 0
+        if not r["is_buy"]:
+            b0 = openb.pop((u, m), None)
+            if b0 is not None:
+                hs = WS[u]["holds"]
+                if len(hs) < 300: hs.append(t - b0)
+        if n_rows % 5_000_000 == 0: prog(f"pass 1 (the wallets): {n_rows:,} trades, {len(WS):,} wallets")
+    own = collections.defaultdict(lambda: [0.0, 0, 0])   # wallet -> its realized SOL on coins it sold, coins sold, coins won
+    for (u, m), (si_, so_, ti_, to_) in ownb.items():
+        if to_ > 0 and ti_ > 0:
+            pnl_ = so_ - si_ * min(1.0, to_ / ti_); x_ = own[u]; x_[0] += pnl_; x_[1] += 1; x_[2] += pnl_ > 0
+    del seen, openb, launch, ownb, t0m
+    why = collections.Counter(); CAND = {}
+    for u, w in WS.items():
+        if w["n"] < MIN_COPIES: why["fewer copies"] += 1; continue
+        if len(w["days"]) < MIN_DAYS: why[f"buying on under {MIN_DAYS} days"] += 1; continue
+        if w["holds"] and np.median(w["holds"]) < MIN_HOLD: why["speed trader"] += 1; continue
+        if w["cslot"] >= BUNDLE * w["n"]: why["launch bundle"] += 1; continue
+        if w["last"] < t_last - QUIET_H * 3600: why[f"quiet {QUIET_H}+ h"] += 1; continue
+        CAND[u] = w
+else:
+    CAND = {u: dict(n=x["n"], days=set(x["days"])) for u, x in PLAN["cand"].items()}
+    t_first, t_last, n_rows, why = PLAN["t_first"], PLAN["t_last"], PLAN["n_rows"], collections.Counter(PLAN["why"])
+    WS = {}; own = collections.defaultdict(lambda: [0.0, 0, 0])
+    prog(f"the wallets from part 1's count: {len(CAND):,} kept")
+if E_("WIDE_PART") == "0":
+    try:
+        with open(os.path.join(OUT, "plan.pkl"), "wb") as f_:
+            pickle.dump(dict(cand={u: dict(n=w["n"], days=sorted(w["days"])) for u, w in CAND.items()}, t_first=t_first, t_last=t_last,
+                             n_rows=n_rows, why=dict(why)), f_, protocol=pickle.HIGHEST_PROTOCOL)
+    except Exception as ex: say(f"(the wide screen's count was not saved: {ex!r})")
 # THE WIDE SCREEN (Dec 2; the owner: "how to screen all"): the size cap left out 10,558 wallets, the busiest. With WIDE_PART=k
 # the kept wallets are split by their address into as many parts as fit MAX_COPIES (with room), and this run screens part k
 # only; `sss wide` runs every part in turn (with the main run's exit, FIXED_EXIT) and merge.py joins their compact results
@@ -343,13 +362,25 @@ def scores(m, X):
     return g(0) - g(2)
 
 
-scored = []
+scored = []; DAYM = {}; USEM = {}
+if E_("DAY_MODELS") and os.path.exists(E_("DAY_MODELS")):   # (a wide screen's part: the main run's day models, not taught again)
+    try:
+        with open(E_("DAY_MODELS"), "rb") as f_: USEM = pickle.load(f_)
+    except Exception: USEM = {}
 for D in days[TRAIN_DAYS:]:
     tr = [c for c in built if c["day"] < D]; te = [c for c in built if c["day"] == D]
-    if len(tr) < 200 or not te: continue
-    m, _, nrow = fit(tr)
+    if not te: continue
+    if D in USEM: m, nrow = USEM[D], 0
+    else:
+        if len(tr) < 200: continue
+        m, _, nrow = fit(tr)
+    DAYM[D] = m
     for c in te: c["sc"] = scores(m, c["X"])
     scored += te; prog(f"the model for {dname(D)}: taught on {len(tr):,} copies ({nrow:,} moments), scoring {len(te):,}")
+if WIDE is None and DAYM:
+    try:
+        with open(os.path.join(OUT, "day_models.pkl"), "wb") as f_: pickle.dump(DAYM, f_, protocol=pickle.HIGHEST_PROTOCOL)
+    except Exception as ex: say(f"(the day models were not saved: {ex!r})")
 sdays = sorted({c["day"] for c in scored})
 if len(sdays) < 2: say("too few days on the tape for the walk-forward test"); sys.exit(1)
 half = sdays[len(sdays) // 2]
