@@ -2,6 +2,7 @@
 # sss: THE wallet screen on the Frankfurt box (the alias `sss`). Since Dec 1 one pipeline, ../../2026-12-01/sss/sss.py (the owner:
 # "so we dont have many sss ... isnt it just simply check the best wallets over the whole tape, with the fixed landing blocks,
 # then the hybrid model and full exit engineering, without timer, and then evaluate wallets?"):
+#   sss best     each running unit's exit by the SOL it makes: its real trades and its tape slice, every exit (../../2026-12-01/sss/realsearch.py)
 #   sss search   THE EXIT SEARCH on the copies the last sss saved: 131,040 exits, every unit judged, minutes (../../2026-12-01/sss/search.py)
 #   sss exits [wide]  each running unit's slice with the picked exit, the standard and qqq's, both halves (a quick look)
 #   sss w4sol    does a part of wallet 4's SOL coins pay to copy? by buy size, our premium, hour; three exits, both halves
@@ -95,6 +96,22 @@ if [ "$1" = enter ]; then
   sudo test -s $O/copies.pkl || { echo "no saved copies yet: run sss first"; exit 1; }
   echo "wait, then enter? on the copies of the sss of $(date -d @"$(cat $O/start 2>/dev/null || echo 0)" '+%b %d %H:%M') (box time), a few minutes:"
   sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I analysis/research/2026-12-01/sss/enter.py $O | sudo tee $O/enter.txt
+  exit 0
+fi
+if [ "$1" = best ]; then
+  # (Dec 3; the owner: "choose the one that won the most sol"): each running unit's exit by SOL, on its REAL trades and on its slice of
+  # the tape, every exit of the search, the hindsight best and the fair pick (../../2026-12-01/sss/realsearch.py)
+  sudo test -s $O/copies.pkl || { echo "no saved copies yet: run sss first"; exit 1; }
+  if [ "$2" = show ]; then sudo cat $O/best.txt 2>/dev/null || echo "not run yet"; exit 0; fi
+  if systemctl is-active --quiet $U; then echo "sss is running and both would not fit the memory: sudo systemctl stop $U, then sss best"; exit 1; fi
+  if ! systemctl is-active --quiet rugsnipe-best; then
+    sudo systemd-run --unit=rugsnipe-best --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c \
+      'exec /opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-12-01/sss/realsearch.py $1 /etc/rugsnipe > $1/best.txt 2>&1' _ $O || exit 1
+  fi
+  echo "each unit's exit by SOL, in the background (a few minutes); Ctrl+C stops watching only: sss best show when done"
+  sleep 5
+  while systemctl is-active --quiet rugsnipe-best; do echo "$(date '+%H:%M') $(sudo tail -n 1 $O/best.txt | cut -c1-100)"; sleep 30; done
+  sudo grep -v '^progress' $O/best.txt
   exit 0
 fi
 if [ "$1" = search ]; then
