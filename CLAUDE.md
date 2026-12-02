@@ -256,6 +256,14 @@ Wallet 4's strategies:
   +2.48), rgk (+7.99 against +14.43), te8, t7k, rcz; qqq's real trades -3.25 against +2.32. qqq's replay now sells on the same rule as
   the bot on 99 of 125 at the same second, but the tape values its sale a slot later: its sell-pressure exits -3.64 SOL on the tape
   against +1.20 at the bot's own moments (the tape is pessimistic on fast-dump exits).
+  **Since Dec 3 night: every unit by `sss units`' one-copy-at-a-time test (what.txt), no model anywhere** (the owner: "DO THE TEST ON
+  THE REST"; first half | unseen second half, SOL, copies bought): **t7k** its SOL coins of 0.75+ only, max_premium 0.25, its exit
+  without the hybrid (+1.16 | +1.95 on 36 | 36, against its live slice -0.44 | -1.06); **t98 back to its old exit without the hybrid** (tp
+  none, trail [2.0, 0.4], 1790 s: +0.44 | +0.76 on 10 | 31, one at a time; the tp 4x / 300 s change of an hour before came from the
+  all-copies count, which disagreed); **rrr** max_premium 0.25 too (the 1.25x cap picked by both b and c: +1.03 -> +1.38 on half 2);
+  **yyy, te8, rcz stopped with KILL files** (no setup positive on the unseen half: yyy best -0.81 on 34, te8 -0.21 on 6 / -1.43 on 98,
+  rcz -0.18 on 26); qqq, ttt, kkk, tgj, rbf kept (their live slice and exit positive on the unseen half, or the picks lost). **The
+  hybrid helper stopped and disabled**: no unit on it, every unit now runs what was tested.
   **And rst and rgk off the hybrid, on `sss units`' what-to-copy-and-how-to-sell picks** (the owner: no new sss, no model; counted one
   copy at a time as the bot trades): rst its TOKEN coins of 1.3+ SOL, our price at most 1.5x its, no tp / trail / stall / pressure, 120 s,
   its early sale followed (30-290 s, under 1.5x): +3.96 | +3.17 SOL on 319 | 373 bought (+0.0085 SOL a copy on the unseen half, against

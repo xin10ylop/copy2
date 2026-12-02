@@ -16,7 +16,7 @@ mode = "on"
 copy_wallet = "7kyv4fyCrsj3XUkeS7KvysYPHGJYsri8Pwsnuci5FrE5"
 
 # its buy valued in SOL: its 1.5-SOL tier (reads 1.45-1.51 by route)
-min_sol = 0.5
+min_sol = 0.75
 # our buy, valued in SOL (1.0 tested: at 0.5 the fixed costs eat the edge)
 stake_sol = 0.25
 # the curve price against the price its buy left, without our own tokens
@@ -103,7 +103,7 @@ join_others = false
 # not its SOL-priced coins (sss section 10 judged its token coins only)
 copy_sol_coins = true
 # its coins priced in another token (qqq's kind; sss section 10)
-copy_token_coins = true
+copy_token_coins = false
 # its SOL coins with their own exits (Nov 22: on its blind blocks, SOL coins tp 2x / 120 s +11.06 SOL on 124, positive in
 # all three, against tp 3x / 420 s / stall 240 +10.90 with one losing; its token coins keep tp 3x / 420 s / stall 240)
 sol_exits = false
