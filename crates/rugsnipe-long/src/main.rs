@@ -1412,8 +1412,15 @@ fn float(args: &[String]) -> Result<(), String> {
     if amount == 0 {
         return Err("nothing to swap".into());
     }
+    // the price may move this much between the quote and the swap (`--slippage BPS`, default 50, at most
+    // 1000): Dec 3, an xStock (NVDAx) sale refused at 50 bps three times (Jupiter 6001) with the US market shut
+    let slip: u32 = arg(args, "--slippage")
+        .map(|x| x.parse::<u32>().map_err(|_| "--slippage BPS"))
+        .transpose()?
+        .unwrap_or(50)
+        .min(1000);
     let q = chain.rpc.get_json(&format!(
-        "{JUP}/quote?inputMint={input}&outputMint={output}&amount={amount}&slippageBps=50"
+        "{JUP}/quote?inputMint={input}&outputMint={output}&amount={amount}&slippageBps={slip}"
     ))?;
     println!(
         "quote: {} {} -> {} {} (impact {}%)",

@@ -155,6 +155,8 @@ within a slot** (`exits_pess.py`):
   unit's. CqCAzte8's blind blocks: its SOL coins made the most with tp 2x / 120 s (+11.06 SOL on 124 at 1 SOL, positive
   in all three), its token coins with tp 3x / 420 s / stall 240 (+19.53 on 77). Engine test
   `sol_coin_copies_take_their_own_exits_with_sol_exits`.
+- **`float ... --slippage BPS`** (Dec 3): the slippage a `float buy / sell / level` swap allows, default 50 bps, at most 1000. An
+  xStock (NVDAx) sale was refused at 50 bps three times (Jupiter's 6001, the price moved past it) with the US market shut.
 - **`float level MINT SOL`** (Nov 14): brings a float to a SOL value through Jupiter, buying what is missing or selling
   the excess (nothing within 5% of the target or 0.02 SOL); the daily rebalance with three floats (wins and losses
   stay in the float the trade was paid from).
