@@ -176,6 +176,12 @@ for u, w in WS.items():
 WIDE = E_("WIDE_PART")
 if WIDE is not None:
     tot_all = sum(min(w["n"], PER_WALLET) for w in CAND.values()); NW = max(1, -(-tot_all // int(0.85 * MAX_COPIES)))
+    # (Dec 2: the tape grows while the parts run, 410,667 copies at part 2, 413,335 at part 3; a recount could change the number
+    # of parts mid-run and split the wallets differently, leaving some out: every part takes the first part's number)
+    pf0 = os.path.join(os.path.dirname(os.path.abspath(OUT)), "part_0", "parts")
+    if int(WIDE) > 0 and os.path.exists(pf0):
+        try: NW = int(open(pf0).read().split()[0])
+        except Exception: pass
     open(os.path.join(OUT, "parts"), "w").write(f"{NW} {tot_all}")
     if int(WIDE) >= NW: say(f"the wide screen: part {WIDE} of {NW} does not exist"); sys.exit(3)
     CAND = {u: w for u, w in CAND.items() if zlib.crc32(u.encode()) % NW == int(WIDE)}
