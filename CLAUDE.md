@@ -358,6 +358,10 @@ of `claude/magical-einstein-k78idp`). A code change meant to run on the box goes
 - **Never invent numbers.** Every figure in these docs has a source (a doc §, a research script, a pasted output). Keep
   it that way. When a paste and a doc disagree, the chain decides. Fetch it and check (`analysis/research/2026-10-28/`
   shows how).
+- **Before ANY new unit (Dec 2, after the token portfolio was built and cut within a day): every check BEFORE the deploy, never
+  after.** (1) `sss proof` passes on the exact slice the unit will trade, on the coins our routes can buy; (2) `sss recent` shows the
+  wallet bought buyable coins of that slice in the last 12-24 h; (3) the wallet itself is not quiet; (4) then 0.25 SOL. A test
+  that has not been run on what the bot can actually buy is not a pass.
 - Be honest about losses and your own bugs. The copy bot lost −5.13 SOL live. The stuck coin was a code bug.
 
 ## Security (hard rules)
