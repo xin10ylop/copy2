@@ -6,6 +6,7 @@
 #   sss show     print the last result again
 #   sss enter    wait, then enter? (../../2026-12-01/sss/enter.py): from the copies the last sss saved, a few minutes
 #   sss check [config]  live against the tape's replay, trade by trade (../../2026-12-01/sss/calib.py; default qqq's long.toml)
+#   sss recent [H]  each running unit's wallet's buys in the last H hours (12) and whether we reach their quote tokens
 #   sss own      what the running units' wallets make themselves on the tape (../../2026-12-01/sss/own.py, a few minutes)
 #   sss proof    does picking wallets work? every unit's live result against the tape's forecast before its start, and the
 #                pick re-made day by day on unseen days (../../2026-12-01/sss/proof.py; 5-10 minutes the first time)
@@ -34,6 +35,11 @@ if [ "$1" = show ]; then
 fi
 cd ~/rugsnipe || exit 1
 sudo -v || exit 1
+if [ "$1" = recent ]; then
+  sudo test -s $O/prices.json || { echo "no saved prices yet: run sss first"; exit 1; }
+  sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I analysis/research/2026-12-01/sss/recent.py $O "${2:-12}" /var/lib/rugsnipe-tape /etc/rugsnipe
+  exit 0
+fi
 if [ "$1" = own ]; then
   sudo test -s $O/prices.json || { echo "no saved prices yet: run sss first"; exit 1; }
   sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I analysis/research/2026-12-01/sss/own.py $O /var/lib/rugsnipe-tape /etc/rugsnipe
