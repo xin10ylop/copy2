@@ -114,19 +114,47 @@ days = max(1e-9, (t_last - t_first) / 86400)
 R = sorted(((sum(real[u].values()), u) for u in BIGW if u in real), reverse=True)
 say(f"THE RICH LIST of {dt.datetime.now(dt.timezone.utc):%b %d %H:%M} UTC: every wallet's OWN realized SOL on the tape "
     f"{dt.datetime.fromtimestamp(t_first, dt.timezone.utc):%b %d %H:%M} to {dt.datetime.fromtimestamp(t_last, dt.timezone.utc):%b %d %H:%M} UTC "
-    f"({days:.1f} days, pump curve trades); {len(BIGW):,} wallets with {MIN_COINS}+ coins and {MIN_SOL:g}+ SOL bought; the top {TOPN}:")
+    f"({days:.1f} days, pump curve trades); {len(BIGW):,} wallets with {MIN_COINS}+ coins and {MIN_SOL:g}+ SOL bought; the top {TOPN} that a copy can follow:")
 say(f"   own SOL = realized on its sales; w/o best = without its best coin; up = days it gained; hold = median s from its buy to its last "
     f"sale; snipe = its buys in the coin's first slot; fast = its coins sold out within 10 s of its buy (not copyable: iii's wallet); token = token-priced coins, reach = of those, priced in a token our routes "
     f"reach; {cpnote}, % a copy, all / its token coins")
 say(f"   {'#':>3s} {'wallet':44s} {'own SOL':>8s} {'a day':>7s} {'w/o best':>8s} {'up':>5s} {'coins':>5s} {'med buy':>7s} {'hold s':>6s} "
     f"{'snipe':>5s} {'fast':>5s} {'token':>5s} {'reach':>5s} | {'copies':>6s} {'all':>6s} {'token':>6s} | last buy (UTC)")
-for k, (tot, u) in enumerate(R[:TOPN]):
+def row(k, tot, u):
     w = info[u]; dd = real[u]; b = sorted(w["buys"]); h = sorted(w["holds"]); cp = CP.get(u, [[], []])
-    say(f"   {k + 1:3d} {u:44s} {tot:+8.1f} {tot / days:+7.1f} {tot - best[u]:+8.1f} {sum(1 for x in dd.values() if x > 0):2d}/{len(dd):<2d} "
+    say(f"   {k:3d} {u:44s} {tot:+8.1f} {tot / days:+7.1f} {tot - best[u]:+8.1f} {sum(1 for x in dd.values() if x > 0):2d}/{len(dd):<2d} "
         f"{w['n']:5d} {b[len(b) // 2] if b else 0:7.2f} {h[len(h) // 2] if h else -1:6.0f} {w['cs'] / max(1, w['n']):5.0%} "
         f"{sum(1 for x in h if x <= 10) / max(1, len(h)):5.0%} "
         f"{w['tok'] / max(1, w['n']):5.0%} {w['tokr'] / max(1, w['tok']) if w['tok'] else 0:5.0%} | {len(cp[0]):6d} "
         f"{np.mean(cp[0]) if cp[0] else float('nan'):+6.1f} {np.mean(cp[1]) if cp[1] else float('nan'):+6.1f} | "
         f"{dt.datetime.fromtimestamp(w['last'], dt.timezone.utc):%m-%d %H:%M}" + (f"  OURS {UNITS[u]}" if u in UNITS else ""))
+
+
+# (Dec 2, the first box run: the raw top 50 were launchers buying in a coin's first slot, sellers within seconds, launch groups and
+# high-speed bots, none copyable. The list now ranks only wallets a copy can follow; the rule, fixed here: under 30% of its buys in
+# a coin's first slot, under 30% of its coins sold out within 10 s, a median hold of 20+ s, a median buy of 0.3+ SOL (our copies
+# take 0.5+), a buy in the last 48 h of the tape)
+def why_not(u):
+    w = info[u]; b = sorted(w["buys"]); h = sorted(w["holds"])
+    if w["cs"] >= 0.3 * max(1, w["n"]): return "launcher / sniper (30%+ in the first slot)"
+    if h and sum(1 for x in h if x <= 10) >= 0.3 * len(h): return "fast seller (30%+ sold within 10 s)"
+    if h and h[len(h) // 2] < 20: return "median hold under 20 s"
+    if not b or b[len(b) // 2] < 0.3: return "small buyer (median buy under 0.3 SOL)"
+    if w["last"] < t_last - 48 * 3600: return "quiet 48+ h"
+    return None
+
+
+why = collections.Counter(); OK = []
+for tot, u in R:
+    r_ = why_not(u)
+    if r_: why[r_] += 1
+    else: OK.append((tot, u))
+say(f"   COPYABLE wallets only ({len(OK):,} of {len(R):,}; left out: " + ", ".join(f"{k} {v:,}" for k, v in why.most_common()) + "), by own SOL:")
+for k, (tot, u) in enumerate(OK[:TOPN]): row(k + 1, tot, u)
+rank = {u: k + 1 for k, (_, u) in enumerate(OK)}
+say("   our running units' wallets in that ranking:")
+for u, n in sorted(UNITS.items(), key=lambda x: rank.get(x[0], 10 ** 9)):
+    if u in info and u in real: row(rank.get(u, 0), sum(real[u].values()), u)
+say(f"   (the raw top 10, every wallet: " + ", ".join(f"{u[:8]} {tot:+.0f}" for tot, u in R[:10]) + ")")
 say(f"   Done in {(time.time() - T0) / 60:.0f} min. Next: the ones worth it refined (their coins we can buy, our exit, the checklist).")
 out.close(); os.replace(RES + ".part", RES)
