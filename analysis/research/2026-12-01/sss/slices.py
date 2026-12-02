@@ -14,7 +14,7 @@
 import collections, datetime as dt, glob, gzip, json, os, pickle, subprocess, sys, time, tomllib
 import numpy as np
 
-DAYS = bool(os.environ.get("DAYS")); OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; TAPE = sys.argv[3] if len(sys.argv) > 3 else "/var/lib/rugsnipe-tape"
+DAYS = bool(os.environ.get("DAYS")); UNREACH = bool(os.environ.get("UNREACH")); OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; TAPE = sys.argv[3] if len(sys.argv) > 3 else "/var/lib/rugsnipe-tape"
 T0 = time.time(); BIG = 10 ** 9; SOLQ, WSOL = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
 
 
@@ -212,6 +212,9 @@ def fmt(r): return f"{r[0][0]:+7.3f} | {r[0][1]:+7.3f} SOL ({r[1][0]} | {r[1][1]
 def sdesc(fl, kd, cap): return f"buys of {fl:g}+ SOL, {kd} coins, our price at most {cap:g}x its"
 
 
+TOK = collections.defaultdict(lambda: [0.0, 0.0, 0, 0, set(), 0])
+if UNREACH: say("THE TOKEN COINS OUR BOTS COULD NOT BUY (priced in a token that is no float and that no unit ever traded through), by that token, "
+                "each unit's slice and live exit, every copy (not one at a time), at its stake")
 say(f"WHAT EACH RUNNING UNIT SHOULD COPY, AND HOW TO SELL IT, BY SOL ({OUT}; {NV:,} exits x {len(FLOORS) * len(KINDS) * len(CAPS)} slices; "
     f"only coins our routes can buy; one at a time as the bot (its max_open); first half | second half of the days)")
 for n, cf in UNITS:
@@ -219,7 +222,15 @@ for n, cf in UNITS:
     lfl = float(cf.get("min_sol", 0.5)); lk = "both" if cf.get("copy_sol_coins") and cf.get("copy_token_coins", True) else "SOL" if cf.get("copy_sol_coins") else "token"
     lcap = 1 + float(cf.get("max_premium", 0.5)); dfl = min(lfl, 0.5)
     rows = [c for c in C if c.get("wallet") == w and "pr" in c and not c.get("refused") and c.get("solcoin") is not None]
-    nb = len(rows); rows = [c for c in rows if buyable(c)]
+    nb = len(rows)
+    if UNREACH:   # (sss tokens: the token coins of its slice our routes cannot buy, by quote token, its live exit, every copy)
+        if not cf.get("copy_token_coins", True): continue
+        for c in rows:
+            if c["solcoin"] or buyable(c) or c["sol"] < lfl - 1e-9 or float(c.get("prem") or 1.0) > lcap + 1e-9: continue
+            g, end, live = grid(c); li = live(live_exit(cf, hyb, False)); v = float(c["vr"][li]) / STAKE * stake
+            q = QUOTE.get(c["mint"], "?"); x = TOK[q]; k = 0 if c["day"] < half else 1; x[k] += v; x[2 + k] += 1; x[4].add(n); x[5] += v > 0
+        continue
+    rows = [c for c in rows if buyable(c)]
     say(f"\n   {n} ({w[:8]}, {stake:g} SOL a copy, {mo} open at most): {len(rows)} copies it can buy on the tape ({nb} of its buys of {dfl:g}+ SOL)")
     if len(rows) < 20: say("      too few: keep it as it is"); continue
     SL = [(fl, kd, cap) for fl in FLOORS for kd in KINDS for cap in CAPS if fl >= dfl - 1e-9]
@@ -277,4 +288,9 @@ for n, cf in UNITS:
         lab_, x = max(ch, key=lambda z: z[1][0][1])
         say(f"      -> SWITCH to {lab_}" + ("" if x[1][1] >= 20 else f"   (only {x[1][1]} bought in the second half: thin)"))
     else: say("      -> KEEP it as it is")
+if UNREACH:
+    say(f"\n   {'quote token':44s} {'copies':>7s} {'won':>5s} {'half 1':>8s} {'half 2':>8s} {'total':>8s}   units")
+    for q, x in sorted(TOK.items(), key=lambda kv: -(kv[1][0] + kv[1][1])):
+        say(f"   {q:44s} {x[2] + x[3]:7d} {x[5]:5d} {x[0]:+8.3f} {x[1]:+8.3f} {x[0] + x[1]:+8.3f}   {', '.join(sorted(x[4]))}")
+    say(f"   all {sum(x[2] + x[3] for x in TOK.values())} copies: {sum(x[0] + x[1] for x in TOK.values()):+.3f} SOL")
 say(f"\nDone in {(time.time() - T0) / 60:.0f} min.")
