@@ -22,6 +22,9 @@ COP = {}
 for c in S["copies"]:
     if c.get("mint") and not c.get("refused") and "pr" in c: COP.setdefault((c["wallet"], c["mint"]), []).append(c)
 HAS_OD = any("od" in c for v in list(COP.values())[:3000] for c in v)
+if not HAS_OD and not any("press" in (c.get("dec") or {}) for v in list(COP.values())[:3000] for c in v):
+    sys.exit("these copies were saved before sss recorded sell pressure (Dec 2 20:46 UTC): a unit's sell pressure would be replayed "
+             "as never firing. Run sss first, then this again.")
 HYB = {}
 try:
     for l in open(os.path.join(ETC, "hybrid-units")):

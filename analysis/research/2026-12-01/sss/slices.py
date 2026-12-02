@@ -33,6 +33,11 @@ TIMERS = (None, 120, 300, 420, 600)
 STALLS = (None, 60, 180, 240)
 HAS_OD = any("od" in c for c in C[:5000] if "pr" in c)
 PRESS = (None, (5, 60, 30), (3, 60, 30), (8, 60, 30), (10, 60, 30), (5, 120, 30), (10, 120, 30), (5, 30, 30)) if HAS_OD else (None, (5, 60, 30))
+# (Dec 3: copies saved before sss recorded sell pressure, Dec 2 20:46 UTC, carry neither each trade's side nor its decision: every
+# exit with sell pressure was scored as if it never fired, qqq's own among them. Refuse them instead of a wrong answer.)
+if not HAS_OD and not any("press" in (c.get("dec") or {}) for c in C[:20000] if "pr" in c):
+    sys.exit("these copies were saved before sss recorded sell pressure (Dec 2 20:46 UTC): any exit with it would be scored as if it "
+             "never fired. Run sss first (it saves each trade's side), then this again.")
 FOLLOW = ("never", "always", "early", "60s", "after60", "under1.5")
 DIMS = (MODELS, TPS, TRAILS, TIMERS, STALLS, PRESS, FOLLOW); SHAPE = tuple(len(d) for d in DIMS); NV = int(np.prod(SHAPE))
 DNAME = ("model", "take profit", "trail", "timer", "stall", "sell pressure", "its sale followed")

@@ -205,7 +205,10 @@ for u in UNITS:
         sc_ = c.get("solcoin")
         if sc_ is None or not (cs if sc_ else ct): continue
         vals.append(float(c["vr"][replay(c, hyb, live_exit(cf, bool(sc_)))]) / STAKE)
-    if len(vals) >= 20:
+    bad_ps = (cf.get("sell_pressure") or cf.get("sol_sell_pressure")) and CC.get(w) and not any(
+        "od" in c or "press" in (c.get("dec") or {}) for c in CC[w][:200])
+    if bad_ps: print("      THE TAPE: its copies were saved before sss recorded sell pressure: its rules cannot be replayed (run sss)")
+    elif len(vals) >= 20:
         v = np.array(vals); pw = float(np.mean(v > 0)); mu = float(v.mean()); sd = float(v.std())
         st = float(cf.get("stake_sol", 0.25)); nn = len(rows)
         pk = binom_le(won, nn, pw); z = (tot - nn * mu * st) / (sd * st * math.sqrt(nn))
