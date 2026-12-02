@@ -2,6 +2,7 @@
 # sss: THE wallet screen on the Frankfurt box (the alias `sss`). Since Dec 1 one pipeline, ../../2026-12-01/sss/sss.py (the owner:
 # "so we dont have many sss ... isnt it just simply check the best wallets over the whole tape, with the fixed landing blocks,
 # then the hybrid model and full exit engineering, without timer, and then evaluate wallets?"):
+#   sss search   THE EXIT SEARCH on the copies the last sss saved: 131,040 exits, every unit judged, minutes (../../2026-12-01/sss/search.py)
 #   sss exits [wide]  each running unit's slice with the picked exit, the standard and qqq's, both halves (a quick look)
 #   sss w4sol    does a part of wallet 4's SOL coins pay to copy? by buy size, our premium, hour; three exits, both halves
 #   sss rich     every wallet ranked by what it makes ITSELF, and how our copies of it did (../../2026-12-01/sss/rich.py)
@@ -94,6 +95,22 @@ if [ "$1" = enter ]; then
   sudo test -s $O/copies.pkl || { echo "no saved copies yet: run sss first"; exit 1; }
   echo "wait, then enter? on the copies of the sss of $(date -d @"$(cat $O/start 2>/dev/null || echo 0)" '+%b %d %H:%M') (box time), a few minutes:"
   sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I analysis/research/2026-12-01/sss/enter.py $O | sudo tee $O/enter.txt
+  exit 0
+fi
+if [ "$1" = search ]; then
+  # (Dec 2 night; the owner: "why dont we get the data then run the tests on it?"): the exit search on the copies the last sss
+  # saved, 131,040 exits, a few minutes; no new sss for a new exit idea (../../2026-12-01/sss/search.py)
+  sudo test -s $O/copies.pkl || { echo "no saved copies yet: run sss first"; exit 1; }
+  if [ "$2" = show ]; then sudo cat $O/search.txt 2>/dev/null || echo "no search yet"; exit 0; fi
+  if systemctl is-active --quiet $U; then echo "sss is running and both would not fit the memory: sudo systemctl stop $U, then sss search"; exit 1; fi
+  if ! systemctl is-active --quiet rugsnipe-search; then
+    sudo systemd-run --unit=rugsnipe-search --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c \
+      'exec /opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-12-01/sss/search.py $1 /etc/rugsnipe > $1/search.txt 2>&1' _ $O || exit 1
+  fi
+  echo "the exit search runs in the background (a few minutes); Ctrl+C stops watching only: sss search show when done"
+  sleep 5
+  while systemctl is-active --quiet rugsnipe-search; do echo "$(date '+%H:%M') $(sudo grep '^progress' $O/search.txt | tail -n 1)"; sleep 30; done
+  sudo grep -v '^progress' $O/search.txt
   exit 0
 fi
 if [ ! -x /opt/rugsnipe/rvenv/bin/python ]; then

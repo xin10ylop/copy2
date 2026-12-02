@@ -191,3 +191,13 @@ stall_s, follow_its_sell, follow_early_s / follow_early_below).
 **The low take profits (Dec 2 night; the owner: "1.5? 2? 2.5?").** Take profit 1.5x, 2x and 2.5x added to 3x, 5x and none:
 7,488 combinations. The means over the halves are taken a chunk of rows at a time, so the table (about twice the size) stays
 under the screen's 12 GB.
+
+**`sss search`: the exit search without a new run (Dec 2 night; the owner: "why dont we get the data then run the tests on it? why
+everytime redo and reget the data").** sss saves every copy's path (copies.pkl: price, time, value and slot at each trade to 30 min,
+the model's score at each of its moments, the wallet's first sale, the 5/60 sell pressure). `search.py` scans those paths with any
+exit: 131,040 of them (the model none or 0.5 / 0.65 / 0.8 under 1.5x / 2x / 3x / always x take profit 1.5x to 5x or none x trail x
+timer none / 120 / 300 / 420 / 600 s x stall none / 60 / 180 / 240 s x sell pressure x its sale followed never / always / early /
+within 60 s / after 60 s / under 1.5x), picked on the first half, judged on the second, for the screen's wallets (all, token, SOL
+coins) and for each running unit against its live exit computed from its config: a few minutes, on the box, no new sss. A new exit
+idea is a change to search.py, not a new run. Only sell pressure is fixed at 5/60 (the saved paths keep that one signal).
+
