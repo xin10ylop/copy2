@@ -28,8 +28,9 @@ for f in sorted(glob.glob(os.path.join(ETC, "long*.toml"))):
 reached[SOLQ] += 1; reached[WSOL] += 1
 # (Dec 2: the new-unit checklist; `sss recent H WALLET ...` checks candidates as a token-coin unit of 0.5+ SOL would copy them,
 # with their fast sales in the window: coins sold out within 10 s of the buy)
-for w in sys.argv[5:] if len(sys.argv) > 5 else []:
-    if w not in U: U[w] = ("cand", 0.5, False, True)
+for w in sys.argv[5:] if len(sys.argv) > 5 else []:   # (WALLET:all = its SOL coins too)
+    w, _, k = w.partition(":")
+    if w not in U: U[w] = ("cand-all" if k == "all" else "cand", 0.5, k == "all", True)
 
 
 def field(l, key):

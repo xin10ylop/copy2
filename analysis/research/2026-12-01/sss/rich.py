@@ -136,7 +136,8 @@ def row(k, tot, u):
 # take 0.5+), a buy in the last 48 h of the tape)
 def why_not(u):
     w = info[u]; b = sorted(w["buys"]); h = sorted(w["holds"])
-    if w["cs"] >= 0.3 * max(1, w["n"]): return "launcher / sniper (30%+ in the first slot)"
+    # (no first-slot rule: wallet 4 itself buys 59% of its coins in the coin's first slot, 3XeFcZKS 32%, and both are copied at
+    # a profit; a launcher that also flips is caught by the fast rule)
     if h and sum(1 for x in h if x <= 10) >= 0.3 * len(h): return "fast seller (30%+ sold within 10 s)"
     if h and h[len(h) // 2] < 20: return "median hold under 20 s"
     if not b or b[len(b) // 2] < 0.3: return "small buyer (median buy under 0.3 SOL)"
