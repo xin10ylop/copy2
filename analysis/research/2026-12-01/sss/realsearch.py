@@ -28,6 +28,7 @@ for c in C:
 say(f"progress {(time.time() - T0) / 60:.1f} min: {len(C):,} copies loaded")
 
 MODELS = [None] + [(th, A) for th in (0.5, 0.65, 0.8) for A in (1.5, 2.0, 3.0, 99.0)]
+if not any(len(c.get("sc", ())) for c in C[:20000] if "pr" in c): MODELS = [None]   # (sss units: no model scores, no model options)
 TPS = (1.5, 2.0, 2.5, 3.0, 4.0, 5.0, None)
 TRAILS = (None, (1.5, 0.3), (1.5, 0.4), (2.0, 0.3), (2.0, 0.4), (3.0, 0.4))
 TIMERS = (None, 120, 300, 420, 600)
@@ -122,6 +123,7 @@ try:
         f_ = l.split("#")[0].split()
         if f_: HYB[f_[0]] = (float(f_[1]) if len(f_) > 1 else 0.65, float(f_[2]) if len(f_) > 2 else 3.0)
 except OSError: pass
+if MODELS == [None]: HYB = {}   # (sss units: no scores, the hybrid units replayed without it)
 
 
 def live_exit(cf, hyb, solcoin):

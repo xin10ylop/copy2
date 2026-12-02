@@ -27,6 +27,7 @@ days = sorted({c["day"] for c in C}); half = S.get("half") or days[len(days) // 
 say(f"progress {(time.time() - T0) / 60:.1f} min: {len(C):,} copies loaded")
 
 MODELS = [None] + [(th, A) for th in (0.5, 0.65, 0.8) for A in (1.5, 2.0, 3.0, 99.0)]
+if not any(len(c.get("sc", ())) for c in C[:20000] if "pr" in c): MODELS = [None]   # (sss units: no model scores, no model options)
 TPS = (1.5, 2.0, 2.5, 3.0, 4.0, 5.0, None)
 TRAILS = (None, (1.5, 0.3), (1.5, 0.4), (2.0, 0.3), (2.0, 0.4), (3.0, 0.4))
 TIMERS = (None, 120, 300, 420, 600)
@@ -128,6 +129,7 @@ try:
         f_ = l.split("#")[0].split()
         if f_: HYB[f_[0]] = (float(f_[1]) if len(f_) > 1 else 0.65, float(f_[2]) if len(f_) > 2 else 3.0)
 except OSError: pass
+if MODELS == [None]: HYB = {}   # (sss units: no scores, the hybrid units replayed without it)
 
 
 def live_exit(cf, hyb, solcoin):
@@ -252,7 +254,8 @@ for n, cf in UNITS:
         if best is None or r[0][0] > best[2][0][0]: best = (s, vi, r)
     s_, vi, R = best
     say(f"      c) best of both:     {fmt(R)}   {sdesc(*s_)}; {vname(vi)}")
-    ch = [(lab_, x) for lab_, x in (("b", B), ("c", R)) if x[0][0] > A[0][0] and x[0][1] > A[0][1]]
+    # (Dec 3: a slice that buys under 10 copies in a half is no switch: buying nothing "beats" a losing unit)
+    ch = [(lab_, x) for lab_, x in (("b", B), ("c", R)) if x[0][0] > A[0][0] and x[0][1] > A[0][1] and min(x[1]) >= 10]
     if ch:
         lab_, x = max(ch, key=lambda z: z[1][0][1])
         say(f"      -> SWITCH to {lab_}" + ("" if x[1][1] >= 20 else f"   (only {x[1][1]} bought in the second half: thin)"))

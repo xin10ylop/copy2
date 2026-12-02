@@ -3,6 +3,7 @@
 # "so we dont have many sss ... isnt it just simply check the best wallets over the whole tape, with the fixed landing blocks,
 # then the hybrid model and full exit engineering, without timer, and then evaluate wallets?"):
 #   sss what     WHAT each running unit should copy (buy size, token / SOL coins, premium) and its exit, by SOL, one coin at a time (../../2026-12-01/sss/slices.py)
+#   sss units    only our wallets' coins, raw, no model, then every test (search, best, table, what, land)
 #   sss tests    every test on the saved copies in one go: search, best, table, what, land
 #   sss live     the last 48 h of real trades on the tape: normal for the tape, or something wrong (dead coins, exits, the wallet)
 #   sss land     live against the tape: the buy price, the SOL at the bot's sale moments, its rules replayed against its real exits
@@ -117,6 +118,36 @@ if [ "$1" = what ]; then
   sleep 5
   while systemctl is-active --quiet rugsnipe-what; do echo "$(date '+%H:%M') $(sudo tail -n 1 $O/what.txt | cut -c1-100)"; sleep 30; done
   sudo grep -v '^progress' $O/what.txt
+  exit 0
+fi
+if [ "$1" = units ]; then
+  # (Dec 3; the owner: "why dont we directly only get the coins the wallets we copy? ... forget about the model, just as it is"):
+  # one pass over the tape for ONLY the running units' wallets' coins, every trade raw, no model (../../2026-12-01/sss/units.py,
+  # into $D/units), then every test on it in a row: search, best, table, what, land. `sss units show` = the decisions again;
+  # the full outputs: sudo cat /var/lib/rugsnipe-screen/units/{search,best,table,what,land}.txt
+  UO=$D/units
+  if [ "$2" = show ]; then sudo grep -hE '^   long|-> |EXIT:|SAME SALE|^these copies' $UO/best.txt $UO/what.txt $UO/land.txt 2>/dev/null || echo "not run yet"; exit 0; fi
+  if systemctl is-active --quiet $U; then echo "sss is running and both would not fit the memory: wait for it (sss show), then sss units"; exit 1; fi
+  if ! systemctl is-active --quiet rugsnipe-units; then
+    sudo mkdir -p $UO
+    sudo systemd-run --unit=rugsnipe-units --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c '
+      P="/opt/rugsnipe/rvenv/bin/python -I"; S=~ops/rugsnipe/analysis/research/2026-12-01/sss
+      $P $S/units.py /var/lib/rugsnipe-tape $1 /etc/rugsnipe > $1/units.txt 2>&1 || exit 1
+      $P $S/search.py $1 /etc/rugsnipe > $1/search.txt 2>&1
+      $P $S/realsearch.py $1 /etc/rugsnipe > $1/best.txt 2>&1
+      TABLE=1 $P $S/realsearch.py $1 /etc/rugsnipe > $1/table.txt 2>&1
+      $P $S/slices.py $1 /etc/rugsnipe /var/lib/rugsnipe-tape > $1/what.txt 2>&1
+      $P $S/land.py $1 /etc/rugsnipe > $1/land.txt 2>&1' _ $UO || exit 1
+  fi
+  echo "our wallets' coins only, raw, no model, then every test, in the background; Ctrl+C stops watching only: sss units show when done"
+  sleep 5
+  while systemctl is-active --quiet rugsnipe-units; do
+    echo "$(date '+%H:%M') $(cd $UO && sudo ls -t units.txt search.txt best.txt table.txt what.txt land.txt 2>/dev/null | head -1): $(cd $UO && sudo tail -n 1 $(sudo ls -t units.txt search.txt best.txt table.txt what.txt land.txt 2>/dev/null | head -1) | cut -c1-90)"
+    sleep 60
+  done
+  sudo tail -n 1 $UO/units.txt
+  echo "=== THE DECISIONS (full outputs: sudo cat $UO/table.txt and the others) ==="
+  sudo grep -hE '^   long|-> |EXIT:|SAME SALE|^these copies' $UO/best.txt $UO/what.txt $UO/land.txt 2>/dev/null
   exit 0
 fi
 if [ "$1" = tests ]; then
