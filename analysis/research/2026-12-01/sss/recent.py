@@ -3,7 +3,7 @@
 # whether our bots can buy coins priced in those tokens (Dec 2; the 8 new token units made no trade in 12 hours: 6 never saw a
 # token-coin buy of their floor, 2 skipped "route: no anchor reaches <quote>"). A quote counts as REACHED when one of our
 # units ever closed a trade of a coin priced in it (every /var/lib/rugsnipe-long*/closed.jsonl).
-#   sudo /opt/rugsnipe/rvenv/bin/python -I recent.py /var/lib/rugsnipe-screen/sss [HOURS] [/var/lib/rugsnipe-tape] [/etc/rugsnipe]
+#   sudo /opt/rugsnipe/rvenv/bin/python -I recent.py /var/lib/rugsnipe-screen/sss [HOURS] [/var/lib/rugsnipe-tape] [/etc/rugsnipe] [WALLET ...]
 import collections, datetime as dt, glob, gzip, json, os, subprocess, sys, time, tomllib
 
 OUT = sys.argv[1]; H = float(sys.argv[2]) if len(sys.argv) > 2 else 12.0
@@ -26,6 +26,10 @@ for f in sorted(glob.glob(os.path.join(ETC, "long*.toml"))):
     if cf.get("copy_wallet") and (os.environ.get("ALL_UNITS") or subprocess.run(["systemctl", "is-active", "--quiet", "rugsnipe-" + n]).returncode == 0):
         U[cf["copy_wallet"]] = (n, float(cf.get("min_sol", 0.5)), bool(cf.get("copy_sol_coins", False)), bool(cf.get("copy_token_coins", True)))
 reached[SOLQ] += 1; reached[WSOL] += 1
+# (Dec 2: the new-unit checklist; `sss recent H WALLET ...` checks candidates as a token-coin unit of 0.5+ SOL would copy them,
+# with their fast sales in the window: coins sold out within 10 s of the buy)
+for w in sys.argv[5:] if len(sys.argv) > 5 else []:
+    if w not in U: U[w] = ("cand", 0.5, False, True)
 
 
 def field(l, key):
@@ -37,7 +41,7 @@ def field(l, key):
 
 since = time.time() - H * 3600
 B = collections.defaultdict(list)   # wallet -> (ts, mint, quote, SOL value or None)
-seen = set()
+seen = set(); POS = {}   # (wallet, coin) -> its first buy in the window, tokens bought, tokens sold, its last sale
 for f in sorted(glob.glob(os.path.join(TAPE, "tape_*.jsonl*"))):
     try: h = dt.datetime.strptime(os.path.basename(f).split("_")[1], "%Y%m%d%H").replace(tzinfo=dt.timezone.utc).timestamp()
     except Exception: continue
@@ -50,18 +54,30 @@ for f in sorted(glob.glob(os.path.join(TAPE, "tape_*.jsonl*"))):
                 if u not in U: continue
                 try: r = json.loads(l)
                 except Exception: continue
-                if r.get("k") != "t" or not r.get("is_buy") or r["ts"] < since or (u, r["mint"]) in seen: continue
+                if r.get("k") != "t" or r["ts"] < since: continue
+                p_ = POS.setdefault((u, r["mint"]), [None, 0.0, 0.0, None])
+                if r.get("is_buy"):
+                    if p_[0] is None: p_[0] = r["ts"]
+                    p_[1] += float(r.get("tok") or 0)
+                elif p_[0] is not None: p_[2] += float(r.get("tok") or 0); p_[3] = r["ts"]
+                if not r.get("is_buy") or (u, r["mint"]) in seen: continue
                 seen.add((u, r["mint"])); q = r.get("quote_mint"); rt = RATE.get(q)
                 B[u].append((r["ts"], r["mint"], q, (r.get("quote_amount") or 0) * rt / 1e9 if rt else None))
     except (EOFError, OSError): pass
 print(f"the last {H:g} h on the tape: each running unit's wallet, its first buys of a coin; its slice = its unit's floor and coin "
       f"kind; reached = a quote token one of our units has traded through before")
-print(f"   {'unit':10s} {'wallet':8s} | {'coins':>5s} {'SOL c.':>6s} {'token c.':>8s} | {'in its slice':>12s} {'reached':>7s} | last buy (UTC) | "
-      "its slice's quote tokens (buys, reached?)")
+print(f"   {'unit':10s} {'wallet':8s} | {'coins':>5s} {'SOL c.':>6s} {'token c.':>8s} | {'in its slice':>12s} {'reached':>7s} | {'fast':>4s} {'hold s':>6s} | "
+      "last buy (UTC) | its slice's quote tokens (buys, reached?)")
+
+
+def fast_hold(u):
+    hs = [p[3] - p[0] for (w, _), p in POS.items() if w == u and p[0] is not None and p[3] is not None and p[2] >= 0.95 * p[1] > 0]
+    hs.sort(); return (sum(1 for x in hs if x <= 10) / len(hs) if hs else float("nan")), (hs[len(hs) // 2] if hs else float("nan"))
 for u, (n, fl, cs, ct) in sorted(U.items(), key=lambda kv: kv[1][0]):
     xs = B.get(u, []); sol = [x for x in xs if x[2] == SOLQ]; tok = [x for x in xs if x[2] != SOLQ]
     sl = [x for x in xs if ((x[2] == SOLQ and cs) or (x[2] != SOLQ and ct)) and (x[3] is None or x[3] >= fl - 1e-9)]
     rch = [x for x in sl if reached[x[2]] > 0]; qs = collections.Counter(x[2] for x in sl)
     last = dt.datetime.fromtimestamp(max(x[0] for x in xs), dt.timezone.utc).strftime("%m-%d %H:%M") if xs else "-"
-    print(f"   {n:10s} {u[:8]} | {len(xs):5d} {len(sol):6d} {len(tok):8d} | {len(sl):12d} {len(rch):7d} | {last:14s} | "
+    fs, hm = fast_hold(u)
+    print(f"   {n:10s} {u[:8]} | {len(xs):5d} {len(sol):6d} {len(tok):8d} | {len(sl):12d} {len(rch):7d} | {fs:4.0%} {hm:6.0f} | {last:14s} | "
           + ", ".join(f"{q[:8]} {k}{'' if reached[q] else ' NO'}" for q, k in qs.most_common(6)))
