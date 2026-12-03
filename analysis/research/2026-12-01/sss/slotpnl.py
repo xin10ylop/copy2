@@ -168,3 +168,14 @@ for q in [SOLQ] + FLOATS + sorted(k for k in set(G) | set(QC) if k not in FLOATS
           f"{QC.get(q, 0):8d} {QC.get(q, 0) / nd:6.1f}")
 if QQ: print(f"   (qqq: wallet 4's token coins of {QQ.get('min_sol', 1.3)}+ SOL on the tape, each a buy it would try, at {QQ.get('stake_sol')} SOL; "
              f"its own exit is not replayed here. A token not a float is not bought: listed for what a float would add.)")
+
+# BY HOUR (Dec 3, the owner: "when are the busiest hours, have we passed them or not yet"): the slots' copies as the live replay took
+# them, by the hour they were bought in, Beirut time (UTC+2, the box's clock), a day on average, with the SOL they made.
+print(f"\n   BY HOUR, Beirut time (the box's clock): the {len(SLOTS)} slots' copies a day on average and their SOL over {nd} days, at 0.25")
+HB = collections.defaultdict(lambda: [0, 0.0])
+for q, t0, t1, v in TK:
+    h = int((t0 + 7200) // 3600) % 24; HB[h][0] += 1; HB[h][1] += v
+mx = max(x[0] for x in HB.values()) if HB else 1
+for h in range(24):
+    k, v = HB.get(h, [0, 0.0])
+    print(f"   {h:02d}:00-{h:02d}:59  {k / nd:5.1f} a day  {v:+6.2f} SOL  " + "#" * round(30 * k / mx))
