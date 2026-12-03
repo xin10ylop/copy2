@@ -230,7 +230,9 @@ def sim_vals(items, mo):
 
 
 def wo2(v):
-    v = sorted(v); k = max(1, round(0.02 * len(v))); return sum(v[:-k]) if len(v) > k else float("nan")
+    # (Dec 4: the best 2% of its copies, at most 5: a busy wallet's 2% was 16-17 coins a half (rgk, rst), which no copy of meme coins
+    # survives; the project found the same on Nov 29 and judged busy wallets without their single best coin. 1 to 5 coins now.)
+    v = sorted(v); k = min(5, max(1, round(0.02 * len(v)))); return sum(v[:-k]) if len(v) > k else float("nan")
 
 
 def fmt(r): return f"{r[0][0]:+7.3f} | {r[0][1]:+7.3f} SOL ({r[1][0]} | {r[1][1]} bought)"
