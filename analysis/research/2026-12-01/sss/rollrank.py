@@ -144,3 +144,40 @@ for lab, ok, key in R2:
             r = [kept("t1.5/120+p", K, ok, key, n, tr) for K in (1, 3)]
             cells.append(" / ".join(f"{x[0]:+7.2f} {x[1]}of{len(test)}" for x in r))
         print(f"   {lab:26s} top {n:2d} | all coins (kept 1 / 3 days): {cells[0]} | SOL coins only: {cells[1]} | token coins only: {cells[2]}")
+
+# (Dec 4, the owner: "if we exclude for example the ones less than 50% isnt it better?": the share of a wallet's copies its take profit
+# sold, on the days BEFORE each test day only, as a filter on the same rankings; scored on the test day as always)
+def tpshare(w, D):
+    wd = W[w].get("whyd") or {}; c = [v for d, v in wd.items() if int(d) < D]
+    n = sum(sum(v.values()) for v in c); return (sum(v.get("take profit", 0) for v in c) / n) if n else None
+
+
+FT = {}
+def feats_t(D):
+    if D not in FT:
+        F_ = dict(feats_c("t1.5/120+p", D))
+        for w in F_: F_[w] = dict(F_[w], tps=tpshare(w, D))
+        FT[D] = F_
+    return FT[D]
+
+
+def kept_t(K, ok, key, n, mn):
+    s = 0.0; up = 0; wd = 0; picks = []
+    for i, D in enumerate(test):
+        if i % K == 0:
+            F_ = feats_t(D)
+            picks = sorted((w for w, f in F_.items() if ok(f) and (f["tps"] or 0) >= mn), key=lambda w: key(F_[w]), reverse=True)[:n]
+        t = sum(sum(W[w]["ex"]["t1.5/120+p"].get(str(D), [])) for w in picks); s += t; up += t > 0; wd += len(picks)
+    return s, up, wd
+
+
+if any(r.get("whyd") for r in W.values()):
+    print(f"\nTHE TAKE PROFIT SHARE AS A FILTER (exit t1.5/120+p): only wallets whose take profit sold at least X of their copies on the days "
+          f"before; SOL over the {len(test)} test days, days up, and the wallets a day (kept 1 / 3 days)")
+    for lab, ok, key in R2:
+        for n in (10, 20):
+            cells = []
+            for mn in (0.0, 0.3, 0.5, 0.7):
+                r = [kept_t(K, ok, key, n, mn) for K in (1, 3)]
+                cells.append(f"{int(mn * 100):2d}%+: " + " / ".join(f"{x[0]:+7.2f} {x[1]}of{len(test)} ({x[2] // len(test)})" for x in r))
+            print(f"   {lab:26s} top {n:2d} | " + " | ".join(cells))

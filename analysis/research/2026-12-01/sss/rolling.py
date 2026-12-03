@@ -90,15 +90,15 @@ for w, rows in BY.items():
         sets.append(("qqq live", EXITS["qqq"], [c for c in rows if not c["solcoin"] and c["sol"] >= 1.3 - 1e-9]))
     for k, x, rr in sets:
         held = 0.0; D = collections.defaultdict(list)
-        WHY = collections.Counter() if k == "t1.5/120+p" else None
+        WHY = collections.Counter() if k == "t1.5/120+p" else None; WD = {}
         for c in rr:   # (one copy at a time: a buy while our copy is still held is missed)
             if c["t"] < held: continue
-            if WHY is not None: i, wy = sale(c, x, True); WHY[wy] += 1
+            if WHY is not None: i, wy = sale(c, x, True); WHY[wy] += 1; WD.setdefault(str(c["day"]), collections.Counter())[wy] += 1
             else: i = sale(c, x)
             held = c["t"] + max(float(c["ar"][i]), 1.0)
             D[str(c["day"])].append(round(float(c["vr"][i]) / STAKE * STAKE_C, 5))
         r["ex"][k] = D
-        if WHY is not None: r["why"] = dict(WHY)
+        if WHY is not None: r["why"] = dict(WHY); r["whyd"] = {d: dict(v) for d, v in WD.items()}
     for c in rows:   # (the wallet itself)
         d = str(c["day"]); r["coins"][d] = r["coins"].get(d, 0) + 1
         fi = (c.get("dec") or {}).get("its"); fz = r["fast"].setdefault(d, [0, 0]); fz[1] += 1
