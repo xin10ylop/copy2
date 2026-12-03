@@ -15,6 +15,11 @@ import numpy as np
 OUT = sys.argv[1]; H = float(sys.argv[2]) if len(sys.argv) > 2 else 48.0
 ETC = sys.argv[3] if len(sys.argv) > 3 else "/etc/rugsnipe"; TAPE = sys.argv[4] if len(sys.argv) > 4 else "/var/lib/rugsnipe-tape"
 ONLY = set(sys.argv[5:]); since = time.time() - H * 3600; HOLD = 1800
+# (Dec 4, the owner: "how would our results have changed if 1.2 was from the start ... on the live trades"): WHATIF_TP=1.2 replays each
+# real trade with that take profit (over its price, as the bot measures it) on the raw tape: the first trade at or over it after our
+# buy and before the bot's own sale; our sale then fills at the next trade, valued over our real fill, the round trip charged. To show
+# how far the tape's prices are from the chain's, each real sale is priced the same way at its own moment ("the tape at our sales").
+WTP = float(os.environ.get("WHATIF_TP", 0) or 0); COST = 0.0064; WT = [0.0, 0.0, 0.0, 0, 0]   # live, tape at our sales, what-if, trades, changed
 
 
 def first(m):
@@ -179,9 +184,20 @@ for u in UNITS:
                 if t - seen < sp[2]: continue
                 if sum(v for t2, v in oth[:i + 1] if t - t2 <= sp[1]) >= sp[0]: pf = t - seen; break
             pn = sum(v for t2, v in oth if te - sp[1] <= t2 <= te)
+        # (the what-if: the trades after our buy, as prices over its price)
+        wl = wt = wa = None
+        if WTP and itp and fx:
+            px = [(t, q / k / itp) for t, us, b, k, q in X if seen <= t <= seen + HOLD and k > 0 and q > 0]
+            a_ = next((i for i, (t, x) in enumerate(px) if t >= te), None)
+            if a_ is not None:
+                vt_ = lambda i: st_ * (px[min(i, len(px) - 1)][1] / fx) - st_ - COST
+                wt = vt_(a_)                                         # the tape at our real sale: the first trade from its moment on
+                h_ = next((i for i, (t, x) in enumerate(px[:a_]) if x >= WTP), None)
+                wa = vt_(h_ + 1) if h_ is not None else wt           # the what-if: its take profit first (sold at the next trade), else the same sale
+                wl = net; WT[0] += wl; WT[1] += wt; WT[2] += wa; WT[3] += 1; WT[4] += h_ is not None
         kind = ("DEAD" if mx < 1.3 else "RAN AFTER" if mxa >= 2.0 and net / st_ < 0.5 else "GAVE BACK" if mxh >= 1.5 and net < 0 else "NORMAL") \
             if mx == mx else "NO TAPE"
-        rows.append(dict(t=seen, mint=p["mint"], net=net, st=st_, pct=net / st_ * 100, why=str(p.get("reason") or "?"), hold=te - seen,
+        rows.append(dict(wl=wl, wt=wt, wa=wa, t=seen, mint=p["mint"], net=net, st=st_, pct=net / st_ * 100, why=str(p.get("reason") or "?"), hold=te - seen,
                          fx=fx, mx=mx, mxh=mxh, mxa=mxa, own=own, s1=s1, kind=kind, sold=to >= 0.95 * ti if ti else False, pf=pf, pn=pn))
     print(f"\n   {CMD.get(n, '')} {n} ({w[:8]}, {float(cf.get('stake_sol', 0.25)):g} SOL a copy, its {'token and SOL' if cs and ct else 'SOL' if cs else 'token'} "
           f"coins of {fl:g}+ SOL, hybrid {'%g under %gx' % hyb if hyb else 'off'})")
@@ -192,6 +208,11 @@ for u in UNITS:
           f"{np.nanmedian([r['fx'] or np.nan for r in rows]):.3f}x its price; the wallet itself on these coins: {sum(x > 0 for x in ow)} of {len(ow)} "
           f"sold won, {np.mean(ow) if ow else float('nan'):+.1f}% (its median first sale {np.nanmedian([r['s1'] if r['s1'] is not None else np.nan for r in rows]):.0f} s "
           f"after its buy, ours {np.median([r['hold'] for r in rows]):.0f} s)")
+    if WTP:
+        q_ = [r for r in rows if r["wa"] is not None]
+        if q_: print(f"      WHAT IF TAKE PROFIT {WTP:g}x (over its price) on these {len(q_)} trades: live {sum(r['wl'] for r in q_):+.4f} SOL; the tape "
+                     f"at our own sales {sum(r['wt'] for r in q_):+.4f} (how far the tape is from the chain); with {WTP:g}x {sum(r['wa'] for r in q_):+.4f} "
+                     f"({sum(r['wa'] != r['wt'] for r in q_)} trades sold earlier)")
     pz = [r for r in rows if r["why"] == "sell_pressure"]
     if pz:
         print(f"      SELL PRESSURE: the bot sold on it {len(pz)} times; on the raw tape the same rule fires on {sum(r['pf'] is not None for r in pz)} "
@@ -226,3 +247,8 @@ for u in UNITS:
               f"{r['why'][:13]:13s} {r['hold']:5.0f} {r['net']:+8.4f} {r['pct']:+6.1f} | {r['mxh']:8.2f}x {r['mxa']:9.2f}x | "
               f"{r['own']:+6.1f}% {('%.0f s' % r['s1']) if r['s1'] is not None else 'held':>12s} | {r['kind']:9s} | "
               + ("" if r["pn"] is None else f"{('%.0f s' % r['pf']) if r['pf'] is not None else 'never':>7s} / {r['pn']:+d}"))
+
+if WTP and WT[3]:
+    print(f"\nWHAT IF TAKE PROFIT {WTP:g}x, ALL THE UNITS ABOVE: {WT[3]} real trades; live {WT[0]:+.4f} SOL; the tape at our own sales {WT[1]:+.4f}; "
+          f"with {WTP:g}x {WT[2]:+.4f} ({WT[4]} sold earlier). Read the what-if against the tape at our own sales (same pricing), not against "
+          f"live: their gap is how far the tape's prices are from the chain's. Not counted: a copy sold earlier frees its unit for a buy it skipped.")

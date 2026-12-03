@@ -371,9 +371,10 @@ if [ "$1" = live ]; then
   # (Dec 3; the owner: "for the new wallets added, what is the problem or what is happening is normal? only losses"): each running
   # unit's real trades of the last HOURS (default 48) on the tape as it is now: what each coin did after our buy and after our sale,
   # what the wallet did, the raw tape's sell pressure against the bot's, and whether the unit's result is normal for its tape
-  # (../../2026-12-01/sss/live.py). `sss live 48 rst rgk` = those units only.
+  # (../../2026-12-01/sss/live.py). `sss live 48 rst rgk` = those units only; `WHATIF_TP=1.2 sss live 12 p13` = each real trade
+  # replayed with that take profit on the raw tape (Dec 4).
   h=48; shift; if [[ "$1" =~ ^[0-9]+$ ]]; then h=$1; shift; fi
-  sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-12-01/sss/live.py $O $h /etc/rugsnipe /var/lib/rugsnipe-tape "$@" | sudo tee $O/live.txt
+  sudo WHATIF_TP="${WHATIF_TP:-}" nice -n 19 /opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-12-01/sss/live.py $O $h /etc/rugsnipe /var/lib/rugsnipe-tape "$@" | sudo tee $O/live.txt
   exit 0
 fi
 if [ "$1" = land ]; then
