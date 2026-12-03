@@ -121,7 +121,7 @@ print(f"\nTHE QUICK EXIT'S NEIGHBOURS, AND THE LIST KEPT FOR K DAYS (ranked on t
 for lab, ok, key in R2:
     for n in (10, 20):
         print(f"\n   ranked by {lab}, top {n}:")
-        print(f"   {'exit':16s} | " + " | ".join(f"{'kept ' + str(K) + ' day' + ('s' if K > 1 else '') + ': SOL, up':>22s}" for K in (1, 3, 7))
+        print(f"   {'exit':20s} | " + " | ".join(f"{'kept ' + str(K) + ' day' + ('s' if K > 1 else '') + ': SOL, up':>22s}" for K in (1, 3, 7))
               + f" | {'random ' + str(n) + ': SOL, up':>20s}")
         for k in KEX:
             cells = []
@@ -132,7 +132,7 @@ for lab, ok, key in R2:
                 F_ = feats_c(k, D)
                 if not F_: continue
                 a = sum(sum(W[w]["ex"][k].get(str(D), [])) for w in F_) / len(F_); rs += a * min(n, len(F_)); ru += a > 0
-            print(f"   {k:16s} | " + " | ".join(f"{c:>22s}" for c in cells) + f" | {rs:+9.2f} {ru:2d} of {len(test):<2d}")
+            print(f"   {k:20s} | " + " | ".join(f"{c:>22s}" for c in cells) + f" | {rs:+9.2f} {ru:2d} of {len(test):<2d}")
 
 # (Dec 4, the owner on the pick slots: the exact question for the running bots: the wallets RANKED on all their coins, as sss pick ranks
 # them, then copying only their SOL coins, or only their token coins)

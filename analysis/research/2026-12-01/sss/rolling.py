@@ -92,6 +92,12 @@ for w, rows in BY.items():
     # coins only, each as if a bot copied only that kind)
     for kd in ("sol", "tok"):
         sets.append((f"t1.5/120+p|{kd}", EXITS["t1.5/120+p"], [c for c in rows if bool(c["solcoin"]) == (kd == "sol")]))
+    # (Dec 3 night, the owner on p02: "something is wrong check": the take profit is measured from ITS price, and our price may be up to
+    # 1.5x its; a copy bought at 1.3x+ its price sells at once at a loss of the round trip. The slots' exit with our price capped
+    # lower (a copy over the cap is not bought), and with the take profit measured from our own price instead)
+    for cap in (1.1, 1.2, 1.25):
+        sets.append((f"t1.3/120+p|cap{cap:g}", EXITS["t1.3/120+p"], [c for c in rows if float(c.get("prem") or 1.0) <= cap + 1e-9]))
+    sets.append(("t1.3/120+p|fill", "fill", rows))
     if w == W4:   # (wallet 4 as qqq copies it: its token coins of 1.3+ SOL, qqq's exit)
         sets.append(("qqq live", EXITS["qqq"], [c for c in rows if not c["solcoin"] and c["sol"] >= 1.3 - 1e-9]))
     for k, x, rr in sets:
@@ -100,6 +106,8 @@ for w, rows in BY.items():
         for c in rr:   # (one copy at a time: a buy while our copy is still held is missed)
             if c["t"] < held: continue
             if WHY is not None: i, wy = sale(c, x, True); WHY[wy] += 1; WD.setdefault(str(c["day"]), collections.Counter())[wy] += 1
+            elif x == "fill":   # (take profit 1.3x OUR price: its price x the premium we paid)
+                t_ = EXITS["t1.3/120+p"]; i = sale(c, (1.3 * float(c.get("prem") or 1.0),) + t_[1:])
             else: i = sale(c, x)
             held = c["t"] + max(float(c["ar"][i]), 1.0)
             # (Dec 3: the copies were valued at 0.5 SOL with 0.0064 SOL a round trip; scaled to 0.25 that cost halved, but a
