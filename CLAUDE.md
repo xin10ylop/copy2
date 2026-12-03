@@ -326,6 +326,17 @@ Wallet 4's strategies:
   rrr, kkk, rbf, fe3, f5y, f39, f6d. The 51 units skip each other's coins (config.rs test: every config lists the other 50).
   **Since Dec 4: rbf (BfHei4cK, `rugsnipe-long-bfh`) stopped and disabled with a KILL file** (the owner: "remove rbf": 0 trades since
   its start on Dec 2 night, never judged by the pass rule, no first half on the tape). Running: qqq, rrr, kkk, fe3, f5y, f39, f6d.
+  **Since Dec 4 evening (the owner: "lets remove everyone and only keep qqq, the og, and add live the top 20"): rrr, kkk, fe3, f5y, f39,
+  f6d stopped and disabled with KILL files; 20 PICK SLOTS `rugsnipe-long-p01` .. `-p20` (check commands `p01` .. `p20`), the top 20 of
+  `sss pick` (`pick.py`), all on ONE fixed exit chosen by `sss find rolling`** (`rolling.py`, `rollrank.py`; the forward tests had shown
+  the per-wallet setup search fits luck: +1.56 SOL a wallet where picked, about 0 on unseen days, and qqq itself would fail it): no setup
+  fitted to any wallet, each day the wallets ranked on the days before only, the top N scored that day; 9 unseen days, Nov 25 - Dec 3;
+  wallets at random lost every day (-0.27 to -0.37 SOL a wallet a day). The exit, from the middle of the block that held (take profit
+  1.5x at 60 / 120 s, and 300 s / no timer only with sell pressure; 2x+ weaker): **take profit 1.5x the price its buy left, out at 120 s,
+  sell pressure [5, 60, 30], no trail / stall / stop / its sale; its buys of 0.5+ SOL, SOL and token coins, our price at most 1.5x its;
+  0.25 SOL, one open, daily stop 0.5** (top 20 by days up: +24.34 SOL, up 9 of 9 days, re-ranked daily; kept 3 days +16.86, 8 of 9; kept 7
+  days +7.30, 6 of 9: **the list is re-ranked every ~3 days**). Not proven live; the "one shared exit" of the Never again list was an
+  untested exit put on every bot, this one is the thing the rolling test measured. Running: qqq, p01 .. p20.
   **Since Dec 3 night: rrr at max_open 1** (`MAXOPEN=1,2,3,5` sss what: 1 coin +1.47 | +3.18 SOL against 2's +1.39 | +3.18, half the
   SOL tied up; for every bot but kkk more coins at once made LESS: rgk +10.23 at 1, +9.4-9.5 at 2-5).
   **Since Dec 3 night: floats NVDAx, USDC and PAID removed and sold** (the owner: "check if any token we hold is losing a lot ... we

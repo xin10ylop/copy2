@@ -443,7 +443,7 @@ mod tests {
     }
 
     /// FatoU1bj's unit (Nov 24): its own exit (tp 1.5x, 15 s, behind its sale) parses and passes `validate`, and every
-    /// live example (51 since Dec 4) validates and lists the other 50 units' state dirs, never its own.
+    /// live example (71 since Dec 4 evening) validates and lists the other 70 units' state dirs, never its own.
     #[test]
     fn the_flippers_example_config_is_valid_and_the_units_skip_each_other() {
         let c = LongCfg::from_toml_str(include_str!("../../../config/long-fat.live.example.toml")).unwrap();
@@ -502,10 +502,30 @@ mod tests {
             include_str!("../../../config/long-5y5.live.example.toml"),
             include_str!("../../../config/long-39c.live.example.toml"),
             include_str!("../../../config/long-6dq.live.example.toml"),
+            include_str!("../../../config/long-p01.live.example.toml"),
+            include_str!("../../../config/long-p02.live.example.toml"),
+            include_str!("../../../config/long-p03.live.example.toml"),
+            include_str!("../../../config/long-p04.live.example.toml"),
+            include_str!("../../../config/long-p05.live.example.toml"),
+            include_str!("../../../config/long-p06.live.example.toml"),
+            include_str!("../../../config/long-p07.live.example.toml"),
+            include_str!("../../../config/long-p08.live.example.toml"),
+            include_str!("../../../config/long-p09.live.example.toml"),
+            include_str!("../../../config/long-p10.live.example.toml"),
+            include_str!("../../../config/long-p11.live.example.toml"),
+            include_str!("../../../config/long-p12.live.example.toml"),
+            include_str!("../../../config/long-p13.live.example.toml"),
+            include_str!("../../../config/long-p14.live.example.toml"),
+            include_str!("../../../config/long-p15.live.example.toml"),
+            include_str!("../../../config/long-p16.live.example.toml"),
+            include_str!("../../../config/long-p17.live.example.toml"),
+            include_str!("../../../config/long-p18.live.example.toml"),
+            include_str!("../../../config/long-p19.live.example.toml"),
+            include_str!("../../../config/long-p20.live.example.toml"),
         ] {
             let u = LongCfg::from_toml_str(src).unwrap();
             assert!(u.validate().is_ok(), "{}: {:?}", u.state_dir, u.validate());
-            assert_eq!(u.other_state_dirs.len(), 50, "{}", u.state_dir);
+            assert_eq!(u.other_state_dirs.len(), 70, "{}", u.state_dir);
             assert!(!u.other_state_dirs.contains(&u.state_dir), "{}", u.state_dir);
         }
     }
