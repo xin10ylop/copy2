@@ -334,6 +334,10 @@ for n, cf in UNITS:
         if best is None or pick1(r) > pick1(best[2]): best = (s, vi, r)
     s_, vi, R = best
     say(f"      c) best of both:     {fmt(R)}   {sdesc(*s_)}; {vname(vi)}")
+    if not CANDS and cur in acc:   # (Dec 4: its own slice kept, only the exit searched (the stop loss in it), one copy at a time)
+        vd = int(np.argmax(acc[cur][0])); Dd = sim(items(cur, vd), mo); Vd, _ = sim_vals(items(cur, vd), mo); wd = [wo2(Vd[0]), wo2(Vd[1])]
+        say(f"      d) its slice, best exit: {fmt(Dd)}   {vname(vd)}   (without its best 2% {wd[0]:+.3f} | {wd[1]:+.3f}; "
+            + ("BEATS a) on both halves" if Dd[0][0] > A[0][0] and Dd[0][1] > A[0][1] else "does not beat a) on both halves") + ")")
     if CANDS and n.startswith("cand-"):   # (the fixed setup's pass: positive on BOTH halves without its best 2%, 20+ copies a half)
         V, PD = sim_vals(items(s_, vi), mo); w_ = [wo2(V[0]), wo2(V[1])]; up = sum(x > 0 for x in PD.values())
         ok = min(len(V[0]), len(V[1])) >= 20 and w_[0] > 0 and w_[1] > 0
