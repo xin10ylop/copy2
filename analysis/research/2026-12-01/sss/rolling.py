@@ -62,15 +62,19 @@ def sale(c, x, why=False):
 
 
 REACHED = {SOLQ, WSOL}
+try: ANCHORS = {WSOL, *(tomllib.load(open(os.path.join(ETC, "long.toml"), "rb")).get("floats") or [])}   # (the floats the bots hold now)
+except Exception: ANCHORS = None
 for f in sorted(glob.glob(os.path.join(ETC, "long*.toml"))):
     try: cf = tomllib.load(open(f, "rb"))
     except Exception: continue
-    n = os.path.basename(f)[:-5]; REACHED.update(cf.get("floats") or [])
+    n = os.path.basename(f)[:-5]; REACHED.update(f_ for f_ in (cf.get("floats") or []) if ANCHORS is None or f_ in ANCHORS)
     try:
         for l in open(os.path.join(cf.get("state_dir") or f"/var/lib/rugsnipe-{n}", "closed.jsonl")):
             try: p = json.loads(l)
             except Exception: continue
-            if not p.get("paper") and p.get("quote_mint"): REACHED.add(p["quote_mint"])
+            # (Dec 3: only through an anchor the bot still holds; a coin once reached through a float since sold (USDC, NVDAx) is
+            # skipped live, "route: no anchor reaches ...", and was counted here)
+            if not p.get("paper") and p.get("quote_mint") and (ANCHORS is None or p.get("anchor") in ANCHORS): REACHED.add(p["quote_mint"])
     except OSError: pass
 try: QUOTE = json.load(open(os.path.join(OUT, "quotes.json")))
 except Exception: QUOTE = {}
