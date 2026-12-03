@@ -39,7 +39,7 @@ for a in "${ARGS[@]}"; do if [ "$a" = wide ]; then [ ${#A2[@]} = 0 ] && WIDE_RUN
 ARGS=("${A2[@]}")
 set -- "${ARGS[@]}"
 # the running units, check command:config file (Dec 2: the proven five (iii stopped) and the token pick's top 5 on buyable coins that run)
-RUNNING_UNITS=qqq:long,rrr:long-3xe,ttt:long-6lw,yyy:long-6nn,kkk:long-cnq,tgj:long-gij,te8:long-e8b,t98:long-985,t7k:long-7ky,rst:long-sto,rgk:long-gkf,rcz:long-czw,rbf:long-bfh
+RUNNING_UNITS=qqq:long,rrr:long-3xe,kkk:long-cnq,rbf:long-bfh,fe3:long-e3e,f5y:long-5y5,f39:long-39c,f6d:long-6dq
 
 # (Dec 1: `git pull` replaced this file while bash was still reading the old one, so `sss` ran the old screen and `sss enter`
 # ran the copy from before `enter` existed: pull first, then start this script again from the pulled copy)

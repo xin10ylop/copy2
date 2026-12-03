@@ -309,6 +309,17 @@ Wallet 4's strategies:
   with KILL files (+3.4% / +3.1% of the stake a copy on the unseen half, under the new +5% rule; live -0.86 / -0.78 SOL on 14 / 20
   since the start). The pass rule on the running bots: rrr and kkk PASS; qqq fails one thin half (kept: +12.9 SOL real on 126); ttt,
   t98, tgj fail (too few copies), to be replaced by `sss find`'s PASS wallets; rbf has no first half yet.
+  **Since Dec 4 (the owner: "add these 4 and remove who we need to remove"): the first units of THE FIXED SETUP's part B.**
+  `sss find new`: 1,219 candidates from `sss rich` tested on their raw coins, 61 PASS. Four new units, 0.25 SOL, ONE open, join_others
+  off, daily stop 0.5, each on exactly its passed setup (half 1 | unseen half 2, SOL, one copy at a time): **`fe3`** `rugsnipe-long-e3e`
+  (E3EaNHA7) buys of 1+ SOL, both coin kinds, cap 1.1x, tp 4x, trail [3.0, 0.4], no timer, sell pressure [5, 120, 30], its early sale
+  followed (30-290 s, under 1.5x), stop 0.8 (+6.64 | +4.95, max drawdown -0.75); **`f5y`** `-5y5` (5Y5nsbGf) 1+ SOL, both, cap 1.1x, no tp,
+  600 s, stall 180, pressure [5, 120, 30], its sale always followed, no stop (+8.98 | +2.96, dd -0.21); **`f39`** `-39c` (39Ca2AfR)
+  0.5+ SOL, SOL coins only, cap 1.5x, tp 5x, 600 s, pressure [10, 120, 30], its sale followed within 60 s at any price
+  (`follow_early_s = [0, 60]`, below 99), stop 0.5 (+4.68 | +3.08, dd -0.87); **`f6d`** `-6dq` (6DQAGJT7) 0.5+ SOL, both, cap 1.5x, no
+  tp, no timer, stall 240, pressure [5, 120, 30], its early sale followed, stop 0.8 (+3.79 | +1.75, dd -0.59). **ttt, t98, tgj and t7k
+  stopped and disabled with KILL files** (the first three fail the pass rule; t7k: the owner, 0 trades on its new exit). Running: qqq,
+  rrr, kkk, rbf, fe3, f5y, f39, f6d. The 51 units skip each other's coins (config.rs test: every config lists the other 50).
   **Since Dec 3 night: rrr at max_open 1** (`MAXOPEN=1,2,3,5` sss what: 1 coin +1.47 | +3.18 SOL against 2's +1.39 | +3.18, half the
   SOL tied up; for every bot but kkk more coins at once made LESS: rgk +10.23 at 1, +9.4-9.5 at 2-5).
   **Since Dec 3 night: floats NVDAx, USDC and PAID removed and sold** (the owner: "check if any token we hold is losing a lot ... we
