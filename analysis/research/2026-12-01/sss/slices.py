@@ -14,7 +14,7 @@
 import collections, datetime as dt, glob, gzip, json, os, pickle, subprocess, sys, time, tomllib
 import numpy as np
 
-ONEDIM = os.environ.get("ONEDIM") or ""; HOURS = bool(os.environ.get("HOURS")); DAYS = bool(os.environ.get("DAYS")); CANDS = os.environ.get("CANDS"); ONLYW = set(json.load(open(os.environ["ONLYW"]))) if os.environ.get("ONLYW") else None; MAXOPEN = [int(x) for x in os.environ.get("MAXOPEN", "").split(",") if x]; UNREACH = os.environ.get("UNREACH") or ""; REACH = UNREACH == "reach"; OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; TAPE = sys.argv[3] if len(sys.argv) > 3 else "/var/lib/rugsnipe-tape"
+ONEDIM = os.environ.get("ONEDIM") or ""; EXITS = bool(os.environ.get("EXITS")); HOURS = bool(os.environ.get("HOURS")); DAYS = bool(os.environ.get("DAYS")); CANDS = os.environ.get("CANDS"); ONLYW = set(json.load(open(os.environ["ONLYW"]))) if os.environ.get("ONLYW") else None; MAXOPEN = [int(x) for x in os.environ.get("MAXOPEN", "").split(",") if x]; UNREACH = os.environ.get("UNREACH") or ""; REACH = UNREACH == "reach"; OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; TAPE = sys.argv[3] if len(sys.argv) > 3 else "/var/lib/rugsnipe-tape"
 T0 = time.time(); BIG = 10 ** 9; SOLQ, WSOL = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
 
 
@@ -107,15 +107,19 @@ def grid(c):
          np.array([fo[x] for x in FOLLOW], np.int64),
          np.array([BIG if x is None else ex(first(pr <= x)) for x in STOPS], np.int64)]
 
-    def live(L):
+    def live(L, why=False):
         m, tp, tr, tm, st, ps, fl_, sl = L
         if fl_ is None: fx = BIG
         elif fl_ == "always": fx = fo["always"]
         else: fx = ex(fi) if fi is not None and fl_[0] <= ar[fi] < fl_[1] and pr[fi] < fl_[2] else BIG
-        return min(BIG if m is None else mcut(*m), BIG if tp is None else ex(first(pr >= tp)),
-                   BIG if tr is None else ex(first((pk >= tr[0]) & (pr <= (1 - tr[1]) * pk))), BIG if tm is None else ex(first(ar >= tm)),
-                   BIG if st is None else ex(first((pk >= prem) & (ar - lasthi >= st))), pcut(ps), fx,
-                   BIG if sl is None else ex(first(pr <= sl)), end)
+        # (Dec 4, EXITS: which rule sold it; on a tie the first named here; "30 min" = the path's end, the bot's 1790 s)
+        R = (("model", BIG if m is None else mcut(*m)), ("take profit", BIG if tp is None else ex(first(pr >= tp))),
+             ("trail", BIG if tr is None else ex(first((pk >= tr[0]) & (pr <= (1 - tr[1]) * pk)))),
+             ("stop", BIG if sl is None else ex(first(pr <= sl))), ("timer", BIG if tm is None else ex(first(ar >= tm))),
+             ("stall", BIG if st is None else ex(first((pk >= prem) & (ar - lasthi >= st)))), ("sell pressure", pcut(ps)),
+             ("its sale", fx), ("30 min", end))
+        i = min(x for _, x in R)
+        return (i, next(k for k, x in R if x == i)) if why else i
     return g, end, live
 
 
@@ -288,9 +292,10 @@ for n, cf in UNITS:
     if len(rows) < 20: say("      too few: keep it as it is"); continue
     SL = [(fl, kd, cap) for fl in FLOORS for kd in KINDS for cap in CAPS if fl >= dfl - 1e-9]
     acc = {s: [np.zeros(NV), np.zeros(NV)] for s in SL}; keep = []
-    if DAYS or MAXOPEN or HOURS:   # (sss days: the unit as it runs, day by day; no search)
+    if DAYS or MAXOPEN or HOURS or EXITS:   # (sss days: the unit as it runs, day by day; no search)
         for c in rows:
-            g, end, live = grid(c); keep.append((c, g, end, live(live_exit(cf, hyb, bool(c["solcoin"])))))
+            g, end, live = grid(c); iw = live(live_exit(cf, hyb, bool(c["solcoin"])), True); keep.append((c, g, end, iw[0]))
+            if EXITS: c["_why"] = iw
     if MAXOPEN:   # (Dec 3, the owner: "maybe that makes us lose money and miss profitable trades": its setup at other max_open)
         say(f"      {'max_open':>8s} {'half 1':>8s} {'half 2':>8s} {'total':>8s} {'bought':>11s} {'days up':>8s} {'SOL tied up at most':>20s}"
             + "   (now " + str(mo) + ")")
@@ -306,6 +311,30 @@ for n, cf in UNITS:
             up = sum(x > 0 for x in per.values())
             say(f"      {('all' if m_ >= 999 else str(m_)):>8s} {tot[0]:+8.3f} {tot[1]:+8.3f} {tot[0] + tot[1]:+8.3f} {nb[0]:5d} | {nb[1]:<4d} "
                 f"{up:3d} of {len(per):<3d} {peak * stake:17.2f}")
+        continue
+    if EXITS:   # (Dec 4, the owner: "for every wallet that has a tp, on the tape how many [times] per day it was hit, along with qqq": as
+        # it runs, one copy at a time; each day its copies and how many sold on each rule, and the SOL of each rule over the tape)
+        held = []; per = collections.defaultdict(collections.Counter); sol = collections.defaultdict(float); nn = collections.Counter()
+        tpx = live_exit(cf, hyb, False)[1]
+        for c, g, end, li in sorted(keep, key=lambda x: x[0]["t"]):
+            sc_ = bool(c["solcoin"]); prem = float(c.get("prem") or 1.0)
+            if not (c["sol"] >= lfl - 1e-9 and (lk == "both" or (lk == "SOL") == sc_) and prem <= lcap + 1e-9): continue
+            t = c["t"]; held = [e for e in held if e > t]
+            if len(held) >= mo: continue
+            i, why = c["_why"]
+            held.append(t + max(float(c["ar"][i]), 1.0)); v = float(c["vr"][i]) / STAKE * stake
+            per[c["day"]][why] += 1; per[c["day"]]["copies"] += 1; sol[why] += v; nn[why] += 1
+        ks = ["take profit", "trail", "stop", "timer", "stall", "sell pressure", "its sale", "30 min"]
+        say(f"      take profit {('none' if tpx is None else f'{tpx:g}x')}; by day (UTC): copies, then how many sold on each rule")
+        say(f"      {'day':6s} {'copies':>6s} " + " ".join(f"{k:>13s}" for k in ks))
+        for d_, x in sorted(per.items()):
+            say(f"      {dt.datetime.fromtimestamp(d_ * 86400, dt.timezone.utc):%m-%d} {x['copies']:6d} " + " ".join(f"{x[k]:13d}" for k in ks))
+        tot = sum(per[d_]["copies"] for d_ in per); nd = len(per)
+        say(f"      {'all':6s} {tot:6d} " + " ".join(f"{nn[k]:13d}" for k in ks))
+        say(f"      {'SOL':6s} {'':6s} " + " ".join(f"{sol[k]:+13.3f}" for k in ks))
+        if tpx is not None:
+            say(f"      take profit {tpx:g}x hit {nn['take profit']} times in {nd} days ({nn['take profit'] / max(1, nd):.1f} a day), "
+                f"{nn['take profit']} of {tot} copies; those made {sol['take profit']:+.3f} SOL of the {sum(sol.values()):+.3f} in all")
         continue
     if HOURS:   # (Dec 4, the owner: "do you have an idea of their busy hours?": as it runs, one copy at a time, by the hour of its buy,
         # Beirut time (UTC+2); copies bought, won, SOL; and the hours its wallet bought in its slice at all)

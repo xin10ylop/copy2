@@ -254,6 +254,13 @@ if [ "$1" = units ]; then
   # the rest as it runs, one copy at a time; `sss units onedim [UNIT ...]`, a unit by its config name: long-e3e, long-39c, long)
   # (Dec 4, the owner: "do you have an idea of their busy hours?": each bot as it runs, by the hour of its buy, Beirut time; on the
   # coins sss units saved, no new read of the tape)
+  # (Dec 4, the owner: "for every wallet that has a tp, on the tape how many [times] per day it was hit, along with qqq": each bot as it
+  # runs, one copy at a time, by day: its copies and how many sold on each rule, and each rule's SOL; on the coins sss units saved)
+  if [ "$2" = exits ]; then
+    sudo test -s $UO/copies.pkl || { echo "not run yet: sss units"; exit 1; }
+    sudo EXITS=1 nice -n 19 /opt/rugsnipe/rvenv/bin/python -I analysis/research/2026-12-01/sss/slices.py $UO /etc/rugsnipe /var/lib/rugsnipe-tape \
+      | grep -vE '^progress|^WHAT EACH|^Done'; exit 0
+  fi
   if [ "$2" = hours ]; then
     sudo test -s $UO/copies.pkl || { echo "not run yet: sss units"; exit 1; }
     sudo HOURS=1 nice -n 19 /opt/rugsnipe/rvenv/bin/python -I analysis/research/2026-12-01/sss/slices.py $UO /etc/rugsnipe /var/lib/rugsnipe-tape \
