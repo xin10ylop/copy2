@@ -826,6 +826,37 @@ fn join_others_buys_a_coin_the_other_unit_holds_and_keeps_the_account_open() {
     assert!(!rugsnipe_long::pos::close_on_sale(0, true));
 }
 
+/// Twin wallets (Dec 3: p03 and p04 bought the same two coins in the same second): two units see the same buy
+/// before either has written its positions file; the first claims the coin, the second skips it. The claim goes
+/// with the unit that made it (its process ends, or the claim expires), and the coin is free again.
+#[test]
+fn twin_units_seeing_one_buy_at_once_buy_it_once() {
+    let dir = |tag: &str| {
+        let d = std::env::temp_dir().join(format!("long-engine-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        d.to_string_lossy().to_string()
+    };
+    let (b_dir, c_dir) = (dir("twin-b"), dir("twin-c"));
+    let unit = |me: &str, other: &str| {
+        let cfg = LongCfg { mode: Mode::Log, state_dir: me.into(), other_state_dirs: vec![other.into()], ..Default::default() };
+        Engine::new(cfg, Default::default(), None, Rpc::new("http://127.0.0.1:9"), Oracle::default(), None, None).unwrap()
+    };
+    let mut b = unit(&b_dir, &c_dir);
+    let mut c = unit(&c_dir, &b_dir);
+    b.on_tx(Src::Copied, &fx("w4_buy_wsol_multihop"));
+    assert_eq!(b.book.positions.len(), 1, "the first unit buys");
+    // the second sees the same buy before the first's positions file is written
+    let _ = std::fs::remove_file(std::path::Path::new(&b_dir).join("positions.json"));
+    c.on_tx(Src::Copied, &fx("w4_buy_wsol_multihop"));
+    assert!(c.book.positions.is_empty(), "claimed by the first unit: skipped");
+    // the first unit gone (its claim with it): the coin is free again
+    drop(b);
+    let _ = std::fs::remove_dir_all(&c_dir);
+    let mut c2 = unit(&c_dir, &b_dir);
+    c2.on_tx(Src::Copied, &fx("w4_buy_wsol_multihop"));
+    assert_eq!(c2.book.positions.len(), 1, "no claim left: bought");
+}
+
 /// `float_only` (Nov 18): wrapped SOL is no anchor, so its buy routed from wSOL is not
 /// copied (the same buy is copied without the switch: `opened`).
 #[test]

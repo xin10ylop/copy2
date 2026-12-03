@@ -81,7 +81,23 @@ pub struct Engine {
     /// The other units on this wallet (`cfg.other_state_dirs`): each one's positions
     /// file, its modification time when last read, and the coins it held then.
     others: Vec<Other>,
+    /// The units' shared name for this wallet's group (a hash of every state dir in it: the
+    /// same in each unit, as each config lists the others), when there are others.
+    claim_key: Option<u64>,
+    /// The coins this unit claimed before its buy, each held until its expiry (`claim`).
+    claims: Vec<(Pubkey, Claim, u64)>,
 }
+
+/// A coin's claim: a Unix socket bound to an abstract name the units of a group share
+/// (one bind of a name at a time, system-wide: atomic, and no shared folder needed, which
+/// the units' sandbox would not allow). Dropping it frees the name.
+#[cfg(target_os = "linux")]
+type Claim = std::os::unix::net::UnixDatagram;
+#[cfg(not(target_os = "linux"))]
+type Claim = ();
+
+/// A claim outlives the buy's send by far: by then the positions file says the coin is ours.
+const CLAIM_MS: u64 = 600_000;
 
 /// Another unit trading from the same wallet, read from its positions file.
 struct Other {
@@ -145,6 +161,8 @@ impl Engine {
             buyback_rr: 0,
             ladder: None,
             others: vec![],
+            claim_key: None,
+            claims: vec![],
         })
         .map(|mut e: Self| {
             e.others = e
@@ -153,6 +171,16 @@ impl Engine {
                 .iter()
                 .map(|d| Other { path: PathBuf::from(d).join("positions.json"), mtime: None, held: vec![] })
                 .collect();
+            if !e.others.is_empty() {
+                use std::hash::{Hash, Hasher};
+                let mut dirs: Vec<&str> = e.cfg.other_state_dirs.iter().map(|d| d.trim_end_matches('/')).collect();
+                dirs.push(e.cfg.state_dir.trim_end_matches('/'));
+                dirs.sort_unstable();
+                dirs.dedup();
+                let mut h = std::collections::hash_map::DefaultHasher::new();
+                dirs.hash(&mut h);
+                e.claim_key = Some(h.finish());
+            }
             if e.cfg.ladder.enabled {
                 e.ladder = Some(crate::ladder::Ladder::new(e.cfg.ladder.clone()));
             }
@@ -194,6 +222,41 @@ impl Engine {
             }
         }
         false
+    }
+
+    /// Claim `mint` for this unit just before its buy is sent (Dec 3: two units copying twin
+    /// wallets bought the same coins in the same second; each skips a coin only once the other's
+    /// positions file has it, written after the send). `Err` = another unit of this wallet claimed
+    /// it first. Off with `join_others` (the units buy the coin together by design) and with no
+    /// other units. A claim that cannot be made for any other reason never stops a buy.
+    fn claim(&mut self, mint: &Pubkey, now: u64) -> Result<(), String> {
+        self.claims.retain(|(_, _, exp)| *exp > now);
+        let Some(k) = self.claim_key else { return Ok(()) };
+        if self.cfg.join_others || self.claims.iter().any(|(m, _, _)| m == mint) {
+            return Ok(());
+        }
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::linux::net::SocketAddrExt;
+            let name = format!("rugsnipe-long/{k:016x}/{mint}");
+            let bound = std::os::unix::net::SocketAddr::from_abstract_name(name.as_bytes())
+                .and_then(|a| std::os::unix::net::UnixDatagram::bind_addr(&a));
+            match bound {
+                Ok(s) => self.claims.push((*mint, s, now + CLAIM_MS)),
+                Err(e) if e.kind() == std::io::ErrorKind::AddrInUse => {
+                    return Err("coin claimed by another unit on this wallet (the same moment)".into())
+                }
+                Err(e) => eprintln!("long: claiming {}: {e} (bought without a claim)", m8(mint)),
+            }
+        }
+        #[cfg(not(target_os = "linux"))]
+        self.claims.push((*mint, (), now + CLAIM_MS));
+        Ok(())
+    }
+
+    /// Free a claim whose buy was not sent: another unit may buy the coin.
+    fn unclaim(&mut self, mint: &Pubkey) {
+        self.claims.retain(|(m, _, _)| m != mint);
     }
 
     fn killed(&self) -> bool {
@@ -660,6 +723,9 @@ impl Engine {
             sol_curve: t.sol_coin,
             leg: if dip_go { "dip".into() } else { String::new() },
         };
+        if let Err(why) = self.claim(&t.mint, now) {
+            return self.skip(&t, &why);
+        }
         if paper {
             println!(
                 "long paper-buy #{id}{} {} its {:.3} SOL route {} ({} hops) stake {:.3} SOL; seen at its slot +{}, fills at the end of +{}; fee {} bps",
@@ -678,6 +744,7 @@ impl Engine {
             let reserve = (self.cfg.reserve_sol * 1e9) as u64;
             if plan.anchor == c::WSOL_MINT {
                 if self.sol_balance < stake + reserve {
+                    self.unclaim(&t.mint);
                     return self.skip(
                         &t,
                         &format!(
@@ -688,6 +755,7 @@ impl Engine {
                     );
                 }
             } else if self.floats.get(&plan.anchor).copied().unwrap_or(0) < amount_in {
+                self.unclaim(&t.mint);
                 return self.skip(&t, &format!("float {} under the stake", m8(&plan.anchor)));
             }
             match self.send_buy(&p, &plan.route, min_out) {
@@ -714,7 +782,10 @@ impl Engine {
                         *f = f.saturating_sub(amount_in);
                     }
                 }
-                Err(e) => return self.skip(&t, &format!("send: {e}")),
+                Err(e) => {
+                    self.unclaim(&t.mint);
+                    return self.skip(&t, &format!("send: {e}"));
+                }
             }
         }
         self.book.positions.push(p);

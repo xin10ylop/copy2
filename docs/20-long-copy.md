@@ -236,6 +236,15 @@ within a slot** (`exits_pess.py`):
   of 6 wallets (`analysis/research/2026-11-25/consensus/`). With it both units hold the coin; each sells its own tokens,
   and the shared account stays open while either holds it (`pos::close_on_sale`, as before). The journal says
   `long join ...`. Test `join_others_buys_a_coin_the_other_unit_holds_and_keeps_the_account_open`.
+- **A unit claims a coin just before it sends its buy** (Dec 3). Two pick slots copying twin wallets (p03 and p04,
+  one trader) bought the same two coins in the same second: each skips a coin only once the other's positions file has
+  it, and that file is written after the send. Now, after every guard, a unit binds a Unix socket to an abstract name
+  shared by the units of the wallet (`rugsnipe-long/<hash of every state dir in the group>/<mint>`): one bind of a name
+  at a time, system-wide, so the second unit's bind fails and it skips (`coin claimed by another unit on this wallet
+  (the same moment)`). No shared folder: the units' sandbox lets each write its own state dir only. A claim is freed
+  when its buy is not sent (balance, float, send error), expires after 10 minutes (the positions file covers the hour
+  after), and goes with its process. Off with `join_others`; a claim that fails for any other reason never stops a
+  buy. Test `twin_units_seeing_one_buy_at_once_buy_it_once` (fails without the claim).
 - **A buy through a router other than Jupiter is valued at the SOL it spent in the same transaction** (Nov 25 late).
   Trading-bot routers (FLASHX8D, 6Vo3245e, term9YPb ...) swap SOL into the coin's quote token and buy with it in one
   transaction; the quote token was unpriced unless a float, and the buy skipped (`its buy has no SOL value`): since Nov 23,
