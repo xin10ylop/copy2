@@ -25,8 +25,11 @@ EXITS = {
 # (Dec 4, the owner: "has it tried 2x for example or it found that 1.5 is the best?": the quick exit's neighbours, take profit x timer,
 # nothing else; "t1.5/120" is "quick" again)
 for tp_ in (1.5, 2.0, 2.5, 3.0):
-    for tm_ in (60, 120, 300):
-        EXITS[f"t{tp_:g}/{tm_}"] = (tp_, None, tm_, None, None, "never", None)
+    for tm_ in (60, 120, 300, None):
+        # (and the owner: "maybe 1 fixed sell pressure should be applied, and try with and without timer": wallet 4's sell pressure,
+        # 5 more sales than buys in 60 s from 30 s, on each; "none" = no timer, the copy held to its take profit or the 30 min end)
+        for ps_ in (None, (5, 60, 30)):
+            EXITS[f"t{tp_:g}/{tm_ or 'none'}" + ("+p" if ps_ else "")] = (tp_, None, tm_, None, ps_, "never", None)
 
 
 def first(m):
