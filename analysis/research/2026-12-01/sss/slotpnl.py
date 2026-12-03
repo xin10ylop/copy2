@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+# slotpnl.py (`sss find slots`; Dec 3, the owner: "give me the total pnl of the live setting after the 1.3x, at 0.25 sol stakes and 0.5
+# and 1 sol over the whole tape"): the pick slots AS THEY RUN, read from their live configs (wallet, buy floor, coin kinds, take profit,
+# timer, sell pressure, daily stop), replayed on sss find's saved raw coins over every saved day: one coin at a time per slot, a coin
+# another slot holds is skipped (the units skip each other's coins), no new buy once a slot's day (UTC) is down its daily stop (scaled
+# with the stake). Each copy's SOL at 0.25 / 0.5 / 1 SOL: the copies are valued at 0.5 SOL on the curve with our buy in it, and scaled;
+# the round trip's 0.0064 SOL charged in full at every stake. The same with the old 1.5x take profit beside it.
+# NOT a test: the slots were picked on these same days (in-sample). The honest number is sss find rolling's (picked on the days before).
+#   sudo /opt/rugsnipe/rvenv/bin/python -I slotpnl.py FIND_DIR [/etc/rugsnipe]
+import collections, datetime as dt, glob, json, os, pickle, sys, tomllib
+import numpy as np
+
+F = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"
+BIG = 10 ** 9; COST = 0.0064; SOLQ, WSOL = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
+STAKES = (0.25, 0.5, 1.0)
+
+SLOTS = {}
+for f in sorted(glob.glob(os.path.join(ETC, "long-p[0-9][0-9].toml"))):
+    cf = tomllib.load(open(f, "rb")); n = os.path.basename(f)[5:-5]
+    for k in ("trail", "follow_early_s"):
+        if cf.get(k): sys.exit(f"{n}: {k} set; this replay knows take profit, timer and sell pressure only")
+    if cf.get("stall_s") or cf.get("stop") or cf.get("follow_its_sell"): sys.exit(f"{n}: stall / stop / its sale set; not replayed here")
+    SLOTS[cf["copy_wallet"]] = dict(name=n, min_sol=float(cf.get("min_sol", 0.5)), stake=float(cf.get("stake_sol", 0.25)),
+                                    tp=float(cf.get("take_profit") or 0) or None, tm=int(cf.get("max_hold_s") or 0) or None,
+                                    ps=tuple(cf.get("sell_pressure") or ()) or None, cap=1 + float(cf.get("max_premium", 0.5)),
+                                    dstop=float(cf.get("daily_stop_sol", 0.5)), sol=cf.get("copy_sol_coins", True),
+                                    tok=cf.get("copy_token_coins", True))
+if not SLOTS: sys.exit(f"no long-pNN.toml in {ETC}")
+
+REACHED = {SOLQ, WSOL}
+for f in sorted(glob.glob(os.path.join(ETC, "long*.toml"))):
+    try: cf = tomllib.load(open(f, "rb"))
+    except Exception: continue
+    n = os.path.basename(f)[:-5]; REACHED.update(cf.get("floats") or [])
+    try:
+        for l in open(os.path.join(cf.get("state_dir") or f"/var/lib/rugsnipe-{n}", "closed.jsonl")):
+            try: p = json.loads(l)
+            except Exception: continue
+            if not p.get("paper") and p.get("quote_mint"): REACHED.add(p["quote_mint"])
+    except OSError: pass
+
+
+def first(m):
+    i = np.flatnonzero(m); return int(i[0]) if len(i) else None
+
+
+def sale(c, tp, tm, ps):
+    """the index of the trade our sale fills on (rolling.py's sale, take profit / timer / sell pressure only), and the rule"""
+    pr, ar, slr, nr = c["pr"], c["ar"], c["slr"], c["nr"]; end = nr - 1
+
+    def ex(i):
+        return BIG if i is None else min(int(np.searchsorted(slr, slr[i] + 1, "left")), end)
+    od = c.get("od"); pc = BIG
+    if ps is not None and od is not None and len(od) == nr:
+        net = np.concatenate([[0], np.cumsum(od < 0) - np.cumsum(od > 0)]); lo = np.searchsorted(ar, ar - ps[1], side="left")
+        pc = ex(first((net[1:] - net[lo] >= ps[0]) & (ar >= ps[2])))
+    R = (("take profit", BIG if tp is None else ex(first(pr >= tp))), ("timer", BIG if tm is None else ex(first(ar >= tm))),
+         ("sell pressure", pc), ("end", end))
+    i = min(v for _, v in R)
+    return i, next(k for k, v in R if v == i)
+
+
+# every buy of the slots' wallets that a slot would try, with its sale under both take profits (the stake does not change when we sell)
+B = []; STK = None
+for d in sorted(glob.glob(os.path.join(F, "part_*"))):
+    p = os.path.join(d, "copies.pkl")
+    if not os.path.exists(p): continue
+    with open(p, "rb") as fh: S = pickle.load(fh)
+    STK = STK or S["stake"]
+    try: QUOTE = json.load(open(os.path.join(d, "quotes.json")))
+    except Exception: QUOTE = {}
+    for c in S["copies"]:
+        s = SLOTS.get(c["wallet"])
+        if s is None or "pr" not in c or c.get("refused") or c.get("solcoin") is None or c["sol"] < s["min_sol"] - 1e-9: continue
+        if not (s["sol"] if c["solcoin"] else s["tok"]): continue
+        if not (c["solcoin"] or QUOTE.get(c["mint"]) in REACHED): continue
+        if float(c.get("prem") or 1.0) > s["cap"] + 1e-9: continue
+        row = dict(w=c["wallet"], mint=c["mint"], t=float(c["t"]), day=int(c["day"]))
+        for lab, tp in (("live", s["tp"]), ("1.5x", 1.5)):
+            i, why = sale(c, tp, s["tm"], s["ps"])
+            row[lab] = (float(c["vr"][i]), max(float(c["ar"][i]), 1.0), why)
+        B.append(row)
+    del S
+    print(f"   read {os.path.basename(d)}: {len(B):,} buys so far", file=sys.stderr, flush=True)
+B.sort(key=lambda r: r["t"])
+if not B: sys.exit("no buy of the slots' wallets in the saved coins")
+day = lambda d: dt.datetime.fromtimestamp(d * 86400, dt.timezone.utc).strftime("%b %d")
+days = sorted({r["day"] for r in B})
+
+
+def run(lab, stake):
+    """the 20 slots together, as the units trade: SOL by day and by slot, copies, sold by"""
+    held = {}; busy = {}; dsum = collections.defaultdict(float); per_day = collections.defaultdict(float)
+    per_slot = collections.defaultdict(lambda: [0.0, 0]); why = collections.Counter(); n = 0
+    for r in B:
+        w = r["w"]; s = SLOTS[w]
+        if busy.get(w, 0) > r["t"]: continue                                   # (one coin at a time)
+        if held.get(r["mint"], 0) > r["t"]: continue                            # (another slot holds this coin)
+        if dsum[(w, r["day"])] <= -s["dstop"] / s["stake"] * stake + 1e-12: continue   # (its daily stop, scaled with the stake)
+        vr, hold, wy = r[lab]
+        v = (vr + COST) / STK * stake - COST                                    # (valued at STK with the round trip in it)
+        busy[w] = held[r["mint"]] = r["t"] + hold
+        dsum[(w, r["day"])] += v; per_day[r["day"]] += v; per_slot[w][0] += v; per_slot[w][1] += 1; why[wy] += 1; n += 1
+    return per_day, per_slot, why, n
+
+
+print(f"SSS FIND SLOTS: the {len(SLOTS)} pick slots as they run now (their configs in {ETC}), replayed on sss find's saved coins, "
+      f"{day(days[0])} to {day(days[-1])} ({len(days)} days); one coin at a time per slot, the slots skip each other's coins, each slot's "
+      f"daily stop scaled with the stake; the round trip {COST} SOL at every stake. NOT a test: the slots were picked on these days.")
+L = {(lab, st): run(lab, st) for lab in ("live", "1.5x") for st in STAKES}
+print(f"\n   {'':32s} | " + " | ".join(f"{f'{st:g} SOL a copy':>24s}" for st in STAKES))
+for lab, name in (("live", "LIVE (take profit %s)" % sorted({f'{s["tp"]:g}x' for s in SLOTS.values()})), ("1.5x", "the old 1.5x, the rest the same")):
+    cells = []
+    for st in STAKES:
+        pd_, _, _, n = L[(lab, st)]; tot = sum(pd_.values()); up = sum(v > 0 for v in pd_.values())
+        cells.append(f"{tot:+9.2f} SOL, {up:2d} of {len(pd_)} up")
+    print(f"   {name[:32]:32s} | " + " | ".join(f"{c:>24s}" for c in cells))
+pd_, ps_, why, n = L[("live", 0.25)]
+print(f"   copies: {n:,} (live); sold by " + ", ".join(f"{k} {v / n:.0%}" for k, v in why.most_common()))
+print(f"\n   LIVE by day (UTC), SOL at 0.25 / 0.5 / 1:")
+for d in days:
+    print(f"   {day(d)}  " + "  ".join(f"{L[('live', st)][0].get(d, 0.0):+8.2f}" for st in STAKES))
+print(f"\n   LIVE by slot, SOL at 0.25 (copies):")
+for w, s in sorted(SLOTS.items(), key=lambda x: x[1]["name"]):
+    v, k = ps_.get(w, [0.0, 0]); print(f"   {s['name']}  {w[:8]}  {v:+7.2f}  ({k})")
+print("\n   Read it as an upper bound: picked on these days, and at 1 SOL our buy moves the curve more than at the 0.5 SOL the copies were "
+      "valued at (this scales them), so 1 SOL is flattered more. The honest forecast is sss find rolling's, on days before each pick.")

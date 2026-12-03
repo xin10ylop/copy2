@@ -96,6 +96,10 @@ if [ "$1" = find ]; then
     done
     sudo $P $S/finddetail.py $FD show | sudo tee $FD/detail.txt; exit 0
   fi
+  if [ "$2" = slots ]; then   # (Dec 3, the owner: "give me the total pnl of the live setting after the 1.3x, at 0.25 sol stakes and 0.5
+    # and 1 sol over the whole tape": the pick slots as their configs run them, on the saved raw coins; a few minutes, no tape read)
+    sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/slotpnl.py $FD /etc/rugsnipe | sudo tee $FD/slots.txt; exit 0
+  fi
   if [ "$2" = rolling ]; then   # (Dec 4, the owner: "maybe our search is wrong ... build it": no setup fitted to any wallet; a few fixed
     # exits for all; each day the wallets ranked on the days before it only, the top N scored that day; on the saved raw coins)
     if [ "$3" = show ]; then
@@ -453,6 +457,7 @@ THE FIXED SETUP (CLAUDE.md, top; no model anywhere):
                      sss find detail [N]: the top N PASS with max drawdown and hold times)
   sss find forward   does the way sss find picks wallets work on days it never saw (the last 2 days held out; show = again;
                      tp = the second run: only setups whose take profit hits 0.8+ a day)
+  sss find slots     the pick slots as they run now (their configs), SOL at 0.25 / 0.5 / 1 a copy over the saved days (in-sample)
   sss find rolling   no setup per wallet: fixed exits, the wallets picked each day on the days before it only (show = again)
   sss pick [N]       today's top N (20) on the rolling test's exit (tp 1.5x, 120 s, sell pressure), from the last sss find rolling
   sss recent 24 W..  before any deploy: bought buyable coins in the last 24 h, not quiet, no fast seller
