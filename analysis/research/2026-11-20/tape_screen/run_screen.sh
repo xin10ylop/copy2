@@ -71,8 +71,12 @@ if [ "$1" = find ]; then
   FD=$D/find; RD=$D/rich; S=~ops/rugsnipe/analysis/research/2026-12-01/sss
   if [ "$2" = show ]; then
     if systemctl is-active --quiet rugsnipe-find; then   # (Dec 4: while it runs, the parts done so far, ranked)
-      echo "STILL RUNNING: $(sudo head -n 1 $FD/find.txt 2>/dev/null). The parts done so far:"
-      sudo /opt/rugsnipe/rvenv/bin/python -I $S/findrank.py $FD $RD/rich_top.json
+      st=$(sudo head -n 1 $FD/find.txt 2>/dev/null)
+      case "$st" in
+        *"sss rich first"*) echo "STILL RUNNING, step 1 of 3 (sss rich): $(sudo tail -n 1 $FD/rich.log 2>/dev/null)" ;;
+        *"reading the tape"*) echo "STILL RUNNING, step 2 of 3 (one read of the tape for every candidate): $(sudo tail -n 1 $FD/units.txt 2>/dev/null)" ;;
+        *) echo "STILL RUNNING, step 3 of 3 ($st). The parts done so far:"; sudo /opt/rugsnipe/rvenv/bin/python -I $S/findrank.py $FD $RD/rich_top.json ;;
+      esac
     elif sudo grep -q '^progress' $FD/find.txt 2>/dev/null; then   # (stopped before its end: the parts it finished, ranked)
       echo "STOPPED BEFORE ITS END at: $(sudo head -n 1 $FD/find.txt). The parts it finished:"
       sudo /opt/rugsnipe/rvenv/bin/python -I $S/findrank.py $FD $RD/rich_top.json
