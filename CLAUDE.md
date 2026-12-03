@@ -352,6 +352,13 @@ Wallet 4's strategies:
   2pLugeBD (a twin of p09: the same coins at the same times); left out: EgYa22bN (p14's twin), 3XeFcZKS (38%). **p18 and p20 stopped**,
   no candidate left (#23 and below about +0.00 without their best 5). A swapped slot's old trades moved to `closed-MMDDHHMM.jsonl`.
   Running: qqq, p02, p03, p05 .. p17, p19 (16 slots).
+  **Dec 3 night (Dec 4 ~01:00 box time): the slots at take profit 1.2x** (the owner on p02: "something is wrong check": with tp 1.3x
+  of ITS price and our price allowed up to 1.5x its, 20 of the slots' 66 buys of the evening filled at 1.3x+ its price and sold at once,
+  -0.09 SOL net; 28 buys refused at the cap, -0.02). `sss find rolling` with the reach fix (`cb1a4c5`) and the cap / own-price variants
+  (`ab7d0cc`), top 20 by days up kept 3 days: tp from OUR price -4.35 (holding an expensive entry for +30% loses), caps 1.1 / 1.2 / 1.25x
+  +11.13 / +11.59 / +13.29 against the running +13.54 (no gain: kept the 1.5x cap); and take profit 1.1x +22.76 (9 of 9), 1.15x +18.95,
+  **1.2x +18.91 (8 of 9; +17.24 the run before)**, 1.25x +14.06, 1.3x +13.54 (6 of 9; +20.00 the run before, the one that moved), 1.4x
+  +10.43, 1.5x -9.49. 1.2x from the 1.1-1.25x block that held in both runs, with twice 1.1x's margin over the 0.0064 SOL round trip.
   **Dec 4 evening, the checklist on the 20 (`sss recent 24`):** p13 (4EsYuWFZ, 50% sold within 10 s) and p17 (3XeFcZKS, 38%) failed, p15
   (EgYa22bN) is a twin of p14 (5Y5nsbGf: the same coins at the same minute): replaced by the reserves that passed, H7CtzZ2s, 8274EUKE,
   9EyPAMyQ. p01 / p03 / p04 (BRVfmx2r, 2aawnyky, 5q72uEZW) are one trader too (kept: the slots skip each other's coins, so only one buys).
