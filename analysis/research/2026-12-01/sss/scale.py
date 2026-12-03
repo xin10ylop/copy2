@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+# scale.py (`sss find rolling scale`; Dec 4, the owner: "what if we copy hundreds, and accumulate small tp, 1.2 ... think deeply"): how far
+# down the ranking does the edge reach? On every part's rolling.json (no tape): each test day the wallets ranked on the days before it
+# only (days up, then SOL without the best 5; or SOL without the best 5 alone), the list kept 1 or 3 days (every start averaged), and
+# for each band of the ranking (1-10, 11-20, 21-50, 51-100, 101-200, 201-400) what its wallets made that day: SOL a wallet a day, the
+# share of wallet-days up, and the copies a day. The top N's total is the bands added up. Against the same number at random.
+# NOT counted: the units skip each other's coins (two of our wallets on one coin = one copy), so a wide list's total is an upper bound;
+# a wallet the bot cannot see (another key signs its buys, p15) counts here as if it could.
+#   python3 -I scale.py FIND_DIR [EXIT]       (EXIT: t1.2/120+p by default)
+import glob, json, os, sys
+
+F = sys.argv[1]; EXK = sys.argv[2] if len(sys.argv) > 2 else "t1.2/120+p"; W = {}; STAKE = 0.25
+for f in sorted(glob.glob(os.path.join(F, "part_*", "rolling.json"))):
+    try: d = json.load(open(f)); W.update(d["wallets"]); STAKE = d.get("stake", STAKE)
+    except Exception: pass
+if not W: sys.exit("no part has rolling.json yet: sss find rolling")
+START, MINC = 4, 20
+days = sorted({int(d) for r in W.values() for D in r["ex"].values() for d in D}); test = days[START:]; nT = len(test)
+BANDS = [(1, 10), (11, 20), (21, 50), (51, 100), (101, 200), (201, 400)]
+FC = {}
+
+
+def ranked(D, rank):
+    if (D, rank) in FC: return FC[(D, rank)]
+    o = []
+    for w, r in W.items():
+        ex = r["ex"].get(EXK) or {}
+        vals = [v for d, L in ex.items() if int(d) < D for v in L]
+        if len(vals) < MINC: continue
+        s = sorted(vals); per = [sum(L) for d, L in ex.items() if int(d) < D and L]
+        wo5 = sum(s[:-5]); dup = sum(x > 0 for x in per) / len(per) if len(per) >= 3 else None
+        if rank == "dup" and dup is None: continue
+        o.append((w, (dup, wo5) if rank == "dup" else wo5))
+    o.sort(key=lambda x: x[1], reverse=True); FC[(D, rank)] = [w for w, _ in o]; return FC[(D, rank)]
+
+
+def day_of(w, D):
+    L = (W[w]["ex"].get(EXK) or {}).get(str(D), []); return sum(L), len(L)
+
+
+print(f"HOW FAR DOWN THE RANKING THE EDGE REACHES: exit {EXK}, {len(W)} wallets, {nT} test days, {STAKE:g} SOL a copy, one copy at a time each, "
+      f"the full round trip charged. Each test day the wallets ranked on the days BEFORE it only. Per band of the ranking: SOL a wallet a day, "
+      f"days up (the band's total that day), copies a wallet a day. A band carries an edge while its SOL a wallet a day stays clearly over random's.")
+for rank, lab in (("dup", "days up, then SOL without the best 5"), ("wo5", "SOL without the best 5")):
+    for K in (1, 3):
+        print(f"\n   ranked by {lab}, the list kept {K} day{'s' if K > 1 else ''}:")
+        print(f"   {'band':>9s} | {'SOL a wallet a day':>18s} | {'band SOL, 9 days':>16s} | {'days up':>7s} | {'copies a wallet a day':>21s} | {'top N total SOL':>15s}")
+        cum = 0.0
+        for lo, hi in BANDS:
+            S = [0.0] * nT; n_ = 0; c_ = 0
+            for ph in range(K):
+                p = []
+                for i, D in enumerate(test):
+                    if i == 0 or i % K == ph % K: p = ranked(D, rank)[lo - 1:hi]
+                    for w in p:
+                        s, c = day_of(w, D); S[i] += s / K; c_ += c / K
+                    n_ += len(p) / K
+            if n_ == 0: print(f"   {f'{lo}-{hi}':>9s} | no wallet"); continue
+            tot = sum(S); cum += tot
+            print(f"   {f'{lo}-{hi}':>9s} | {tot / n_:+18.4f} | {tot:+16.2f} | {sum(x > 0 for x in S):3d} of {nT} | {c_ / n_:21.1f} | {cum:+15.2f}")
+# random: the average eligible wallet a day (the same for every band)
+a = []; c = []
+for D in test:
+    ws = ranked(D, "wo5")
+    if ws:
+        a.append(sum(day_of(w, D)[0] for w in ws) / len(ws)); c.append(sum(day_of(w, D)[1] for w in ws) / len(ws))
+print(f"\n   AT RANDOM (any eligible wallet): {sum(a) / len(a):+.4f} SOL a wallet a day, {sum(x > 0 for x in a)} of {len(a)} days up, "
+      f"{sum(c) / len(c):.1f} copies a wallet a day")
+print("   READ IT: the edge reaches as far as the bands stay positive on most days. The top N total is an upper bound (our units skip each "
+      "other's coins, and this counts wallets the bot cannot see). A wide list needs one bot process for all its wallets (one feed), not one each.")
