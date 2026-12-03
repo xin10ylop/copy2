@@ -24,9 +24,11 @@ for w, r in W.items():
     per = {int(d): sum(L) for d, L in ex.items() if L}
     if len(per) < 3: continue
     s = sorted(vals); last = max(per)
-    kd = {k: (len([v for L in r["ex"].get(f"{EXK}|{k}", {}).values() for v in L]),
-              sum(v for L in r["ex"].get(f"{EXK}|{k}", {}).values() for v in L)) for k in ("sol", "tok")}
-    wy = r.get("why") or {}; nw = sum(wy.values()) or 1
+    # (rolling.py saves the coin kinds apart for t1.5/120+p only: for another exit the columns show "-", not 0)
+    kd = {k: ((len([v for L in r["ex"][f"{EXK}|{k}"].values() for v in L]), sum(v for L in r["ex"][f"{EXK}|{k}"].values() for v in L))
+              if f"{EXK}|{k}" in r["ex"] else None) for k in ("sol", "tok")}
+    # (rolling.py keeps which rule sold each copy for t1.5/120+p only: for another exit no "sold by", rather than 1.5x's)
+    wy = (r.get("why") or {}) if EXK == "t1.5/120+p" else {}; nw = sum(wy.values()) or 1
     R.append(dict(why={k: wy.get(k, 0) / nw for k in ("take profit", "timer", "sell pressure", "end")} if wy else None, kd=kd, wallet=w, dup=sum(x > 0 for x in per.values()) / len(per), ndays=len(per), up=sum(x > 0 for x in per.values()),
                   sol=sum(vals), wo5=sum(s[:-5]), n=len(vals), last=last, recent=sum(per.get(d, 0) for d in days[-3:]),
                   quiet=last < days[-2]))
@@ -40,10 +42,10 @@ print(f"\n   {'#':>3s} {'wallet':44s} {'days up':>8s} {'copies':>6s} {'SOL':>7s}
 for i, x in enumerate(act[:N + 10]):
     if i == N: print("   --- reserves (if one of the top fails the checklist) ---")
     print(f"   {i + 1:3d} {x['wallet']:44s} {x['up']:3d} of {x['ndays']:<2d} {x['n']:6d} {x['sol']:+7.2f} {x['wo5']:+10.2f} {x['recent']:+11.2f} {day(x['last']):>9s} | "
-          f"{x['kd']['sol'][0]:12d} {x['kd']['sol'][1]:+9.2f} | {x['kd']['tok'][0]:14d} {x['kd']['tok'][1]:+9.2f} | "
+          + "".join((f"{x['kd'][k][0]:{w}d} {x['kd'][k][1]:+9.2f} | " if x['kd'][k] else f"{'-':>{w + 10}s} | ") for k, w in (("sol", 12), ("tok", 14)))
           + ("         " + "  ".join(f"{x['why'][k]:4.0%}" for k in ("take profit", "timer", "sell pressure", "end")) if x["why"] else ""))
 S_ = [x for x in act[:N]]
-print(f"\n   THE TOP {N} TOGETHER, each kind copied alone (one copy at a time): SOL coins {sum(x['kd']['sol'][0] for x in S_)} copies "
+if all(x["kd"]["sol"] for x in S_): print(f"\n   THE TOP {N} TOGETHER, each kind copied alone (one copy at a time): SOL coins {sum(x['kd']['sol'][0] for x in S_)} copies "
       f"{sum(x['kd']['sol'][1] for x in S_):+.2f} SOL; token coins {sum(x['kd']['tok'][0] for x in S_)} copies {sum(x['kd']['tok'][1] for x in S_):+.2f} SOL "
       f"(over all the saved days, which also picked them: the day by day test of each kind is in sss find rolling show)")
 WQ = [x for x in act[:N] if x["why"]]
