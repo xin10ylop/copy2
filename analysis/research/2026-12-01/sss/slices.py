@@ -41,8 +41,11 @@ if not HAS_OD and not any("press" in (c.get("dec") or {}) for c in C[:20000] if 
     sys.exit("these copies were saved before sss recorded sell pressure (Dec 2 20:46 UTC): any exit with it would be scored as if it "
              "never fired. Run sss first (it saves each trade's side), then this again.")
 FOLLOW = ("never", "always", "early", "60s", "after60", "under1.5")
-DIMS = (MODELS, TPS, TRAILS, TIMERS, STALLS, PRESS, FOLLOW); SHAPE = tuple(len(d) for d in DIMS); NV = int(np.prod(SHAPE))
-DNAME = ("model", "take profit", "trail", "timer", "stall", "sell pressure", "its sale followed")
+# (Dec 4, the owner: "should we add stoploss as a variable to test in the combinations too?": the bot's `stop`, a sale when the price
+# falls to this multiple of the price its buy left; none or 0.8x / 0.7x / 0.6x / 0.5x)
+STOPS = (None, 0.8, 0.7, 0.6, 0.5)
+DIMS = (MODELS, TPS, TRAILS, TIMERS, STALLS, PRESS, FOLLOW, STOPS); SHAPE = tuple(len(d) for d in DIMS); NV = int(np.prod(SHAPE))
+DNAME = ("model", "take profit", "trail", "timer", "stall", "sell pressure", "its sale followed", "stop loss")
 FLOORS = (0.5, 0.75, 1.0, 1.3, 2.0, 3.0, 5.0); KINDS = ("token", "SOL", "both"); CAPS = (1.1, 1.25, 1.5)
 
 
@@ -52,13 +55,14 @@ def lab(dim, x):
     if dim == 2: return "none" if x is None else f"{x[0]:g}x/{int(x[1] * 100)}%"
     if dim in (3, 4): return "none" if x is None else f"{x} s"
     if dim == 5: return "off" if x is None else f"{x[0]} in {x[1]} s"
+    if dim == 7: return "none" if x is None else f"{x:g}x"
     return {"never": "never", "always": "always", "early": "early (30-290 s, <1.5x)", "60s": "within 60 s", "after60": "after 60 s",
             "under1.5": "under 1.5x"}[x]
 
 
 def vname(vi):
     ix = np.unravel_index(vi, SHAPE)
-    return "; ".join(f"{DNAME[k]} {lab(k, DIMS[k][ix[k]])}" for k in range(7))
+    return "; ".join(f"{DNAME[k]} {lab(k, DIMS[k][ix[k]])}" for k in range(8))
 
 
 def first(m):
@@ -100,27 +104,29 @@ def grid(c):
          np.array([BIG if x is None else ex(first(ar >= x)) for x in TIMERS], np.int64),
          np.array([BIG if x is None else ex(first((pk >= prem) & (ar - lasthi >= x))) for x in STALLS], np.int64),
          np.array([pcut(x) for x in PRESS], np.int64),
-         np.array([fo[x] for x in FOLLOW], np.int64)]
+         np.array([fo[x] for x in FOLLOW], np.int64),
+         np.array([BIG if x is None else ex(first(pr <= x)) for x in STOPS], np.int64)]
 
     def live(L):
-        m, tp, tr, tm, st, ps, fl_ = L
+        m, tp, tr, tm, st, ps, fl_, sl = L
         if fl_ is None: fx = BIG
         elif fl_ == "always": fx = fo["always"]
         else: fx = ex(fi) if fi is not None and fl_[0] <= ar[fi] < fl_[1] and pr[fi] < fl_[2] else BIG
         return min(BIG if m is None else mcut(*m), BIG if tp is None else ex(first(pr >= tp)),
                    BIG if tr is None else ex(first((pk >= tr[0]) & (pr <= (1 - tr[1]) * pk))), BIG if tm is None else ex(first(ar >= tm)),
-                   BIG if st is None else ex(first((pk >= prem) & (ar - lasthi >= st))), pcut(ps), fx, end)
+                   BIG if st is None else ex(first((pk >= prem) & (ar - lasthi >= st))), pcut(ps), fx,
+                   BIG if sl is None else ex(first(pr <= sl)), end)
     return g, end, live
 
 
 def all_idx(g, end):
     m_ = np.ix_(*g); idx = m_[0]
-    for k in range(1, 7): idx = np.minimum(idx, m_[k])
+    for k in range(1, 8): idx = np.minimum(idx, m_[k])
     return np.minimum(idx.ravel(), end)
 
 
 def one_idx(g, end, vi):
-    ix = np.unravel_index(vi, SHAPE); return min(min(int(g[k][ix[k]]) for k in range(7)), end)
+    ix = np.unravel_index(vi, SHAPE); return min(min(int(g[k][ix[k]]) for k in range(8)), end)
 
 
 # ---- the units, their live exits, the quote tokens our routes reach
@@ -143,7 +149,8 @@ def live_exit(cf, hyb, solcoin):
     tr = cf.get("trail") or None; tr = tuple(tr) if tr else None
     fo = "always" if cf.get("follow_its_sell") else ((cf["follow_early_s"][0], cf["follow_early_s"][1], float(cf.get("follow_early_below", 1.5)))
                                                        if cf.get("follow_early_s") else None)
-    return (hyb, tp, tr, tm, st, ps, fo)
+    sl = float(g("stop", 0.0)) or None
+    return (hyb, tp, tr, tm, st, ps, fo, sl)
 
 
 UNITS = []; REACHED = {SOLQ, WSOL}

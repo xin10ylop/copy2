@@ -42,8 +42,11 @@ if not HAS_OD and not any("press" in (c.get("dec") or {}) for c in C[:20000] if 
     sys.exit("these copies were saved before sss recorded sell pressure (Dec 2 20:46 UTC): any exit with it would be scored as if it "
              "never fired. Run sss first (it saves each trade's side), then this again.")
 FOLLOW = ("never", "always", "early", "60s", "after60", "under1.5")
-DIMS = (MODELS, TPS, TRAILS, TIMERS, STALLS, PRESS, FOLLOW); SHAPE = tuple(len(d) for d in DIMS); NV = int(np.prod(SHAPE))
-DNAME = ("model", "take profit", "trail", "timer", "stall", "sell pressure", "its sale followed")
+# (Dec 4, the owner: "should we add stoploss as a variable to test in the combinations too?": the bot's `stop`, a sale when the price
+# falls to this multiple of the price its buy left; none or 0.8x / 0.7x / 0.6x / 0.5x)
+STOPS = (None, 0.8, 0.7, 0.6, 0.5)
+DIMS = (MODELS, TPS, TRAILS, TIMERS, STALLS, PRESS, FOLLOW, STOPS); SHAPE = tuple(len(d) for d in DIMS); NV = int(np.prod(SHAPE))
+DNAME = ("model", "take profit", "trail", "timer", "stall", "sell pressure", "its sale followed", "stop loss")
 NOMODEL = np.arange(NV) < NV // len(MODELS)   # (the grid's first block: no model)
 
 
@@ -53,13 +56,14 @@ def lab(dim, x):
     if dim == 2: return "none" if x is None else f"{x[0]:g}x/{int(x[1] * 100)}%"
     if dim in (3, 4): return "none" if x is None else f"{x} s"
     if dim == 5: return "off" if x is None else f"{x[0]} in {x[1]} s"
+    if dim == 7: return "none" if x is None else f"{x:g}x"
     return {"never": "never", "always": "always", "early": "early (30-290 s, <1.5x)", "60s": "within 60 s", "after60": "after 60 s",
             "under1.5": "under 1.5x"}[x]
 
 
 def vname(vi):
     ix = np.unravel_index(vi, SHAPE)
-    return "; ".join(f"{DNAME[k]} {lab(k, DIMS[k][ix[k]])}" for k in range(7))
+    return "; ".join(f"{DNAME[k]} {lab(k, DIMS[k][ix[k]])}" for k in range(8))
 
 
 def first(m):
@@ -101,19 +105,21 @@ def grid(c, stake):
          np.array([BIG if x is None else ex(first(ar >= x)) for x in TIMERS], np.int64),
          np.array([BIG if x is None else ex(first((pk >= prem) & (ar - lasthi >= x))) for x in STALLS], np.int64),
          np.array([pcut(x) for x in PRESS], np.int64),
-         np.array([fo[x] for x in FOLLOW], np.int64)]
+         np.array([fo[x] for x in FOLLOW], np.int64),
+         np.array([BIG if x is None else ex(first(pr <= x)) for x in STOPS], np.int64)]
     m_ = np.ix_(*g); idx = m_[0]
-    for k in range(1, 7): idx = np.minimum(idx, m_[k])
+    for k in range(1, 8): idx = np.minimum(idx, m_[k])
     v = c["vr"][np.minimum(idx.ravel(), end)].astype(np.float64) / STAKE * stake
 
     def live(L):
-        m, tp, tr, tm, st, ps, fl_ = L
+        m, tp, tr, tm, st, ps, fl_, sl = L
         if fl_ is None: fx = BIG
         elif fl_ == "always": fx = fo["always"]
         else: fx = ex(fi) if fi is not None and fl_[0] <= ar[fi] < fl_[1] and pr[fi] < fl_[2] else BIG
         i = min(BIG if m is None else mcut(*m), BIG if tp is None else ex(first(pr >= tp)),
                 BIG if tr is None else ex(first((pk >= tr[0]) & (pr <= (1 - tr[1]) * pk))), BIG if tm is None else ex(first(ar >= tm)),
-                BIG if st is None else ex(first((pk >= prem) & (ar - lasthi >= st))), pcut(ps), fx, end)
+                BIG if st is None else ex(first((pk >= prem) & (ar - lasthi >= st))), pcut(ps), fx,
+                   BIG if sl is None else ex(first(pr <= sl)), end)
         return float(c["vr"][i]) / STAKE * stake
     return v, live
 
@@ -137,7 +143,8 @@ def live_exit(cf, hyb, solcoin):
     tr = cf.get("trail") or None; tr = tuple(tr) if tr else None
     fo = "always" if cf.get("follow_its_sell") else ((cf["follow_early_s"][0], cf["follow_early_s"][1], float(cf.get("follow_early_below", 1.5)))
                                                        if cf.get("follow_early_s") else None)
-    return (hyb, tp, tr, tm, st, ps, fo)
+    sl = float(g("stop", 0.0)) or None
+    return (hyb, tp, tr, tm, st, ps, fo, sl)
 
 
 class Acc:
@@ -175,13 +182,14 @@ def near(seq, x, key=lambda a: a):
 
 def live_ix(L):
     """the live exit's place on the grid (approx = one of its settings is not on the grid: the nearest is used)"""
-    m, tp, tr, tm, st, ps, fl_ = L; ap = False
+    m, tp, tr, tm, st, ps, fl_, sl = L; ap = False
     i0, a = near(MODELS, m, lambda a: a[0] * 10 + a[1]); ap |= a
     i1, a = near(TPS, tp); ap |= a
     i2, a = near(TRAILS, tr, lambda a: a[0] * 10 + a[1]); ap |= a
     i3, a = near(TIMERS, tm); ap |= a
     i4, a = near(STALLS, st); ap |= a
     i5, a = near(PRESS, ps, lambda a: a[0] * 1000 + a[1]); ap |= a
+    i7, a = near(STOPS, sl); ap |= a
     if fl_ is None: f = "never"
     elif fl_ == "always": f = "always"
     elif tuple(fl_) == (30, 290, 1.5): f = "early"
@@ -190,7 +198,7 @@ def live_ix(L):
     elif fl_[0] == 0: f = "under1.5"
     else: f = "early"
     ap |= f not in ("never", "always", "early") or (f == "early" and tuple(fl_) != (30, 290, 1.5))
-    return int(np.ravel_multi_index((i0, i1, i2, i3, i4, i5, FOLLOW.index(f)), SHAPE)), ap
+    return int(np.ravel_multi_index((i0, i1, i2, i3, i4, i5, FOLLOW.index(f), i7), SHAPE)), ap
 
 
 RP = "the live exit replayed on the tape"
@@ -203,7 +211,7 @@ def table(acc, lab_, L):
     say(f"         {'the live exit (' + ('real result' if lab_ == 'REAL' else 'its config') + ')':34s} {la:+8.3f} | {lb:+8.3f} | {la + lb:+8.3f}"
         + ("   (a setting of it is not on the grid: the rows change the nearest)" if ap else ""))
     say(f"         {RP:34s} {sa[li]:+8.3f} | {sb[li]:+8.3f} | {sa[li] + sb[li]:+8.3f}")
-    for k in range(7):
+    for k in range(8):
         for j, x in enumerate(DIMS[k]):
             if j == ix[k]: continue
             t = list(ix); t[k] = j; vi = int(np.ravel_multi_index(tuple(t), SHAPE)); d = sa[vi] + sb[vi] - (sa[li] + sb[li])

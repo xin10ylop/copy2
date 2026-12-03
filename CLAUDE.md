@@ -7,7 +7,8 @@ decides: not a wallet's own profit, not a test on every copy at once, not a numb
 
 **A. The running bots, every 3-4 days: `sss units`** (about 10 minutes; `sss units show` prints it again). It reads the tape once
 for our wallets' coins only, every trade raw, no model, and prints THE REVIEW, the same six sections every time:
-1. what to copy and how to sell (buy size x coin kind x price cap x every exit), one copy at a time as the bot, picked on the
+1. what to copy and how to sell (buy size x coin kind x price cap x every exit: take profit, trail, timer, stall, sell pressure, its
+   sale followed, and since Dec 4 the stop loss, the bot's `stop`: 201,600 exits), one copy at a time as the bot, picked on the
    first half of the days, judged on the UNSEEN second half, in SOL; `a)` = the bot as it runs now;
 2. its exit alone, on its real trades when it has 30+;
 3. the bot as it runs now, day by day;

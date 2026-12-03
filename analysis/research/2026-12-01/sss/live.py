@@ -38,12 +38,13 @@ def live_exit(cf, solcoin):
     tr = cf.get("trail") or None; tr = tuple(tr) if tr else None
     fo = "always" if cf.get("follow_its_sell") else ((cf["follow_early_s"][0], cf["follow_early_s"][1], float(cf.get("follow_early_below", 1.5)))
                                                        if cf.get("follow_early_s") else None)
-    return tp, tr, tm, st, ps, fo
+    sl = float(g("stop", 0.0)) or None   # (Dec 4: the bot's stop, a multiple of the price its buy left)
+    return tp, tr, tm, st, ps, fo, sl
 
 
 def replay(c, hyb, L):
     """the unit's rules on a saved copy (land.py's): the sale index"""
-    tp, tr, tm, st, ps, fo = L
+    tp, tr, tm, st, ps, fo, sl = L
     pr, ar, slr, nr = c["pr"], c["ar"], c["slr"], c["nr"]; end = nr - 1; prem = float(c.get("prem") or 1.0); d_ = c.get("dec") or {}
     pk = np.maximum.accumulate(pr); newhi = np.concatenate([[True], pk[1:] > pk[:-1]]); lasthi = np.maximum.accumulate(np.where(newhi, ar, -1e9))
     R = []
@@ -53,6 +54,7 @@ def replay(c, hyb, L):
             pkf = pk[si] / prem; ka = first(pkf >= hyb[1]); kb = first(sc > hyb[0])
             if kb is not None and (ka is None or kb < ka): R.append(int(si[kb]))
     if tp is not None: R.append(first(pr >= tp))
+    if sl is not None: R.append(first(pr <= sl))
     if tr is not None: R.append(first((pk >= tr[0]) & (pr <= (1 - tr[1]) * pk)))
     if tm is not None: R.append(first(ar >= tm))
     if st is not None: R.append(first((pk >= prem) & (ar - lasthi >= st)))

@@ -73,6 +73,9 @@ if [ "$1" = find ]; then
     if systemctl is-active --quiet rugsnipe-find; then   # (Dec 4: while it runs, the parts done so far, ranked)
       echo "STILL RUNNING: $(sudo head -n 1 $FD/find.txt 2>/dev/null). The parts done so far:"
       sudo /opt/rugsnipe/rvenv/bin/python -I $S/findrank.py $FD $RD/rich_top.json
+    elif sudo grep -q '^progress' $FD/find.txt 2>/dev/null; then   # (stopped before its end: the parts it finished, ranked)
+      echo "STOPPED BEFORE ITS END at: $(sudo head -n 1 $FD/find.txt). The parts it finished:"
+      sudo /opt/rugsnipe/rvenv/bin/python -I $S/findrank.py $FD $RD/rich_top.json
     else sudo cat $FD/find.txt 2>/dev/null || echo "not run yet: sss find"; fi
     exit 0
   fi
