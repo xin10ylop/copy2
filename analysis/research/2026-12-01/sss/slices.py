@@ -14,7 +14,7 @@
 import collections, datetime as dt, glob, gzip, json, os, pickle, subprocess, sys, time, tomllib
 import numpy as np
 
-DAYS = bool(os.environ.get("DAYS")); MAXOPEN = [int(x) for x in os.environ.get("MAXOPEN", "").split(",") if x]; UNREACH = os.environ.get("UNREACH") or ""; REACH = UNREACH == "reach"; OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; TAPE = sys.argv[3] if len(sys.argv) > 3 else "/var/lib/rugsnipe-tape"
+DAYS = bool(os.environ.get("DAYS")); CANDS = os.environ.get("CANDS"); MAXOPEN = [int(x) for x in os.environ.get("MAXOPEN", "").split(",") if x]; UNREACH = os.environ.get("UNREACH") or ""; REACH = UNREACH == "reach"; OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; TAPE = sys.argv[3] if len(sys.argv) > 3 else "/var/lib/rugsnipe-tape"
 T0 = time.time(); BIG = 10 ** 9; SOLQ, WSOL = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
 
 
@@ -159,7 +159,12 @@ for f in sorted(glob.glob(os.path.join(ETC, "long*.toml"))):
     except OSError: pass
     if cf.get("copy_wallet") and (os.environ.get("ALL_UNITS") or subprocess.run(["systemctl", "is-active", "--quiet", "rugsnipe-" + n]).returncode == 0):
         UNITS.append((n, cf))
+if CANDS:   # (sss find: the candidates from sss rich, each at 0.25 SOL, one open; qqq as it runs, the calibration)
+    UNITS = [(f"cand-{w[:8]}", dict(copy_wallet=w, stake_sol=0.25, max_open=1, min_sol=0.5, copy_sol_coins=True, copy_token_coins=True,
+                                    max_premium=0.5, take_profit=3.0, max_hold_s=420, stall_s=240)) for w in json.load(open(CANDS))] \
+            + [(n, cf) for n, cf in UNITS if n == "long"]
 UW = {cf["copy_wallet"] for _, cf in UNITS}
+RES = []
 
 # each token coin's quote token (quotes.json, as sss proof keeps it; the units' wallets' coins it lacks read from the tape once)
 QF = os.path.join(OUT, "quotes.json")
@@ -205,6 +210,20 @@ def sim(items, mo):
         if len(held) >= mo: continue
         held.append(t + max(h, 1.0)); k = 0 if a else 1; tot[k] += v; n[k] += 1
     return tot, n
+
+
+def sim_vals(items, mo):
+    """as sim, keeping each bought copy's SOL by half and each day's SOL"""
+    held = []; V = [[], []]; PD = collections.defaultdict(float); last = 0
+    for t, h, v, a in sorted(items):
+        held = [e for e in held if e > t]
+        if len(held) >= mo: continue
+        held.append(t + max(h, 1.0)); V[0 if a else 1].append(v); PD[int(t // 86400)] += v
+    return V, PD
+
+
+def wo2(v):
+    v = sorted(v); k = max(1, round(0.02 * len(v))); return sum(v[:-k]) if len(v) > k else float("nan")
 
 
 def fmt(r): return f"{r[0][0]:+7.3f} | {r[0][1]:+7.3f} SOL ({r[1][0]} | {r[1][1]} bought)"
@@ -293,21 +312,33 @@ for n, cf in UNITS:
     A = sim(items(cur, None), mo)
     say(f"      a) live:             {fmt(A)}   {sdesc(*cur)}, its live exit")
     # b) each slice with the live exit, one at a time; picked on half 1
-    bs = max(SL, key=lambda s: sim(items(s, None), mo)[0][0]); B = sim(items(bs, None), mo)
+    MINN = 20 if CANDS else 10   # (a slice buying under MINN copies on half 1 is never picked: buying nothing "beats" a loss)
+    def pick1(r): return r[0][0] if r[1][0] >= MINN else -1e18
+    bs = max(SL, key=lambda s: pick1(sim(items(s, None), mo))); B = sim(items(bs, None), mo)
     say(f"      b) best slice:       {fmt(B)}   {sdesc(*bs)}, its live exit")
     # c) each slice's best exit on half 1 (every buy counted), then the slices compared one at a time on half 1
     best = None
     for s in SL:
         vi = int(np.argmax(acc[s][0])); r = sim(items(s, vi), mo)
-        if best is None or r[0][0] > best[2][0][0]: best = (s, vi, r)
+        if best is None or pick1(r) > pick1(best[2]): best = (s, vi, r)
     s_, vi, R = best
     say(f"      c) best of both:     {fmt(R)}   {sdesc(*s_)}; {vname(vi)}")
+    if CANDS and n.startswith("cand-"):   # (the fixed setup's pass: positive on BOTH halves without its best 2%, 20+ copies a half)
+        V, PD = sim_vals(items(s_, vi), mo); w_ = [wo2(V[0]), wo2(V[1])]; up = sum(x > 0 for x in PD.values())
+        ok = min(len(V[0]), len(V[1])) >= 20 and w_[0] > 0 and w_[1] > 0
+        RES.append(dict(wallet=w, h1=R[0][0], h2=R[0][1], n1=len(V[0]), n2=len(V[1]), wo1=w_[0], wo2=w_[1], up=up, days=len(PD),
+                        slice=sdesc(*s_), exit=vname(vi), last=max(c["t"] for c in rows), ok=ok, fl=s_[0], kind=s_[1], cap=s_[2]))
+        say(f"      -> {'PASS' if ok else 'FAIL'}: without its best 2% {w_[0]:+.3f} | {w_[1]:+.3f} SOL, {up} of {len(PD)} days up")
+        continue
     # (Dec 3: a slice that buys under 10 copies in a half is no switch: buying nothing "beats" a losing unit)
     ch = [(lab_, x) for lab_, x in (("b", B), ("c", R)) if x[0][0] > A[0][0] and x[0][1] > A[0][1] and min(x[1]) >= 10]
     if ch:
         lab_, x = max(ch, key=lambda z: z[1][0][1])
         say(f"      -> SWITCH to {lab_}" + ("" if x[1][1] >= 20 else f"   (only {x[1][1]} bought in the second half: thin)"))
     else: say("      -> KEEP it as it is")
+if CANDS:
+    try: json.dump(RES, open(os.path.join(OUT, "find.json"), "w"))
+    except OSError: pass
 if UNREACH:
     say(f"\n   {'quote token':44s} {'copies':>7s} {'won':>5s} {'half 1':>8s} {'half 2':>8s} {'total':>8s}   units")
     for q, x in sorted(TOK.items(), key=lambda kv: -(kv[1][0] + kv[1][1])):

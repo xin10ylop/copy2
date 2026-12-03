@@ -12,7 +12,8 @@ import numpy as np
 
 TAPE, OUT = sys.argv[1], sys.argv[2]; ETC = sys.argv[3] if len(sys.argv) > 3 else "/etc/rugsnipe"
 PJ = sys.argv[4] if len(sys.argv) > 4 else "/var/lib/rugsnipe-screen/sss/prices.json"
-STAKE, COST, PMAX, FLOOR, MAXN, MAXAGE = 0.5, 0.0064, 1.5, 0.1, 1500, 1800      # (sss's)
+STAKE, COST, PMAX, MAXN, MAXAGE = 0.5, 0.0064, 1.5, 1500, 1800      # (sss's)
+FLOOR = float(os.environ.get("FLOOR", 0.1)); WL = os.environ.get("WALLETS")   # (sss find: the candidates' list, a JSON list of addresses)
 SOLQ, WSOL = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
 OURW = "Eao8T2Pk2aDzPWUFCA8si7oWd5ndFKfnX3HjYMpERst6"
 os.makedirs(OUT, exist_ok=True); T0 = time.time()
@@ -29,14 +30,14 @@ try:
         if su and v and v.get("usdPrice") and v.get("decimals") is not None: RATE[q] = v["usdPrice"] / su * 1e9 / 10 ** v["decimals"]
     json.dump(pr, open(os.path.join(OUT, "prices.json"), "w"))
 except Exception as ex: prog(f"no prices ({ex!r}): SOL coins only")
-UW = set()
-for f in sorted(glob.glob(os.path.join(ETC, "long*.toml"))):
+UW = set(json.load(open(WL))) if WL else set()
+for f in ([] if WL else sorted(glob.glob(os.path.join(ETC, "long*.toml")))):
     try: cf = tomllib.load(open(f, "rb"))
     except Exception: continue
     n = os.path.basename(f)[:-5]
     if cf.get("copy_wallet") and (os.environ.get("ALL_UNITS") or subprocess.run(["systemctl", "is-active", "--quiet", "rugsnipe-" + n]).returncode == 0):
         UW.add(cf["copy_wallet"])
-prog(f"{len(UW)} wallets of running units; {len(RATE) - 1} quote tokens priced")
+prog(f"{len(UW)} wallets ({'the list given' if WL else 'of running units'}), buys of {FLOOR:g}+ SOL; {len(RATE) - 1} quote tokens priced")
 
 
 def rows():

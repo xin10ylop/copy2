@@ -62,6 +62,45 @@ if [ "$1" = w4sol ]; then
   sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I analysis/research/2026-12-01/sss/w4sol.py $O | sudo tee $O/w4sol.txt
   exit 0
 fi
+if [ "$1" = find ]; then
+  # (Dec 3, the fixed setup's step 2; the owner: "build it, and lets make sure it is accurate, test it on qqq live trades"): the top N
+  # (default 100) of sss rich's copyable list, made anew when older than 24 h; their coins read raw from the tape in parts of 25
+  # wallets (units.py, buys of 0.5+ SOL), each through every buy size x coin kind x price cap x exit, one copy at a time at 0.25 SOL
+  # (slices.py CANDS); a PASS = its setup positive on both halves without its best 2%, 20+ copies a half (findrank.py). Part 0 also
+  # carries wallet 4: qqq as it runs, the calibration against its live trades (land.py). `sss find show` prints it again.
+  FD=$D/find; RD=$D/rich; S=~ops/rugsnipe/analysis/research/2026-12-01/sss
+  if [ "$2" = show ]; then sudo cat $FD/find.txt 2>/dev/null || echo "not run yet: sss find"; exit 0; fi
+  N=${2:-100}
+  for u in $U rugsnipe-units rugsnipe-rich; do if systemctl is-active --quiet $u; then echo "$u is running and both would not fit the memory: wait, then sss find"; exit 1; fi; done
+  if ! systemctl is-active --quiet rugsnipe-find; then
+    sudo install -d -m 755 $FD; sudo rm -rf $FD/part_*
+    sudo systemd-run --unit=rugsnipe-find --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c '
+      FD=$1; RD=$2; N=$3; S=$4; P="/opt/rugsnipe/rvenv/bin/python -I"
+      if [ ! -s $RD/rich_top.json ] || [ $(stat -c %Y $RD/rich_top.json) -lt $(( $(date +%s) - 86400 )) ]; then
+        echo "progress 0 min: sss rich first (its list is missing or 24+ h old)" > $FD/find.txt; mkdir -p $RD
+        $P $S/rich.py $RD /var/lib/rugsnipe-tape /etc/rugsnipe > $FD/rich.log 2>&1 || exit 1
+      fi
+      $P -c "import json,sys; L=[x[\"wallet\"] for x in json.load(open(sys.argv[1]))][:int(sys.argv[2])]
+for k in range(0, len(L), 25):
+    import os; d=os.path.join(sys.argv[3], \"part_%d\" % (k // 25)); os.makedirs(d, exist_ok=True)
+    json.dump(L[k:k+25], open(os.path.join(d, \"cands.json\"), \"w\"))
+    json.dump(L[k:k+25] + ([\"H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg\"] if k == 0 else []), open(os.path.join(d, \"wallets.json\"), \"w\"))" $RD/rich_top.json $N $FD
+      for d in $FD/part_*; do
+        echo "progress: $(basename $d) of $(ls -d $FD/part_* | wc -l): reading the tape" > $FD/find.txt
+        WALLETS=$d/wallets.json FLOOR=0.5 $P $S/units.py /var/lib/rugsnipe-tape $d /etc/rugsnipe > $d/units.txt 2>&1 || continue
+        echo "progress: $(basename $d): the test" > $FD/find.txt
+        CANDS=$d/cands.json $P $S/slices.py $d /etc/rugsnipe /var/lib/rugsnipe-tape > $d/what.txt 2>&1
+        if [ $(basename $d) = part_0 ]; then   # (qqq: its rules unchanged since Dec 1 15:41 UTC, the hybrid off; and every trade the tape has)
+          SINCE=1796139660 $P $S/land.py $d /etc/rugsnipe long > $d/land.txt 2>&1; $P $S/land.py $d /etc/rugsnipe long > $d/land_all.txt 2>&1; fi
+      done
+      $P $S/findrank.py $FD $RD/rich_top.json > $FD/find.txt 2>&1' _ $FD $RD $N $S || exit 1
+  fi
+  echo "sss find: the top $N of sss rich, raw, every filter, in the background (an hour or more); Ctrl+C stops watching only: sss find show"
+  sleep 5
+  while systemctl is-active --quiet rugsnipe-find; do echo "$(date '+%H:%M') $(sudo head -n 1 $FD/find.txt 2>/dev/null | cut -c1-100)"; sleep 60; done
+  sudo cat $FD/find.txt
+  exit 0
+fi
 if [ "$1" = rich ]; then
   # every wallet ranked by its OWN realized SOL (../../2026-12-01/sss/rich.py, about 20-30 minutes); in the background, after any
   # running sss (the two would not fit the memory together); `sss rich` again prints it once done
@@ -71,7 +110,7 @@ if [ "$1" = rich ]; then
     sudo cat $R/rich.txt; echo "(made $(( ($(date +%s) - $(sudo stat -c %Y $R/rich.txt)) / 60 )) min ago; sss rich new to make it again)"; exit 0; fi
   sudo install -d -m 755 $R
   sudo systemd-run --unit=rugsnipe-rich --collect -q -p MemoryMax=10G -p Nice=19 /bin/bash -c 'while systemctl is-active --quiet rugsnipe-screen; do sleep 60; done
-    exec /opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-12-01/sss/rich.py $1 /var/lib/rugsnipe-tape /etc/rugsnipe $2' _ $R $D/sss_wide || exit 1
+    exec /opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-12-01/sss/rich.py $1 /var/lib/rugsnipe-tape /etc/rugsnipe' _ $R || exit 1
   echo "the rich list started in the background$(systemctl is-active --quiet $U && echo ', after the running sss'); about 20-30 minutes. A closed window loses nothing: sss rich when back."
   exit 0
 fi
@@ -281,7 +320,7 @@ THE FIXED SETUP (CLAUDE.md, top; no model anywhere):
   sss units          the running bots, every 3-4 days: our wallets' coins raw, every test, the six-part review (sss units show)
   sss live [H]       between reviews: each bot's last H hours (48) of real trades against its tape, NORMAL or not
   sss rich           new wallets, step 1: the candidates (the wallets that make the most themselves, a copy can follow)
-  sss find           new wallets, step 2: the test on their raw data (TO BUILD)
+  sss find [N]       new wallets, step 2: the top N (100) of sss rich, their raw data through every filter, PASS / FAIL (sss find show)
   sss recent 24 W..  before any deploy: bought buyable coins in the last 24 h, not quiet, no fast seller
 TXT
   exit 0

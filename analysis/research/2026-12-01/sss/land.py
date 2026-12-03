@@ -15,7 +15,7 @@ import datetime as dt, glob, json, os, pickle, re, subprocess, sys, tomllib
 import numpy as np
 
 OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; ONLY = sys.argv[3] if len(sys.argv) > 3 else None
-BIG = 10 ** 9; HYB_SINCE = 1796118540   # the hybrid live, Dec 1 09:49 UTC
+SINCE = float(os.environ.get("SINCE", 0)); BIG = 10 ** 9; HYB_SINCE = 1796118540   # the hybrid live, Dec 1 09:49 UTC
 with open(os.path.join(OUT, "copies.pkl"), "rb") as f: S = pickle.load(f)
 STAKE = S["stake"]
 COP = {}
@@ -107,6 +107,7 @@ for n, cf in units:
         try: p = json.loads(l)
         except Exception: continue
         if p.get("paper") or p.get("dropped") or not p.get("closed_ms"): continue
+        if (p.get("seen_ms") or 0) / 1000 < SINCE: continue   # (SINCE: only trades made under the rules it runs now)
         nreal += 1
         cands = COP.get((w, p.get("mint")))
         if not cands: continue
