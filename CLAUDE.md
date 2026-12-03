@@ -337,6 +337,12 @@ Wallet 4's strategies:
   0.25 SOL, one open, daily stop 0.5** (top 20 by days up: +24.34 SOL, up 9 of 9 days, re-ranked daily; kept 3 days +16.86, 8 of 9; kept 7
   days +7.30, 6 of 9: **the list is re-ranked every ~3 days**). Not proven live; the "one shared exit" of the Never again list was an
   untested exit put on every bot, this one is the thing the rolling test measured. Running: qqq, p01 .. p20.
+  **Since Dec 3 evening: the 20 slots at take profit 1.3x** (the rest unchanged: 120 s, sell pressure [5, 60, 30]; the owner: "have we
+  tested 1.3 and 1.4x? ... 1.25?"). `sss find rolling` with take profit 1.1-3x, and the round trip charged in full at 0.25 SOL (0.0064 SOL;
+  the copies are valued at 0.5 and scaled, which had halved it and flattered every number above, `c9d889c`): top 20 by days up, the list
+  kept 3 days, 9 unseen days: 1.1x +22.36, 1.15x +19.81, 1.2x +17.24, 1.25x +15.17, **1.3x +20.00 (8 of 9; kept 1 day +20.54, 9 of 9;
+  kept 7 +14.88, 8 of 9)**, 1.4x +11.20, 1.5x +2.59 (6 of 9), 2x+ negative (all with pressure). 1.1-1.3x is one plateau; 1.3x from it for
+  the room a bigger win leaves for live latency and fees (+0.075 SOL gross a win against 1.1x's +0.025).
   **Dec 4 evening, the checklist on the 20 (`sss recent 24`):** p13 (4EsYuWFZ, 50% sold within 10 s) and p17 (3XeFcZKS, 38%) failed, p15
   (EgYa22bN) is a twin of p14 (5Y5nsbGf: the same coins at the same minute): replaced by the reserves that passed, H7CtzZ2s, 8274EUKE,
   9EyPAMyQ. p01 / p03 / p04 (BRVfmx2r, 2aawnyky, 5q72uEZW) are one trader too (kept: the slots skip each other's coins, so only one buys).
