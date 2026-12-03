@@ -17,7 +17,9 @@ for our wallets' coins only, every trade raw, no model, and prints THE REVIEW, t
 6. live against the tape (our buys, our sales, the rules replayed).
 "Without its best 2%" = without its best 2% of copies in that half, AT MOST 5 (Dec 4: 2% of rgk's and rst's ~830 / ~380 copies a
 half was 8-17 coins, which no meme-coin copy survives; Nov 29 had found the same). The rules: a bot CHANGES only when a pick beats `a)`
-on the unseen half and is positive on both halves without its best 2%, with 20+ copies in each half; it STOPS
+on the unseen half and is positive on both halves without its best 2%, with 20+ copies in each half and +5% of the stake a copy on the
+unseen half (Dec 4, the owner on rgk's ~830 copies a half: "they trade too much, its bad": an edge of +3% a copy is eaten by live
+costs over the tape; the same holds for a candidate's PASS); it STOPS
 when nothing is positive on the unseen half; a float is dropped when its copies lose on both halves, added only when positive on
 both with 20+ copies. Between reviews: `sss live` (a bot NOT NORMAL for its tape, or negative after 20 trades, stops).
 
