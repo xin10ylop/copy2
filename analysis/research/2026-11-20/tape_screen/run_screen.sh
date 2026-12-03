@@ -79,11 +79,28 @@ if [ "$1" = find ]; then
     else sudo cat $FD/find.txt 2>/dev/null || echo "not run yet: sss find"; fi
     exit 0
   fi
+  if [ "$2" = retest ]; then   # (Dec 4, the owner: "it doesnt matter since we get the raw coins first": the tests again on the raw coins
+    # every finished part saved, no tape read: a new filter or exit (the stop loss) on what was already read)
+    for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss find retest"; exit 1; fi; done
+    sudo systemd-run --unit=rugsnipe-find --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c '
+      FD=$1; RD=$2; S=$3; P="/opt/rugsnipe/rvenv/bin/python -I"
+      for d in $FD/part_*; do
+        [ -s $d/copies.pkl ] || continue
+        echo "progress: retest $(basename $d) (the saved raw coins, no tape read)" > $FD/find.txt
+        CANDS=$d/cands.json $P $S/slices.py $d /etc/rugsnipe /var/lib/rugsnipe-tape > $d/what.txt 2>&1
+        if [ $(basename $d) = part_0 ]; then SINCE=1796139660 $P $S/land.py $d /etc/rugsnipe long > $d/land.txt 2>&1; $P $S/land.py $d /etc/rugsnipe long > $d/land_all.txt 2>&1; fi
+      done
+      $P $S/findrank.py $FD $RD/rich_top.json > $FD/find.txt 2>&1' _ $FD $RD $S || exit 1
+    echo "sss find retest: every finished part's saved raw coins through the tests again (stop loss included), no tape read; sss find show when done"
+    sleep 5; while systemctl is-active --quiet rugsnipe-find; do echo "$(date '+%H:%M') $(sudo head -n 1 $FD/find.txt | cut -c1-90)"; sleep 60; done
+    sudo cat $FD/find.txt; exit 0
+  fi
   if [ "$2" = new ]; then sudo rm -f $RD/rich_top.json; shift; fi   # (sss find new: sss rich made again first, whatever its age)
   N=${2:-100000}   # (every wallet of sss rich's list for sss find: copyable, made money itself, 40+ coins; a number tests only that many)
   for u in $U rugsnipe-units rugsnipe-rich; do if systemctl is-active --quiet $u; then echo "$u is running and both would not fit the memory: wait, then sss find"; exit 1; fi; done
   if ! systemctl is-active --quiet rugsnipe-find; then
-    sudo install -d -m 755 $FD; sudo rm -rf $FD/part_*
+    # (the last run's parts, raw coins included, kept in prev/ instead of deleted: sss find retest can be pointed back at them)
+    sudo install -d -m 755 $FD; sudo rm -rf $FD/prev; sudo mkdir -p $FD/prev; sudo sh -c "mv $FD/part_* $FD/find.txt $FD/prev/ 2>/dev/null; true"
     sudo systemd-run --unit=rugsnipe-find --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c '
       FD=$1; RD=$2; N=$3; S=$4; P="/opt/rugsnipe/rvenv/bin/python -I"
       if [ ! -s $RD/rich_top.json ] || [ $(stat -c %Y $RD/rich_top.json) -lt $(( $(date +%s) - 86400 )) ]; then
@@ -334,7 +351,8 @@ THE FIXED SETUP (CLAUDE.md, top; no model anywhere):
   sss live [H]       between reviews: each bot's last H hours (48) of real trades against its tape, NORMAL or not
   sss rich           new wallets, step 1: the candidates (the wallets that make the most themselves, a copy can follow)
   sss find           new wallets, step 2: every candidate of sss rich (copyable, made money itself, 20+ testable buys a half), raw,
-                     every filter, PASS / FAIL (sss find show: the result, or the parts done so far; sss find new: sss rich again first)
+                     every filter, PASS / FAIL (sss find show: the result, or the parts done so far; sss find new: sss rich again first;
+                     sss find retest: the tests again on the raw coins already read, no tape read, minutes)
   sss recent 24 W..  before any deploy: bought buyable coins in the last 24 h, not quiet, no fast seller
 TXT
   exit 0
