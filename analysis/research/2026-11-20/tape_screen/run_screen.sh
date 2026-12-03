@@ -3,7 +3,8 @@
 # "so we dont have many sss ... isnt it just simply check the best wallets over the whole tape, with the fixed landing blocks,
 # then the hybrid model and full exit engineering, without timer, and then evaluate wallets?"):
 #   sss what     WHAT each running unit should copy (buy size, token / SOL coins, premium) and its exit, by SOL, one coin at a time (../../2026-12-01/sss/slices.py)
-#   sss units    only our wallets' coins, raw, no model, then every test (search, best, table, what, land)
+#   sss units    THE REVIEW of the running units (the fixed setup, every 3-4 days): our wallets' coins raw, no model, then every
+#                test and one print: what to copy and how to sell, the exit, by day, max_open, the floats, live against the tape
 #   sss tests    every test on the saved copies in one go: search, best, table, what, land
 #   sss live     the last 48 h of real trades on the tape: normal for the tape, or something wrong (dead coins, exits, the wallet)
 #   sss land     live against the tape: the buy price, the SOL at the bot's sale moments, its rules replayed against its real exits
@@ -126,7 +127,23 @@ if [ "$1" = units ]; then
   # into $D/units), then every test on it in a row: search, best, table, what, land. `sss units show` = the decisions again;
   # the full outputs: sudo cat /var/lib/rugsnipe-screen/units/{search,best,table,what,land}.txt
   UO=$D/units
-  if [ "$2" = show ]; then sudo grep -hE '^   long|-> |EXIT:|SAME SALE|^these copies' $UO/best.txt $UO/what.txt $UO/land.txt 2>/dev/null || echo "not run yet"; exit 0; fi
+  review() {   # (Dec 3, the fixed setup: every running unit's review in one print, the same sections every time)
+    sudo test -s $UO/what.txt || { echo "not run yet: sss units"; return; }
+    echo "=== 1. WHAT TO COPY AND HOW TO SELL (one copy at a time; half 1 | half 2 = UNSEEN, SOL; a = as it runs now) ==="
+    sudo grep -hE '^   long|a\) live|b\) best|c\) best|-> ' $UO/what.txt
+    echo; echo "=== 2. ITS EXIT ALONE, picked on half 1 (real trades if 30+, else the tape) ==="
+    sudo grep -hE '^   long|picked on half 1|-> ' $UO/best.txt
+    echo; echo "=== 3. BY DAY, as it runs now ==="
+    sudo grep -hE '^   long|days up' $UO/days.txt
+    echo; echo "=== 4. HOW MANY COINS AT ONCE (max_open) ==="
+    sudo grep -vE '^progress|^WHAT EACH|^$|Done in' $UO/maxopen.txt
+    echo; echo "=== 5. THE FLOATS: copies paid with each token we can buy | the tokens we cannot buy ==="
+    sudo grep -vE '^progress|^WHAT EACH|^THE TOKEN|^$|Done in' $UO/tokens.txt
+    sudo grep -E '^   all ' $UO/unreach.txt
+    echo; echo "=== 6. LIVE AGAINST THE TAPE ==="
+    sudo grep -hE '^   long|SAME SALE|EXIT:' $UO/land.txt
+  }
+  if [ "$2" = show ]; then review; exit 0; fi
   if systemctl is-active --quiet $U; then echo "sss is running and both would not fit the memory: wait for it (sss show), then sss units"; exit 1; fi
   if ! systemctl is-active --quiet rugsnipe-units; then
     sudo mkdir -p $UO
@@ -137,7 +154,11 @@ if [ "$1" = units ]; then
       $P $S/realsearch.py $1 /etc/rugsnipe > $1/best.txt 2>&1
       TABLE=1 $P $S/realsearch.py $1 /etc/rugsnipe > $1/table.txt 2>&1
       $P $S/slices.py $1 /etc/rugsnipe /var/lib/rugsnipe-tape > $1/what.txt 2>&1
-      $P $S/land.py $1 /etc/rugsnipe > $1/land.txt 2>&1' _ $UO || exit 1
+      $P $S/land.py $1 /etc/rugsnipe > $1/land.txt 2>&1
+      DAYS=1 $P $S/slices.py $1 /etc/rugsnipe /var/lib/rugsnipe-tape > $1/days.txt 2>&1
+      MAXOPEN=1,2,3,5 $P $S/slices.py $1 /etc/rugsnipe /var/lib/rugsnipe-tape > $1/maxopen.txt 2>&1
+      UNREACH=reach $P $S/slices.py $1 /etc/rugsnipe /var/lib/rugsnipe-tape > $1/tokens.txt 2>&1
+      UNREACH=1 $P $S/slices.py $1 /etc/rugsnipe /var/lib/rugsnipe-tape > $1/unreach.txt 2>&1' _ $UO || exit 1
   fi
   echo "our wallets' coins only, raw, no model, then every test, in the background; Ctrl+C stops watching only: sss units show when done"
   sleep 5
@@ -146,8 +167,8 @@ if [ "$1" = units ]; then
     sleep 60
   done
   sudo tail -n 1 $UO/units.txt
-  echo "=== THE DECISIONS (full outputs: sudo cat $UO/table.txt and the others) ==="
-  sudo grep -hE '^   long|-> |EXIT:|SAME SALE|^these copies' $UO/best.txt $UO/what.txt $UO/land.txt 2>/dev/null
+  review
+  echo "(again: sss units show; every table in full: sudo cat $UO/{what,best,days,maxopen,tokens,unreach,land,table}.txt)"
   exit 0
 fi
 if [ "$1" = tests ]; then

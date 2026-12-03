@@ -1,5 +1,35 @@
 # CLAUDE.md: guide for agents working in copy2 (wallet 4, Rafinhaaaaaa)
 
+## THE FIXED SETUP (Dec 3; the owner: "so in the future we dont get lost like today and things get messy")
+
+Every decision about a wallet or a bot goes through this, in this order, with these commands (the Frankfurt box). Nothing else
+decides: not a wallet's own profit, not a test on every copy at once, not a number on the days a setting was picked on.
+
+**A. The running bots, every 3-4 days: `sss units`** (about 10 minutes; `sss units show` prints it again). It reads the tape once
+for our wallets' coins only, every trade raw, no model, and prints THE REVIEW, the same six sections every time:
+1. what to copy and how to sell (buy size x coin kind x price cap x every exit), one copy at a time as the bot, picked on the
+   first half of the days, judged on the UNSEEN second half, in SOL; `a)` = the bot as it runs now;
+2. its exit alone, on its real trades when it has 30+;
+3. the bot as it runs now, day by day;
+4. how many coins at once (`max_open` 1 / 2 / 3 / 5);
+5. the floats: the copies paid with each token we can buy, and the total of those we cannot;
+6. live against the tape (our buys, our sales, the rules replayed).
+The rules: a bot CHANGES only when a pick beats `a)` on the unseen half with 20+ copies in each half and most days up; it STOPS
+when nothing is positive on the unseen half; a float is dropped when its copies lose on both halves, added only when positive on
+both with 20+ copies. Between reviews: `sss live` (a bot NOT NORMAL for its tape, or negative after 20 trades, stops).
+
+**B. New wallets: three steps, never fewer.**
+1. Candidates: `sss rich` (the wallets that make the most themselves, a copy can follow). A candidate only, never a decision.
+2. The test: the top ~100 through A's test on their raw data, each at 0.25 SOL with its best setup; a pass = positive on the
+   unseen half, 20+ copies a half, most days up, positive without its best 2% (`sss find`: TO BUILD, Dec 3).
+3. A third block: 2-3 days later the same wallets with the same setups on the new days; still positive, or out.
+Then the checklist (`sss recent 24 WALLET ...`: bought buyable coins in the last 24 h, not quiet, no fast seller), deploy at
+0.25 SOL with exactly the passed setup, `sss live` daily.
+
+**Never again (what went wrong on Dec 1-3):** tests on results baked in at build time (sell pressure never fired, `ca7c551`);
+one shared exit for every wallet; every copy counted when the bot holds one or two; a model judged on the days it was taught on
+or replayed without it; a rebuild for each new idea (the raw trades are saved: a new filter is a new script on them).
+
 ## What this repo is
 
 Two copied wallets, kept apart, and the bots that copy them:
@@ -256,6 +286,8 @@ Wallet 4's strategies:
   +2.48), rgk (+7.99 against +14.43), te8, t7k, rcz; qqq's real trades -3.25 against +2.32. qqq's replay now sells on the same rule as
   the bot on 99 of 125 at the same second, but the tape values its sale a slot later: its sell-pressure exits -3.64 SOL on the tape
   against +1.20 at the bot's own moments (the tape is pessimistic on fast-dump exits).
+  **Since Dec 3 night: rrr at max_open 1** (`MAXOPEN=1,2,3,5` sss what: 1 coin +1.47 | +3.18 SOL against 2's +1.39 | +3.18, half the
+  SOL tied up; for every bot but kkk more coins at once made LESS: rgk +10.23 at 1, +9.4-9.5 at 2-5).
   **Since Dec 3 night: floats NVDAx, USDC and PAID removed and sold** (the owner: "check if any token we hold is losing a lot ... we
   have low sol": plain SOL 0.97 with 8.5 SOL in floats; `UNREACH=reach` sss what, the token coins our bots can buy by the token paid in,
   each unit's live exit, half 1 | half 2 SOL: NVDAx -0.75 | -0.97 on 333 copies, USDC +0.32 | -1.54 on 204, PAID +0.10 | -0.10 on 19;
@@ -427,22 +459,7 @@ of `claude/magical-einstein-k78idp`). A code change meant to run on the box goes
 - **Never invent numbers.** Every figure in these docs has a source (a doc §, a research script, a pasted output). Keep
   it that way. When a paste and a doc disagree, the chain decides. Fetch it and check (`analysis/research/2026-10-28/`
   shows how).
-- **THE FIXED SETUP for finding and running wallets (Dec 3, the owner: "i want a fixed setup for the future"; it replaces the Dec 2
-  checklist, which it keeps as step 5).** A wallet's own profit (`sss rich`, as qqq was found) only makes the CANDIDATE list, never the
-  decision: the rich group was ranked by its own SOL, unfiltered, and its copies judged with one shared exit over every copy; its SOL-coin
-  units lost -1.37 SOL on their first day. The decision comes from OUR copies, on raw data:
-  1. **Raw data once**: every buy of 0.1+ SOL of each candidate, with every trade of the coin for 30 min after it (`units.py`).
-  2. **Every filter, per wallet**: buy size x token / SOL / both coins x price cap (63 slices) x take profit, sell pressure, timer, stall,
-     trail, its sale followed (40,320 exits); only coins our routes can buy; ONE COPY AT A TIME as the bot (its max_open), 0.25 SOL. No
-     model unless the model is in the same run (`sss units` has none).
-  3. **Picked on the first half of the days, judged on the unseen second half, by SOL**: a pass is positive on half 2 with 20+ copies in
-     each half, most days up (`DAYS=1`), still positive without its best 2%.
-  4. **A third block**: 2-3 new days later the same setup, run again, still positive on the days after the pick.
-  5. **The checklist**: bought buyable coins of its slice in the last 24 h (`sss recent`), not quiet, no fast seller (coins sold within 10 s).
-  6. **Deploy at 0.25 SOL with exactly the picked setup**, then `sss live` daily: NOT NORMAL, or negative after 20 trades = stop.
-  7. **Every 3-4 days the running units the same way** (`sss units`, then `DAYS=1`): a unit changes only when a new pick wins on the
-     unseen half; one that has no positive setup on the unseen half stops.
-  A test that has not been run on what the bot can actually buy, one copy at a time, is not a pass.
+- **Every decision about a wallet or a bot: THE FIXED SETUP at the top of this file.**
 - Be honest about losses and your own bugs. The copy bot lost −5.13 SOL live. The stuck coin was a code bug.
 
 ## Security (hard rules)
