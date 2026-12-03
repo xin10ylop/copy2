@@ -321,6 +321,8 @@ Wallet 4's strategies:
   tp, no timer, stall 240, pressure [5, 120, 30], its early sale followed, stop 0.8 (+3.79 | +1.75, dd -0.59). **ttt, t98, tgj and t7k
   stopped and disabled with KILL files** (the first three fail the pass rule; t7k: the owner, 0 trades on its new exit). Running: qqq,
   rrr, kkk, rbf, fe3, f5y, f39, f6d. The 51 units skip each other's coins (config.rs test: every config lists the other 50).
+  **Since Dec 4: rbf (BfHei4cK, `rugsnipe-long-bfh`) stopped and disabled with a KILL file** (the owner: "remove rbf": 0 trades since
+  its start on Dec 2 night, never judged by the pass rule, no first half on the tape). Running: qqq, rrr, kkk, fe3, f5y, f39, f6d.
   **Since Dec 3 night: rrr at max_open 1** (`MAXOPEN=1,2,3,5` sss what: 1 coin +1.47 | +3.18 SOL against 2's +1.39 | +3.18, half the
   SOL tied up; for every bot but kkk more coins at once made LESS: rgk +10.23 at 1, +9.4-9.5 at 2-5).
   **Since Dec 3 night: floats NVDAx, USDC and PAID removed and sold** (the owner: "check if any token we hold is losing a lot ... we
