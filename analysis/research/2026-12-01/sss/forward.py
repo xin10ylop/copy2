@@ -27,12 +27,16 @@ if len(days) < 6: sys.exit(f"{len(days)} days on the tape: too few for thirds")
 D1, D2 = days[len(days) // 3], days[2 * len(days) // 3]   # (third 1: days < D1; third 2: D1 <= day < D2; third 3: day >= D2)
 # (Dec 4, the owner: "keep 2 days and third block of unseen data": HOLD = the last HOLD days are block 3, the days before split in half)
 HOLD = int(os.environ.get("HOLD") or 0)
+# (Dec 4, the owner: "yes add it as a second run": TPMIN > 0 = the search allows only setups whose take profit sold TPMIN+ copies a day on
+# block 1, counted one copy at a time as the bot; written to FWD_JSON instead of fwd.json)
+TPMIN = float(os.environ.get("TPMIN") or 0); OUTF = os.environ.get("FWD_JSON") or "fwd.json"
 if HOLD:
     D2 = days[-HOLD]; D1 = days[(len(days) - HOLD) // 2]
     if not days[0] < D1 < D2: sys.exit(f"{len(days)} days: too few for {HOLD} unseen days and two blocks before them")
 # each coin's create time on the tape (born.py), for the coin's age at the wallet's buy
 try: BORN = json.load(open(os.environ["BORN"])) if os.environ.get("BORN") else {}
 except Exception: BORN = {}
+ND1 = len([d for d in days if d < D1]) or 1   # (the days of block 1)
 per = lambda d: 0 if d < D1 else 1 if d < D2 else 2
 say(f"progress {(time.time() - T0) / 60:.1f} min: {len(C):,} copies, {len(days)} days: blocks of {D1 - days[0]} | {D2 - D1} | {days[-1] - D2 + 1} days")
 
@@ -105,6 +109,14 @@ def all_idx(g, end):
     return np.minimum(idx.ravel(), end)
 
 
+def all_idx_tp(g, end):
+    """as all_idx, and whether the take profit is what sold it, for every exit"""
+    m_ = np.ix_(*g); idx = m_[0]
+    for k in range(1, 8): idx = np.minimum(idx, m_[k])
+    idx = np.minimum(idx, end); tpi = np.broadcast_to(m_[1], idx.shape)
+    return idx.ravel(), ((tpi == idx) & (tpi < BIG)).ravel()
+
+
 def one_idx(g, end, vi):
     ix = np.unravel_index(vi, SHAPE); return min(min(int(g[k][ix[k]]) for k in range(8)), end)
 
@@ -153,14 +165,18 @@ for wi, w in enumerate(W):
     r0 = dict(wallet=w, buys=cnt)
     if min(cnt[0], cnt[1]) < MINN:   # (no slice can buy 20 in third 1 and third 2: FAIL without a search)
         RES.append(dict(r0, ok=False, why="too few copies", n=[0, 0, 0], s=[0.0, 0.0, 0.0], wo=[float("nan")] * 3)); continue
-    acc = {s: [np.zeros(NV), np.zeros(NV)] for s in SL}; keep = []
+    acc = {s: [np.zeros(NV), np.zeros(NV)] for s in SL}; keep = []; atp = {s: np.zeros(NV, np.float32) for s in SL} if TPMIN else {}
     for c in rows:
         g, end = grid(c); p = per(c["day"]); keep.append((c, g, end, p))
         if p == 2: continue
-        v = c["vr"][all_idx(g, end)].astype(np.float64) / STAKE * STAKE_C; sc_ = bool(c["solcoin"]); prem = float(c.get("prem") or 1.0)
+        if TPMIN and p == 0: ix_, tpf = all_idx_tp(g, end)
+        else: ix_, tpf = all_idx(g, end), None
+        v = c["vr"][ix_].astype(np.float64) / STAKE * STAKE_C; sc_ = bool(c["solcoin"]); prem = float(c.get("prem") or 1.0)
         for s in SL:
             fl, kd, cap = s
-            if c["sol"] >= fl - 1e-9 and (kd == "both" or (kd == "SOL") == sc_) and prem <= cap + 1e-9: acc[s][p] += v
+            if c["sol"] >= fl - 1e-9 and (kd == "both" or (kd == "SOL") == sc_) and prem <= cap + 1e-9:
+                acc[s][p] += v
+                if tpf is not None: atp[s] += tpf
 
     def items(s, vi):
         fl, kd, cap = s; out = []
@@ -172,8 +188,17 @@ for wi, w in enumerate(W):
         return out
     best = None   # (as slices.py c): each slice's best exit on third 1 (every buy counted), then the slices one at a time on third 1
     for s in SL:
-        vi = int(np.argmax(acc[s][0])); V = sim3(items(s, vi)); k1 = sum(V[0]) if len(V[0]) >= MINN else -1e18
+        if TPMIN:   # (only the exits whose take profit sold TPMIN+ a day on block 1, every buy counted; then checked one at a time)
+            ok_ = np.flatnonzero(atp[s] >= TPMIN * ND1)
+            if not len(ok_): continue
+            vi = int(ok_[np.argmax(acc[s][0][ok_])]); t1 = [0, 0, 0]; V = sim3(items(s, vi), t1)
+            k1 = sum(V[0]) if len(V[0]) >= MINN and t1[0] >= TPMIN * ND1 else -1e18
+        else:
+            vi = int(np.argmax(acc[s][0])); V = sim3(items(s, vi)); k1 = sum(V[0]) if len(V[0]) >= MINN else -1e18
         if best is None or k1 > best[0]: best = (k1, s, vi, V)
+    if best is None or best[0] <= -1e17:
+        RES.append(dict(r0, ok=False, why="too few copies" if not TPMIN else f"no setup whose take profit hits {TPMIN:g}+ a day",
+                        n=[0, 0, 0], s=[0.0, 0.0, 0.0], wo=[float("nan")] * 3)); continue
     _, s_, vi, V = best
     tps = [0, 0, 0]; sim3(items(s_, vi), tps)
     # (the wallet itself on its coins in blocks 1-2, every buyable buy of 0.5+ SOL: the coin's age at its buy, its own SOL on the coin
@@ -199,5 +224,5 @@ for wi, w in enumerate(W):
                     nown=len(own), fast=fast / max(1, len(seen)), slice=f"buys of {s_[0]:g}+ SOL, {s_[1]} coins, our price at most {s_[2]:g}x its",
                     exit=vname(vi)))
     say(f"progress {(time.time() - T0) / 60:.1f} min: {wi + 1} of {len(W)}: {w[:8]} {why}; third 3 {sm[2]:+.3f} SOL on {n[2]}")
-json.dump(dict(thirds=[days[0], D1, D2, days[-1]], rows=RES), open(os.path.join(OUT, "fwd.json"), "w"))
+json.dump(dict(thirds=[days[0], D1, D2, days[-1]], tpmin=TPMIN, rows=RES), open(os.path.join(OUT, OUTF), "w"))
 say(f"done in {(time.time() - T0) / 60:.0f} min")

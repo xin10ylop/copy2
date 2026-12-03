@@ -6,17 +6,19 @@
 #   python3 -I fwdrank.py FIND_DIR
 import datetime as dt, glob, json, os, sys
 
-F = sys.argv[1]; R = []; TH = None
-for f in sorted(glob.glob(os.path.join(F, "part_*", "fwd.json"))):
-    try: d = json.load(open(f)); R += d["rows"]; TH = TH or d["thirds"]
+F = sys.argv[1]; FN = sys.argv[2] if len(sys.argv) > 2 else "fwd.json"; R = []; TH = None; TPMIN = 0
+for f in sorted(glob.glob(os.path.join(F, "part_*", FN))):
+    try: d = json.load(open(f)); R += d["rows"]; TH = TH or d["thirds"]; TPMIN = d.get("tpmin") or TPMIN
     except Exception: pass
 if not R: sys.exit("no part has fwd.json yet: sss find forward")
 day = lambda d: dt.datetime.fromtimestamp(d * 86400, dt.timezone.utc).strftime("%b %d")
 W4 = "H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg"
+if TPMIN: print(f"SECOND RUN: the search allowed only setups whose take profit sold {TPMIN:g}+ copies a day on block 1 (one copy at a time); "
+               f"a wallet with no such setup is out")
 print(f"SSS FIND FORWARD: does the way we pick wallets work on days it never saw? {len(R)} candidates. Block 1 {day(TH[0])}-{day(TH[1] - 1)}: "
       f"each wallet's setup picked | block 2 {day(TH[1])}-{day(TH[2] - 1)}: the pass rule and the filters | block 3 {day(TH[2])}-{day(TH[3])}: "
       f"UNSEEN. SOL at 0.25 a copy, one copy at a time, each wallet on its own picked setup.")
-T = [r for r in R if r["why"] != "too few copies"]
+T = [r for r in R if r["why"] != "too few copies" and not r["why"].startswith("no setup")]
 P = [r for r in T if r["ok"]]
 g = lambda r, k, d=None: r.get(k) if r.get(k) is not None else d
 FILTERS = [
@@ -36,7 +38,8 @@ for lab, G in FILTERS:
     if not G: print(f"   {lab:46s} {0:7d} |"); continue
     s2 = sum(r["s"][1] for r in G); s3 = sum(r["s"][2] for r in G); n3 = sum(r["n"][2] for r in G); up = sum(r["s"][2] > 0 for r in G)
     print(f"   {lab:46s} {len(G):7d} | {s2:+11.2f} {s2 / len(G):+9.3f} | {s3:+11.2f} {s3 / len(G):+9.3f} {n3:7d} {up:5d} of {len(G):<4d}")
-print(f"   ({len(R) - len(T)} candidates had under 20 buyable copies in block 1 or 2: not searched.) \"The wallet itself\" = on blocks 1-2, "
+print(f"   ({sum(r['why'] == 'too few copies' for r in R)} candidates had under 20 buyable copies in block 1 or 2: not searched; "
+      f"{sum(r['why'].startswith('no setup') for r in R)} had no setup whose take profit hits often enough.) \"The wallet itself\" = on blocks 1-2, "
       f"its own SOL on its coins at least +14% of what it put in, it sold within 10 s on at most 18% of its coins, and at most 40 coins a day.")
 print("   THE ANSWER: a filter helps only if its wallets make more SOL a wallet on block 3 than PASS alone and stay positive there. Block 3 is "
       "short: a few coins can swing one wallet, so read the groups, not single wallets.")

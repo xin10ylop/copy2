@@ -92,31 +92,36 @@ if [ "$1" = find ]; then
     done
     sudo $P $S/finddetail.py $FD show | sudo tee $FD/detail.txt; exit 0
   fi
-  if [ "$2" = forward ]; then   # (Dec 4, the owner: "build 4": does the way sss find picks wallets work on days it never saw? The tape in
-    # thirds on every part's saved raw coins (no tape read): setup picked on the first, the pass rule on the second, SOL on the third)
+  if [ "$2" = forward ]; then   # (Dec 4, the owner: "build 4": does the way sss find picks wallets work on days it never saw? On every part's
+    # saved raw coins (no tape read): the last 2 days held out, setup picked on the first half of the days before, the pass rule on the
+    # second, SOL on the held-out days. `sss find forward tp` = the second run (the owner: "yes add it as a second run"): the search
+    # allows only setups whose take profit sold 0.8+ copies a day on block 1 (TPMIN=)
+    TPA=0; ON=forward; FJ=fwd.json; W=""
+    if [ "$3" = tp ]; then TPA=${TPMIN:-0.8}; ON=forward_tp; FJ=fwd_tp.json; W=" tp"; set -- "$1" "$2" "${@:4}"; fi
     if [ "$3" = show ]; then
       if systemctl is-active --quiet rugsnipe-find; then echo "STILL RUNNING: $(sudo head -n 1 $FD/find.txt | cut -c1-90)"; fi
-      sudo cat $FD/forward.txt 2>/dev/null || echo "not run yet: sss find forward"; exit 0
+      sudo cat $FD/$ON.txt 2>/dev/null || echo "not run yet: sss find forward$W"; exit 0
     fi
-    for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss find forward"; exit 1; fi; done
+    for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss find forward$W"; exit 1; fi; done
     sudo systemd-run --unit=rugsnipe-find --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c '
-      FD=$1; S=$2; RD=$3; P="/opt/rugsnipe/rvenv/bin/python -I"; N=$(ls -d $FD/part_* | wc -l); k=0
+      FD=$1; S=$2; RD=$3; TPA=$4; ON=$5; FJ=$6; P="/opt/rugsnipe/rvenv/bin/python -I"; N=$(ls -d $FD/part_* | wc -l); k=0
       # (Dec 4, the owner: "keep 2 days and third block of unseen data ... the time he buys into coins": the last 2 days unseen, and each
       # coin s create time from the tape s create events, read once)
       if [ ! -s $FD/born.json ]; then echo "progress: forward, the coins create times (the tape s create events only)" > $FD/find.txt
         $P $S/born.py /var/lib/rugsnipe-tape $FD > $FD/born.txt 2>&1; fi
-      rm -f $FD/part_*/fwd.json
+      rm -f $FD/part_*/$FJ
       for d in $FD/part_*; do
         k=$((k + 1)); [ -s $d/copies.pkl ] || continue
-        echo "progress: forward, $(basename $d) ($k of $N; the saved raw coins, no tape read)" > $FD/find.txt
-        HOLD=${HOLD:-2} BORN=$FD/born.json $P $S/forward.py $d /etc/rugsnipe > $d/forward.txt 2>&1
-        $P $S/fwdrank.py $FD > $FD/forward.txt 2>&1
+        echo "progress: $ON, $(basename $d) ($k of $N; the saved raw coins, no tape read)" > $FD/find.txt
+        HOLD=${HOLD:-2} TPMIN=$TPA FWD_JSON=$FJ BORN=$FD/born.json $P $S/forward.py $d /etc/rugsnipe > $d/$ON.txt 2>&1
+        $P $S/fwdrank.py $FD $FJ > $FD/$ON.txt 2>&1
       done
-      $P $S/findrank.py $FD $RD/rich_top.json > $FD/find.txt 2>&1' _ $FD $S $RD || exit 1
-    echo "sss find forward: every part's saved raw coins, the tape in thirds, in the background; Ctrl+C stops watching only: sss find forward show"
+      $P $S/findrank.py $FD $RD/rich_top.json > $FD/find.txt 2>&1' _ $FD $S $RD $TPA $ON $FJ || exit 1
+    echo "sss find forward$W: every part's saved raw coins, the last 2 days held out, in the background; Ctrl+C stops watching only: sss find forward$W show"
     sleep 5; while systemctl is-active --quiet rugsnipe-find; do echo "$(date '+%H:%M') $(sudo head -n 1 $FD/find.txt | cut -c1-90)"; sleep 60; done
-    sudo cat $FD/forward.txt; exit 0
+    sudo cat $FD/$ON.txt; exit 0
   fi
+
   if [ "$2" = retest ]; then   # (Dec 4, the owner: "it doesnt matter since we get the raw coins first": the tests again on the raw coins
     # every finished part saved, no tape read: a new filter or exit (the stop loss) on what was already read)
     for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss find retest"; exit 1; fi; done
@@ -418,7 +423,8 @@ THE FIXED SETUP (CLAUDE.md, top; no model anywhere):
                      every filter, PASS / FAIL (sss find show: the result, or the parts done so far; sss find new: sss rich again first;
                      sss find retest: the tests again on the raw coins already read, no tape read, minutes;
                      sss find detail [N]: the top N PASS with max drawdown and hold times)
-  sss find forward   does the way sss find picks wallets work on days it never saw (the tape in thirds; show = again)
+  sss find forward   does the way sss find picks wallets work on days it never saw (the last 2 days held out; show = again;
+                     tp = the second run: only setups whose take profit hits 0.8+ a day)
   sss recent 24 W..  before any deploy: bought buyable coins in the last 24 h, not quiet, no fast seller
 TXT
   exit 0
