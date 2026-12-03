@@ -97,7 +97,10 @@ for k in range(0, len(L), 25):
   fi
   echo "sss find: sss rich's candidates (all of them unless a number is given), raw, every filter, in the background (hours: about 10-15 min per 25 wallets); Ctrl+C stops watching only: sss find show"
   sleep 5
-  while systemctl is-active --quiet rugsnipe-find; do echo "$(date '+%H:%M') $(sudo head -n 1 $FD/find.txt 2>/dev/null | cut -c1-100)"; sleep 60; done
+  while systemctl is-active --quiet rugsnipe-find; do   # (the step it is on; inside a step, that step's own last progress line)
+    st=$(sudo head -n 1 $FD/find.txt 2>/dev/null | cut -c1-60); in=""
+    case "$st" in *"sss rich first"*) in=$(sudo tail -n 1 $FD/rich.log 2>/dev/null) ;; *part_*) p=$(echo "$st" | grep -o 'part_[0-9]*' | head -1); in=$(sudo tail -n 1 $FD/$p/units.txt 2>/dev/null) ;; esac
+    echo "$(date '+%H:%M') $st | $(echo "$in" | cut -c1-90)"; sleep 60; done
   sudo cat $FD/find.txt
   exit 0
 fi
