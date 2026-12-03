@@ -343,6 +343,15 @@ Wallet 4's strategies:
   kept 3 days, 9 unseen days: 1.1x +22.36, 1.15x +19.81, 1.2x +17.24, 1.25x +15.17, **1.3x +20.00 (8 of 9; kept 1 day +20.54, 9 of 9;
   kept 7 +14.88, 8 of 9)**, 1.4x +11.20, 1.5x +2.59 (6 of 9), 2x+ negative (all with pressure). 1.1-1.3x is one plateau; 1.3x from it for
   the room a bigger win leaves for live latency and fees (+0.075 SOL gross a win against 1.1x's +0.025).
+  **Dec 3 evening: the slots re-picked on the exit they trade** (`sss pick 20 t1.3/120+p`; the list had been ranked on 1.5x; the owner:
+  "dont stop anything because live was negative ... but if there are duplicates okay do it or any other reason valable"). p03 and p04
+  bought the same two coins in the same second (one trader with p01: the units skip a coin only once the other has written it down):
+  **p01 and p04 stopped**, p03 (2aawnyky, the highest of the three on 1.3x) kept. Out of the 1.3x top 30: p08, p10, p11, p12, p13, p15,
+  p16, p18, p20. New, after `sss recent 24`: **p08 CeeGmyyo, p10 79CPi7ug, p11 H9TMtTxB (+5.66, +0.15 without its best 5), p12 AGM38jsL
+  (21% sold within 10 s), p13 5pUgxQGg (about 79 copies a day), p15 G2oZrd1k, p16 2T5NgDDi**; failed: EXyRocWQ (50% within 10 s),
+  2pLugeBD (a twin of p09: the same coins at the same times); left out: EgYa22bN (p14's twin), 3XeFcZKS (38%). **p18 and p20 stopped**,
+  no candidate left (#23 and below about +0.00 without their best 5). A swapped slot's old trades moved to `closed-MMDDHHMM.jsonl`.
+  Running: qqq, p02, p03, p05 .. p17, p19 (16 slots).
   **Dec 4 evening, the checklist on the 20 (`sss recent 24`):** p13 (4EsYuWFZ, 50% sold within 10 s) and p17 (3XeFcZKS, 38%) failed, p15
   (EgYa22bN) is a twin of p14 (5Y5nsbGf: the same coins at the same minute): replaced by the reserves that passed, H7CtzZ2s, 8274EUKE,
   9EyPAMyQ. p01 / p03 / p04 (BRVfmx2r, 2aawnyky, 5q72uEZW) are one trader too (kept: the slots skip each other's coins, so only one buys).

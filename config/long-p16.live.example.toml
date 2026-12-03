@@ -13,7 +13,7 @@
 # log = paper (live curve, nothing sent); on = real buys from the long wallet; off = nothing.
 mode = "on"
 
-copy_wallet = "2hntf9Ud4eQnZjbpdbeWqm8rDWpTgPXg5cnzYYVbJY1e"
+copy_wallet = "2T5NgDDidkvhJQg8AHDi74uCFwgp25pYFMRZXBaCUNBH"
 
 # its buy valued in SOL (the tested buy size)
 min_sol = 0.5
