@@ -106,6 +106,10 @@ if [ "$1" = find ]; then
       if systemctl is-active --quiet rugsnipe-find; then echo "STILL RUNNING: $(sudo head -n 1 $FD/find.txt | cut -c1-90)"; fi
       sudo cat $FD/rolling.txt 2>/dev/null || echo "not run yet: sss find rolling"; exit 0
     fi
+    if [ "$3" = tp ]; then   # (Dec 4, the owner: "please do an audit on which tp to choose, got super messy": the take profit alone, four
+      # ways, on the rolling.json already made: every wallet, the same wallets on each, as we run it with its noise, and chosen blind)
+      sudo /opt/rugsnipe/rvenv/bin/python -I $S/tpaudit.py $FD "${4:-120+p}" | sudo tee $FD/tpaudit.txt; exit 0
+    fi
     if [ "$3" = rank ]; then   # (the day by day picks again on the rolling.json already made: a minute, no rolling.py)
       sudo /opt/rugsnipe/rvenv/bin/python -I $S/rollrank.py $FD | sudo tee $FD/rolling.txt; exit 0
     fi
@@ -459,6 +463,7 @@ THE FIXED SETUP (CLAUDE.md, top; no model anywhere):
   sss find forward   does the way sss find picks wallets work on days it never saw (the last 2 days held out; show = again;
                      tp = the second run: only setups whose take profit hits 0.8+ a day)
   sss find slots     the pick slots as they run now (their configs), SOL at 0.25 / 0.5 / 1 a copy over the saved days (in-sample)
+  sss find rolling tp  THE TAKE PROFIT AUDIT on the saved result (a minute): which take profit, four ways, with the noise shown
   sss find rolling   no setup per wallet: fixed exits, the wallets picked each day on the days before it only (show = again)
   sss pick [N]       today's top N (20) on the rolling test's exit (tp 1.5x, 120 s, sell pressure), from the last sss find rolling
   sss recent 24 W..  before any deploy: bought buyable coins in the last 24 h, not quiet, no fast seller
