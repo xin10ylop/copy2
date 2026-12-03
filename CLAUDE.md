@@ -359,6 +359,19 @@ Wallet 4's strategies:
   +11.13 / +11.59 / +13.29 against the running +13.54 (no gain: kept the 1.5x cap); and take profit 1.1x +22.76 (9 of 9), 1.15x +18.95,
   **1.2x +18.91 (8 of 9; +17.24 the run before)**, 1.25x +14.06, 1.3x +13.54 (6 of 9; +20.00 the run before, the one that moved), 1.4x
   +10.43, 1.5x -9.49. 1.2x from the 1.1-1.25x block that held in both runs, with twice 1.1x's margin over the 0.0064 SOL round trip.
+  **Dec 4 early (box time ~02:00): the slots cut to the top of the ranking, 7 wallets the bot can see** (the owner: "shouldnt we now
+  enter the top 10?"). `sss find rolling scale` (`scale.py`, t1.2/120+p, ranked on the days before each of 9 unseen days): the band
+  1-10 +0.16 SOL a wallet a day, 9 of 9 days up (+0.21 ranked without the best 5); 11-20 about 0; 21-50 -0.04, 51-100 -0.08, every band
+  under it negative 0 of 9 days; at random -0.31: the edge is in the top 10 only, copying hundreds would lose. `sss exec` (`execaudit.py`):
+  our buys land in its slot or the next (71 of 73), at 1.000x the tests' entry (median); our sales land 1-2 slots before the tests' fill
+  at +1.4% (median), +0.36 SOL better than the tape; p15 (G2oZrd1k) saw none of its wallet's 18 buys: the bot reacts only when the copied
+  wallet SIGNS (engine.rs on_tx), and another key signs G2oZrd1k's. `rugsnipe-signer` (deploy/bin, read-only RPC) on `sss pick 10
+  t1.2/120+p`'s list: INVISIBLE (0 signed of its last 12 pump.fun transactions) CE44oKS3 (p05), 4EsYuWFZ, 7Dv2Lpxm, yMBRVpuV (twins),
+  G2oZrd1k, nearly 9bmZBYi4 (1 of 12); its PART readings count transactions that only mention the wallet (CeeGmyyo 4 of 12, yet p08 saw
+  4 of 4 of its buys): trust 0 of N, and `sss exec`'s funnel for running wallets. EvBjVjzD quiet 24 h. Kept: **p02 6DQAGJT7, p03 5q72uEZW
+  (swapped in: the trio's highest on 1.2x, signs 11 of 12), p06 CH2iH2W9, p07 5ZuV8eqk, p08 CeeGmyyo, p09 BNnN2Mqf, p14 5Y5nsbGf** (EgYa22bN,
+  #1, is its twin and its signer could not be read). **Stopped:** p05 (invisible), p10, p11, p12, p13, p16, p17, p19 (outside the top 20 on
+  1.2x: ranks 21+ lose). p15 stopped before (invisible). Running: qqq and 7 slots.
   **Dec 4 evening, the checklist on the 20 (`sss recent 24`):** p13 (4EsYuWFZ, 50% sold within 10 s) and p17 (3XeFcZKS, 38%) failed, p15
   (EgYa22bN) is a twin of p14 (5Y5nsbGf: the same coins at the same minute): replaced by the reserves that passed, H7CtzZ2s, 8274EUKE,
   9EyPAMyQ. p01 / p03 / p04 (BRVfmx2r, 2aawnyky, 5q72uEZW) are one trader too (kept: the slots skip each other's coins, so only one buys).
