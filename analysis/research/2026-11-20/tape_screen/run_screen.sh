@@ -371,6 +371,14 @@ if [ "$1" = tests ]; then
   sudo grep -hE '^   long|-> |SWITCH|KEEP|EXIT:|SAME SALE|^these copies' $O/best.txt $O/what.txt $O/land.txt 2>/dev/null
   exit 0
 fi
+if [ "$1" = exec ]; then
+  # (Dec 4; the owner: "and an audit for the bot execution too"): each running unit's journal and closed trades of the last HOURS (24)
+  # against the raw tape: up, the funnel (its buys -> bought / refused / skipped / NOT SEEN), where our buys and sales landed against
+  # the tests' rule, the costs (../../2026-12-01/sss/execaudit.py). `sss exec 12 p13 p02` = those units only.
+  h=24; shift; if [[ "$1" =~ ^[0-9]+$ ]]; then h=$1; shift; fi
+  sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-12-01/sss/execaudit.py $O $h /etc/rugsnipe /var/lib/rugsnipe-tape "$@" | sudo tee $O/exec.txt
+  exit 0
+fi
 if [ "$1" = live ]; then
   # (Dec 3; the owner: "for the new wallets added, what is the problem or what is happening is normal? only losses"): each running
   # unit's real trades of the last HOURS (default 48) on the tape as it is now: what each coin did after our buy and after our sale,
@@ -463,6 +471,7 @@ THE FIXED SETUP (CLAUDE.md, top; no model anywhere):
   sss find forward   does the way sss find picks wallets work on days it never saw (the last 2 days held out; show = again;
                      tp = the second run: only setups whose take profit hits 0.8+ a day)
   sss find slots     the pick slots as they run now (their configs), SOL at 0.25 / 0.5 / 1 a copy over the saved days (in-sample)
+  sss exec [H]       THE EXECUTION AUDIT: each unit against the raw tape, the last H hours (24): up, the funnel, where buys and sales landed, the costs
   sss find rolling tp  THE TAKE PROFIT AUDIT on the saved result (a minute): which take profit, four ways, with the noise shown
   sss find rolling   no setup per wallet: fixed exits, the wallets picked each day on the days before it only (show = again)
   sss pick [N]       today's top N (20) on the rolling test's exit (tp 1.5x, 120 s, sell pressure), from the last sss find rolling
