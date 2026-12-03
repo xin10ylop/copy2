@@ -14,7 +14,7 @@
 import collections, datetime as dt, glob, gzip, json, os, pickle, subprocess, sys, time, tomllib
 import numpy as np
 
-DAYS = bool(os.environ.get("DAYS")); CANDS = os.environ.get("CANDS"); MAXOPEN = [int(x) for x in os.environ.get("MAXOPEN", "").split(",") if x]; UNREACH = os.environ.get("UNREACH") or ""; REACH = UNREACH == "reach"; OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; TAPE = sys.argv[3] if len(sys.argv) > 3 else "/var/lib/rugsnipe-tape"
+DAYS = bool(os.environ.get("DAYS")); CANDS = os.environ.get("CANDS"); ONLYW = set(json.load(open(os.environ["ONLYW"]))) if os.environ.get("ONLYW") else None; MAXOPEN = [int(x) for x in os.environ.get("MAXOPEN", "").split(",") if x]; UNREACH = os.environ.get("UNREACH") or ""; REACH = UNREACH == "reach"; OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; TAPE = sys.argv[3] if len(sys.argv) > 3 else "/var/lib/rugsnipe-tape"
 T0 = time.time(); BIG = 10 ** 9; SOLQ, WSOL = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
 
 
@@ -168,8 +168,9 @@ for f in sorted(glob.glob(os.path.join(ETC, "long*.toml"))):
         UNITS.append((n, cf))
 if CANDS:   # (sss find: the candidates from sss rich, each at 0.25 SOL, one open; qqq as it runs, the calibration)
     UNITS = [(f"cand-{w[:8]}", dict(copy_wallet=w, stake_sol=0.25, max_open=1, min_sol=0.5, copy_sol_coins=True, copy_token_coins=True,
-                                    max_premium=0.5, take_profit=3.0, max_hold_s=420, stall_s=240)) for w in json.load(open(CANDS))] \
-            + [(n, cf) for n, cf in UNITS if n == "long"]
+                                    max_premium=0.5, take_profit=3.0, max_hold_s=420, stall_s=240)) for w in json.load(open(CANDS))
+             if ONLYW is None or w in ONLYW] \
+            + ([(n, cf) for n, cf in UNITS if n == "long"] if ONLYW is None else [])
 UW = {cf["copy_wallet"] for _, cf in UNITS}
 RES = []
 
@@ -227,6 +228,25 @@ def sim_vals(items, mo):
         if len(held) >= mo: continue
         held.append(t + max(h, 1.0)); V[0 if a else 1].append(v); PD[int(t // 86400)] += v
     return V, PD
+
+
+def sim_seq(items, mo):
+    """as sim: every bought copy in time order, (time, hold s, SOL)"""
+    held = []; out = []
+    for t, h, v, a in sorted(items):
+        held = [e for e in held if e > t]
+        if len(held) >= mo: continue
+        held.append(t + max(h, 1.0)); out.append((t, h, v))
+    return out
+
+
+def risk(seq):
+    """the worst fall from a high of the running SOL, and the holds"""
+    run = peak = dd = 0.0
+    for _, _, v in seq:
+        run += v; peak = max(peak, run); dd = max(dd, peak - run)
+    hs = sorted(h for _, h, _ in seq)
+    return dd, (sum(hs) / len(hs) if hs else float("nan")), (hs[0] if hs else float("nan")), (hs[len(hs) // 2] if hs else float("nan"))
 
 
 def wo2(v):
@@ -348,7 +368,9 @@ for n, cf in UNITS:
         # over the tape (our fills ~4% dearer than the tape's on qqq); a pass also needs +5% of the stake a copy on the unseen half)
         pc = sum(V[1]) / max(1, len(V[1])) / stake
         ok = min(len(V[0]), len(V[1])) >= 20 and w_[0] > 0 and w_[1] > 0 and pc >= 0.05
+        dd, havg, hmin, hmed = risk(sim_seq(items(s_, vi), mo))
         RES.append(dict(wallet=w, h1=R[0][0], h2=R[0][1], n1=len(V[0]), n2=len(V[1]), wo1=w_[0], wo2=w_[1], up=up, days=len(PD),
+                        dd=dd, havg=havg, hmin=hmin, hmed=hmed,
                         slice=sdesc(*s_), exit=vname(vi), last=max(c["t"] for c in rows), ok=ok, fl=s_[0], kind=s_[1], cap=s_[2]))
         say(f"      -> {'PASS' if ok else 'FAIL'}: without its best 2% {w_[0]:+.3f} | {w_[1]:+.3f} SOL, {pc * 100:+.1f}% of the stake a copy on half 2, "
             f"{up} of {len(PD)} days up")
@@ -360,7 +382,7 @@ for n, cf in UNITS:
         say(f"      -> SWITCH to {lab_}" + ("" if x[1][1] >= 20 else f"   (only {x[1][1]} bought in the second half: thin)"))
     else: say("      -> KEEP it as it is")
 if CANDS:
-    try: json.dump(RES, open(os.path.join(OUT, "find.json"), "w"))
+    try: json.dump(RES, open(os.path.join(OUT, os.environ.get("FIND_JSON", "find.json")), "w"))
     except OSError: pass
 if UNREACH:
     say(f"\n   {'quote token':44s} {'copies':>7s} {'won':>5s} {'half 1':>8s} {'half 2':>8s} {'total':>8s}   units")

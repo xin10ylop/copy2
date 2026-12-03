@@ -83,6 +83,15 @@ if [ "$1" = find ]; then
     else sudo cat $FD/find.txt 2>/dev/null || echo "not run yet: sss find"; fi
     exit 0
   fi
+  if [ "$2" = detail ]; then   # (Dec 4, the owner: "max drawdown? average hold time? min hold time?": the top N PASS again, with their risk)
+    for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss find detail"; exit 1; fi; done
+    P="/opt/rugsnipe/rvenv/bin/python -I"
+    for d in $(sudo $P $S/finddetail.py $FD prep ${3:-20}); do
+      echo "$(date '+%H:%M') $(basename $d)"
+      sudo ONLYW=$d/only.json FIND_JSON=detail.json CANDS=$d/cands.json $P $S/slices.py $d /etc/rugsnipe /var/lib/rugsnipe-tape > /dev/null 2>&1
+    done
+    sudo $P $S/finddetail.py $FD show | sudo tee $FD/detail.txt; exit 0
+  fi
   if [ "$2" = retest ]; then   # (Dec 4, the owner: "it doesnt matter since we get the raw coins first": the tests again on the raw coins
     # every finished part saved, no tape read: a new filter or exit (the stop loss) on what was already read)
     for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss find retest"; exit 1; fi; done
@@ -360,7 +369,8 @@ THE FIXED SETUP (CLAUDE.md, top; no model anywhere):
   sss rich           new wallets, step 1: the candidates (the wallets that make the most themselves, a copy can follow)
   sss find           new wallets, step 2: every candidate of sss rich (copyable, made money itself, 20+ testable buys a half), raw,
                      every filter, PASS / FAIL (sss find show: the result, or the parts done so far; sss find new: sss rich again first;
-                     sss find retest: the tests again on the raw coins already read, no tape read, minutes)
+                     sss find retest: the tests again on the raw coins already read, no tape read, minutes;
+                     sss find detail [N]: the top N PASS with max drawdown and hold times)
   sss recent 24 W..  before any deploy: bought buyable coins in the last 24 h, not quiet, no fast seller
 TXT
   exit 0
