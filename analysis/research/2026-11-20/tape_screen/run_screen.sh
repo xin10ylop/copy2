@@ -273,6 +273,19 @@ if [ "$1" = search ]; then
   sudo grep -v '^progress' $O/search.txt
   exit 0
 fi
+if [ "$1" != model ]; then
+  # (Dec 3; the owner: "forget about the model, lets exclude it, we will have to retrain everytime"): the model's pipeline (the
+  # screen, its walk-forward model, sss wide) is out of the fixed setup; `sss model` still runs it by hand. THE FIXED SETUP:
+  cat <<'TXT'
+THE FIXED SETUP (CLAUDE.md, top; no model anywhere):
+  sss units          the running bots, every 3-4 days: our wallets' coins raw, every test, the six-part review (sss units show)
+  sss live [H]       between reviews: each bot's last H hours (48) of real trades against its tape, NORMAL or not
+  sss rich           new wallets, step 1: the candidates (the wallets that make the most themselves, a copy can follow)
+  sss find           new wallets, step 2: the test on their raw data (TO BUILD)
+  sss recent 24 W..  before any deploy: bought buyable coins in the last 24 h, not quiet, no fast seller
+TXT
+  exit 0
+fi
 if [ ! -x /opt/rugsnipe/rvenv/bin/python ]; then
   echo "making the model's Python environment (once, about a minute)"
   sudo python3 -m venv /opt/rugsnipe/rvenv && sudo /opt/rugsnipe/rvenv/bin/python -m pip install -q --upgrade pip numpy scikit-learn || exit 1

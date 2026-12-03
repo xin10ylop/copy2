@@ -13,7 +13,7 @@ import collections, datetime as dt, glob, gzip, json, os, pickle, sys, time, tom
 import numpy as np
 
 OUT = sys.argv[1]; TAPE = sys.argv[2] if len(sys.argv) > 2 else "/var/lib/rugsnipe-tape"
-ETC = sys.argv[3] if len(sys.argv) > 3 else "/etc/rugsnipe"; WIDE = sys.argv[4] if len(sys.argv) > 4 else "/var/lib/rugsnipe-screen/sss_wide"
+ETC = sys.argv[3] if len(sys.argv) > 3 else "/etc/rugsnipe"; WIDE = sys.argv[4] if len(sys.argv) > 4 else ""   # (Dec 3: the wide screen used the model; no copies column unless given)
 E_ = os.environ.get; MIN_COINS, MIN_SOL, TOPN = int(E_("MIN_COINS", 20)), float(E_("MIN_SOL", 20)), int(E_("TOPN", 50))
 SOLQ, WSOL = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
 T0 = time.time(); RES = os.path.join(OUT, "rich.txt"); os.makedirs(OUT, exist_ok=True); out = open(RES + ".part", "w")
@@ -109,7 +109,7 @@ try:
         if c.get("solcoin") is False: CP[c["wallet"]][1].append(ob)
     cpnote = f"our copies on the tape: the wide screen's ({WIDE})"
 except Exception:
-    cpnote = "our copies on the tape: run sss wide first (not joined yet)"
+    cpnote = "our copies: not judged here (the fixed setup tests them on their raw data, step 2)"
 days = max(1e-9, (t_last - t_first) / 86400)
 R = sorted(((sum(real[u].values()), u) for u in BIGW if u in real), reverse=True)
 say(f"THE RICH LIST of {dt.datetime.now(dt.timezone.utc):%b %d %H:%M} UTC: every wallet's OWN realized SOL on the tape "

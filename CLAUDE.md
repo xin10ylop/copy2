@@ -26,6 +26,11 @@ both with 20+ copies. Between reviews: `sss live` (a bot NOT NORMAL for its tape
 Then the checklist (`sss recent 24 WALLET ...`: bought buyable coins in the last 24 h, not quiet, no fast seller), deploy at
 0.25 SOL with exactly the passed setup, `sss live` daily.
 
+**No model, anywhere** (Dec 3, the owner: "forget about the model, lets exclude it, we will have to retrain everytime"): the
+hybrid helper is disabled and no unit is on it; the searches test no model options (`USE_MODEL=1` only by hand); `sss` with no
+word prints this setup's commands instead of building the model's screen (`sss model` still runs it by hand, never part of a
+decision); `sss rich` no longer joins the model-based wide screen's copies.
+
 **Never again (what went wrong on Dec 1-3):** tests on results baked in at build time (sell pressure never fired, `ca7c551`);
 one shared exit for every wallet; every copy counted when the bot holds one or two; a model judged on the days it was taught on
 or replayed without it; a rebuild for each new idea (the raw trades are saved: a new filter is a new script on them).

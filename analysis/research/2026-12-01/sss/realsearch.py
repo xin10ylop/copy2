@@ -28,7 +28,8 @@ for c in C:
 say(f"progress {(time.time() - T0) / 60:.1f} min: {len(C):,} copies loaded")
 
 MODELS = [None] + [(th, A) for th in (0.5, 0.65, 0.8) for A in (1.5, 2.0, 3.0, 99.0)]
-if not any(len(c.get("sc", ())) for c in C[:20000] if "pr" in c): MODELS = [None]   # (sss units: no model scores, no model options)
+if not os.environ.get("USE_MODEL") or not any(len(c.get("sc", ())) for c in C[:20000] if "pr" in c):
+    MODELS = [None]   # (Dec 3, the owner: "forget about the model": no model options unless USE_MODEL=1 and the copies carry scores)
 TPS = (1.5, 2.0, 2.5, 3.0, 4.0, 5.0, None)
 TRAILS = (None, (1.5, 0.3), (1.5, 0.4), (2.0, 0.3), (2.0, 0.4), (3.0, 0.4))
 TIMERS = (None, 120, 300, 420, 600)
