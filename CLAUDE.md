@@ -427,11 +427,22 @@ of `claude/magical-einstein-k78idp`). A code change meant to run on the box goes
 - **Never invent numbers.** Every figure in these docs has a source (a doc §, a research script, a pasted output). Keep
   it that way. When a paste and a doc disagree, the chain decides. Fetch it and check (`analysis/research/2026-10-28/`
   shows how).
-- **Before ANY new unit (Dec 2, after the token portfolio was built and cut within a day): every check BEFORE the deploy, never
-  after.** (1) `sss proof` passes on the exact slice the unit will trade, on the coins our routes can buy; (2) `sss recent` shows the
-  wallet bought buyable coins of that slice in the last 12-24 h; (3) the wallet itself is not quiet; (4) it is no fast seller (`sss rich`
-  "fast": its coins sold out within 10 s; iii's wallet sold 8 of its last 15 in 0-2 s and passed the median-hold rule); (5) then 0.25 SOL. A test
-  that has not been run on what the bot can actually buy is not a pass.
+- **THE FIXED SETUP for finding and running wallets (Dec 3, the owner: "i want a fixed setup for the future"; it replaces the Dec 2
+  checklist, which it keeps as step 5).** A wallet's own profit (`sss rich`, as qqq was found) only makes the CANDIDATE list, never the
+  decision: the rich group was ranked by its own SOL, unfiltered, and its copies judged with one shared exit over every copy; its SOL-coin
+  units lost -1.37 SOL on their first day. The decision comes from OUR copies, on raw data:
+  1. **Raw data once**: every buy of 0.1+ SOL of each candidate, with every trade of the coin for 30 min after it (`units.py`).
+  2. **Every filter, per wallet**: buy size x token / SOL / both coins x price cap (63 slices) x take profit, sell pressure, timer, stall,
+     trail, its sale followed (40,320 exits); only coins our routes can buy; ONE COPY AT A TIME as the bot (its max_open), 0.25 SOL. No
+     model unless the model is in the same run (`sss units` has none).
+  3. **Picked on the first half of the days, judged on the unseen second half, by SOL**: a pass is positive on half 2 with 20+ copies in
+     each half, most days up (`DAYS=1`), still positive without its best 2%.
+  4. **A third block**: 2-3 new days later the same setup, run again, still positive on the days after the pick.
+  5. **The checklist**: bought buyable coins of its slice in the last 24 h (`sss recent`), not quiet, no fast seller (coins sold within 10 s).
+  6. **Deploy at 0.25 SOL with exactly the picked setup**, then `sss live` daily: NOT NORMAL, or negative after 20 trades = stop.
+  7. **Every 3-4 days the running units the same way** (`sss units`, then `DAYS=1`): a unit changes only when a new pick wins on the
+     unseen half; one that has no positive setup on the unseen half stops.
+  A test that has not been run on what the bot can actually buy, one copy at a time, is not a pass.
 - Be honest about losses and your own bugs. The copy bot lost −5.13 SOL live. The stuck coin was a code bug.
 
 ## Security (hard rules)
