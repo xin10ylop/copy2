@@ -107,26 +107,28 @@ if [ "$1" = find ]; then
         echo "progress 0 min: sss rich first (its list is missing or 24+ h old)" > $FD/find.txt; mkdir -p $RD
         $P $S/rich.py $RD /var/lib/rugsnipe-tape /etc/rugsnipe > $FD/rich.log 2>&1 || exit 1
       fi
-      $P -c "import json,sys; L=[x[\"wallet\"] for x in json.load(open(sys.argv[1]))][:int(sys.argv[2])]
+      $P -c "import json,sys,os; L=[x[\"wallet\"] for x in json.load(open(sys.argv[1]))][:int(sys.argv[2])]; M={}
 for k in range(0, len(L), 25):
-    import os; d=os.path.join(sys.argv[3], \"part_%d\" % (k // 25)); os.makedirs(d, exist_ok=True)
-    json.dump(L[k:k+25], open(os.path.join(d, \"cands.json\"), \"w\"))
-    json.dump(L[k:k+25] + ([\"H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg\"] if k == 0 else []), open(os.path.join(d, \"wallets.json\"), \"w\"))" $RD/rich_top.json $N $FD
+    d=os.path.join(sys.argv[3], \"part_%d\" % (k // 25)); os.makedirs(d, exist_ok=True)
+    json.dump(L[k:k+25], open(os.path.join(d, \"cands.json\"), \"w\")); M.update({w: d for w in L[k:k+25]})
+M.setdefault(\"H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg\", os.path.join(sys.argv[3], \"part_0\"))
+json.dump(M, open(os.path.join(sys.argv[3], \"parts.json\"), \"w\"))" $RD/rich_top.json $N $FD
+      # (Dec 4, the owner: "coins first, then candidates, then the filters": ONE read of the tape for every candidate, each part saved)
+      echo "progress: reading the tape once for every candidate ($(ls -d $FD/part_* | wc -l) parts)" > $FD/find.txt
+      PARTS=$FD/parts.json FLOOR=0.5 $P $S/units.py /var/lib/rugsnipe-tape $FD /etc/rugsnipe > $FD/units.txt 2>&1 || exit 1
       for d in $FD/part_*; do
-        echo "progress: $(basename $d) of $(ls -d $FD/part_* | wc -l): reading the tape" > $FD/find.txt
-        WALLETS=$d/wallets.json FLOOR=0.5 $P $S/units.py /var/lib/rugsnipe-tape $d /etc/rugsnipe > $d/units.txt 2>&1 || continue
-        echo "progress: $(basename $d): the test" > $FD/find.txt
+        echo "progress: the filters, $(basename $d) of $(ls -d $FD/part_* | wc -l)" > $FD/find.txt
         CANDS=$d/cands.json $P $S/slices.py $d /etc/rugsnipe /var/lib/rugsnipe-tape > $d/what.txt 2>&1
         if [ $(basename $d) = part_0 ]; then   # (qqq: its rules unchanged since Dec 1 15:41 UTC, the hybrid off; and every trade the tape has)
           SINCE=1796139660 $P $S/land.py $d /etc/rugsnipe long > $d/land.txt 2>&1; $P $S/land.py $d /etc/rugsnipe long > $d/land_all.txt 2>&1; fi
       done
       $P $S/findrank.py $FD $RD/rich_top.json > $FD/find.txt 2>&1' _ $FD $RD $N $S || exit 1
   fi
-  echo "sss find: sss rich's candidates (all of them unless a number is given), raw, every filter, in the background (hours: about 10-15 min per 25 wallets); Ctrl+C stops watching only: sss find show"
+  echo "sss find: sss rich's candidates (all of them unless a number is given): the tape read ONCE for all, then every filter per part of 25, in the background; Ctrl+C stops watching only: sss find show"
   sleep 5
   while systemctl is-active --quiet rugsnipe-find; do   # (the step it is on; inside a step, that step's own last progress line)
     st=$(sudo head -n 1 $FD/find.txt 2>/dev/null | cut -c1-60); in=""
-    case "$st" in *"sss rich first"*) in=$(sudo tail -n 1 $FD/rich.log 2>/dev/null) ;; *part_*) p=$(echo "$st" | grep -o 'part_[0-9]*' | head -1); in=$(sudo tail -n 1 $FD/$p/units.txt 2>/dev/null) ;; esac
+    case "$st" in *"sss rich first"*) in=$(sudo tail -n 1 $FD/rich.log 2>/dev/null) ;; *"reading the tape"*) in=$(sudo tail -n 1 $FD/units.txt 2>/dev/null) ;; esac
     echo "$(date '+%H:%M') $st | $(echo "$in" | cut -c1-90)"; sleep 60; done
   sudo cat $FD/find.txt
   exit 0

@@ -14,6 +14,10 @@ TAPE, OUT = sys.argv[1], sys.argv[2]; ETC = sys.argv[3] if len(sys.argv) > 3 els
 PJ = sys.argv[4] if len(sys.argv) > 4 else "/var/lib/rugsnipe-screen/sss/prices.json"
 STAKE, COST, PMAX, MAXN, MAXAGE = 0.5, 0.0064, 1.5, 1500, 1800      # (sss's)
 FLOOR = float(os.environ.get("FLOOR", 0.1)); WL = os.environ.get("WALLETS")   # (sss find: the candidates' list, a JSON list of addresses)
+# (Dec 4, the owner: "coins first, then candidates, then the filters": sss find reads the tape ONCE for every candidate; PARTS = a JSON
+# {wallet: part dir}, each finished copy streamed to its part's file as it is built, each part then saved as its own copies.pkl)
+PARTS = json.load(open(os.environ["PARTS"])) if os.environ.get("PARTS") else None
+if PARTS: WL = None
 SOLQ, WSOL = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
 OURW = "Eao8T2Pk2aDzPWUFCA8si7oWd5ndFKfnX3HjYMpERst6"
 os.makedirs(OUT, exist_ok=True); T0 = time.time()
@@ -30,8 +34,8 @@ try:
         if su and v and v.get("usdPrice") and v.get("decimals") is not None: RATE[q] = v["usdPrice"] / su * 1e9 / 10 ** v["decimals"]
     json.dump(pr, open(os.path.join(OUT, "prices.json"), "w"))
 except Exception as ex: prog(f"no prices ({ex!r}): SOL coins only")
-UW = set(json.load(open(WL))) if WL else set()
-for f in ([] if WL else sorted(glob.glob(os.path.join(ETC, "long*.toml")))):
+UW = set(PARTS) if PARTS else set(json.load(open(WL))) if WL else set()
+for f in ([] if (WL or PARTS) else sorted(glob.glob(os.path.join(ETC, "long*.toml")))):
     try: cf = tomllib.load(open(f, "rb"))
     except Exception: continue
     n = os.path.basename(f)[:-5]
@@ -59,7 +63,20 @@ def first(m):
     i = np.flatnonzero(m); return int(i[0]) if len(i) else None
 
 
-C = []
+C = []; DAYS_SEEN = set(); NBUILT = collections.Counter()
+
+
+def flush():
+    """PARTS: the copies built so far, appended to their parts' files"""
+    global C
+    by = collections.defaultdict(list)
+    for c in C:
+        by[PARTS[c["wallet"]]].append(c); NBUILT[c["wallet"][:8]] += 1
+        if not c["refused"]: DAYS_SEEN.add(c["day"])
+    for d, L in by.items():
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "chunks.pkl"), "ab") as fh: pickle.dump(L, fh, protocol=pickle.HIGHEST_PROTOCOL)
+    C = []
 
 
 def finish(w):
@@ -111,7 +128,30 @@ for r in rows():
             if len(w["rows"]) >= MAXN or t - w["t0"] > MAXAGE: continue
             w["rows"].append((r["slot"], t - w["t0"], u, bool(r["is_buy"]), q_, float(r["tok"] or 0),
                               (w["vta"] / r["vtok"]) ** 2 if r["vtok"] else np.nan, r["vtok"], r["vquote"], bp, rate))
-    if n % 5_000_000 == 0: prog(f"{n:,} trades read, {len(C):,} copies built, {len(W):,} open")
+    if PARTS and len(C) >= 5000: flush()
+    if n % 5_000_000 == 0: prog(f"{n:,} trades read, {sum(NBUILT.values()) + len(C):,} copies built, {len(W):,} open")
+if PARTS:
+    flush(); days = sorted(DAYS_SEEN)
+    if len(days) < 2: sys.exit("too few days on the tape")
+    half = days[len(days) // 2]
+    for d in sorted(set(PARTS.values())):
+        L = []; fn = os.path.join(d, "chunks.pkl")
+        try:
+            with open(fn, "rb") as fh:
+                while True:
+                    try: L += pickle.load(fh)
+                    except EOFError: break
+        except OSError: pass
+        L = [c for c in L if c["t"] <= t_last - MAXAGE]
+        os.makedirs(d, exist_ok=True); json.dump(QUOTE, open(os.path.join(d, "quotes.json"), "w"))
+        with open(os.path.join(d, "copies.pkl"), "wb") as f:
+            pickle.dump(dict(copies=L, stake=STAKE, fl=[False] * len(L), half=half, units_only=True), f, protocol=pickle.HIGHEST_PROTOCOL)
+        try: os.remove(fn)
+        except OSError: pass
+        prog(f"{os.path.basename(d)}: {len(L):,} copies saved")
+    prog(f"done: {n:,} trades read once, {sum(NBUILT.values()):,} copies of {len(NBUILT)} wallets in {len(set(PARTS.values()))} parts, "
+         f"{len(days)} days, the second half from day {half}")
+    sys.exit(0)
 C = [c for c in C if c["t"] <= t_last - MAXAGE]
 days = sorted({c["day"] for c in C if not c["refused"]})
 if len(days) < 2: sys.exit("too few days on the tape")
