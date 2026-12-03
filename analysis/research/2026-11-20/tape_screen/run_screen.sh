@@ -62,6 +62,10 @@ if [ "$1" = w4sol ]; then
   sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I analysis/research/2026-12-01/sss/w4sol.py $O | sudo tee $O/w4sol.txt
   exit 0
 fi
+if [ "$1" = pick ]; then   # (Dec 4, the owner: "only keep qqq ... and add live the top 20": today's list on the rolling test's exit, from
+  # the last `sss find rolling`; `sss pick 20`)
+  sudo /opt/rugsnipe/rvenv/bin/python -I analysis/research/2026-12-01/sss/pick.py $D/find "${2:-20}"; exit 0
+fi
 if [ "$1" = find ]; then
   # (Dec 3, the fixed setup's step 2; the owner: "build it, and lets make sure it is accurate, test it on qqq live trades"): the top N
   # (default 100) of sss rich's copyable list, made anew when older than 24 h; their coins read raw from the tape in parts of 25
@@ -447,6 +451,7 @@ THE FIXED SETUP (CLAUDE.md, top; no model anywhere):
   sss find forward   does the way sss find picks wallets work on days it never saw (the last 2 days held out; show = again;
                      tp = the second run: only setups whose take profit hits 0.8+ a day)
   sss find rolling   no setup per wallet: fixed exits, the wallets picked each day on the days before it only (show = again)
+  sss pick [N]       today's top N (20) on the rolling test's exit (tp 1.5x, 120 s, sell pressure), from the last sss find rolling
   sss recent 24 W..  before any deploy: bought buyable coins in the last 24 h, not quiet, no fast seller
 TXT
   exit 0

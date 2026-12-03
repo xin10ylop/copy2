@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+# pick.py (`sss pick`; Dec 4, the owner: "lets remove everyone and only keep qqq ... and add live the top 20"): today's list. From
+# every part's rolling.json (`sss find rolling`), every wallet on THE exit the rolling test chose (take profit 1.5x, out at 120 s, wallet
+# 4's sell pressure: "t1.5/120+p"), ranked as the test ranked it: days up (3+ days traded) first, then its copy SOL without its best 5
+# coins; 20+ copies; ALL the saved days count (the test ranked on the days before each test day). Wallets with no copy on the last
+# 2 saved days are left out (quiet). Prints the top N and the next 10, writes FIND_DIR/pick.json, and the checklist line.
+#   python3 -I pick.py FIND_DIR [N] [EXIT]
+import datetime as dt, glob, json, os, sys
+
+F = sys.argv[1]; N = int(sys.argv[2]) if len(sys.argv) > 2 else 20; EXK = sys.argv[3] if len(sys.argv) > 3 else "t1.5/120+p"
+W = {}
+for f in sorted(glob.glob(os.path.join(F, "part_*", "rolling.json"))):
+    try: W.update(json.load(open(f))["wallets"])
+    except Exception: pass
+if not W: sys.exit("no rolling.json: run sss find rolling first")
+days = sorted({int(d) for r in W.values() for D in r["ex"].values() for d in D})
+day = lambda d: dt.datetime.fromtimestamp(d * 86400, dt.timezone.utc).strftime("%b %d")
+R = []
+for w, r in W.items():
+    ex = r["ex"].get(EXK)
+    if not ex: continue
+    vals = [v for L in ex.values() for v in L]
+    if len(vals) < 20: continue
+    per = {int(d): sum(L) for d, L in ex.items() if L}
+    if len(per) < 3: continue
+    s = sorted(vals); last = max(per)
+    R.append(dict(wallet=w, dup=sum(x > 0 for x in per.values()) / len(per), ndays=len(per), up=sum(x > 0 for x in per.values()),
+                  sol=sum(vals), wo5=sum(s[:-5]), n=len(vals), last=last, recent=sum(per.get(d, 0) for d in days[-3:]),
+                  quiet=last < days[-2]))
+R.sort(key=lambda x: (x["dup"], x["wo5"]), reverse=True)
+act = [x for x in R if not x["quiet"]]
+print(f"SSS PICK: the exit take profit 1.5x, out at 120 s, sell pressure 5 in 60 s from 30 s ({EXK}); ranked by days up, then copy SOL "
+      f"without the best 5 coins; {len(R)} wallets with 20+ copies on 3+ days, {len(R) - len(act)} quiet (no copy on {day(days[-2])} or "
+      f"{day(days[-1])}) left out. The saved days: {day(days[0])} to {day(days[-1])}. SOL at 0.25 a copy, one copy at a time.")
+print(f"\n   {'#':>3s} {'wallet':44s} {'days up':>8s} {'copies':>6s} {'SOL':>7s} {'w/o best 5':>10s} {'last 3 days':>11s} {'last copy':>9s}")
+for i, x in enumerate(act[:N + 10]):
+    if i == N: print("   --- reserves (if one of the top fails the checklist) ---")
+    print(f"   {i + 1:3d} {x['wallet']:44s} {x['up']:3d} of {x['ndays']:<2d} {x['n']:6d} {x['sol']:+7.2f} {x['wo5']:+10.2f} {x['recent']:+11.2f} {day(x['last']):>9s}")
+json.dump([x["wallet"] for x in act[:N + 10]], open(os.path.join(F, "pick.json"), "w"))
+print(f"\n   the checklist (bought in the last 24 h, not a fast seller), on the box:\n   sss recent 24 " + " ".join(f"{x['wallet']}:all" for x in act[:N]))
