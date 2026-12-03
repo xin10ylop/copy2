@@ -76,7 +76,8 @@ prog(f"pass 1 done: {len(coins):,} wallets bought, {len(BIGW):,} with {MIN_COINS
 del bought
 # pass B: their positions, realized by day; their buys (size, token coin, reached, create slot) and holds
 pos = {}; real = collections.defaultdict(lambda: collections.defaultdict(float)); bycoin = collections.defaultdict(float)
-info = collections.defaultdict(lambda: dict(buys=[], tok=0, tokr=0, cs=0, n=0, holds=[], last=0))
+info = collections.defaultdict(lambda: dict(buys=[], tok=0, tokr=0, cs=0, n=0, holds=[], last=0, h=[0, 0]))
+MID = (t_first + t_last) / 2   # (Dec 4: the halves sss find judges on, by time)
 first_buy = {}; n = 0
 for r in rows():
     n += 1; u = r["user"]
@@ -89,6 +90,8 @@ for r in rows():
             first_buy[key] = r["ts"]; w["n"] += 1; w["cs"] += r["slot"] == slot0.get(m)
             if r.get("quote_mint") != SOLQ: w["tok"] += 1; w["tokr"] += r.get("quote_mint") in REACHED
             if v is not None and len(w["buys"]) < 500: w["buys"].append(v)
+            # (Dec 4: the copies sss find can test: first buys of 0.5+ SOL in a coin our routes buy, by half)
+            if v is not None and v >= 0.5 and (r.get("quote_mint") in (SOLQ, WSOL) or r.get("quote_mint") in REACHED): w["h"][r["ts"] >= MID] += 1
         if v is not None: p = pos.setdefault(key, [0.0, 0.0]); p[0] += v; p[1] += tk
     elif v is not None:
         p = pos.get(key)
@@ -155,9 +158,12 @@ for k, (tot, u) in enumerate(OK[:TOPN]): row(k + 1, tot, u)
 # (Dec 3: the copyable list, best first, for `sss find`, step 2 of the fixed setup)
 # (Dec 3, the owner: "what is the most logical?": every copyable wallet that can pass, no cut by rank: made money itself, and 40+ coins
 # bought on the tape, enough for 20+ copies in each half)
-FL = [(tot, u) for tot, u in OK if tot > 0 and info[u]["n"] >= 40]
-say(f"   FOR SSS FIND: {len(FL):,} of the {len(OK):,} copyable wallets made money themselves and bought 40+ coins (rich_top.json)")
-try: json.dump([dict(wallet=u, own=round(tot, 2), ours=UNITS.get(u), coins=info[u]["n"]) for tot, u in FL], open(os.path.join(OUT, "rich_top.json"), "w"))
+# (Dec 4: 40+ coins let through 2,575 wallets, 103 parts, more than a day; most could never pass: the pass needs 20+ copies in EACH
+# half, and those are buys of 0.5+ SOL in coins our routes buy. Now exactly that, counted here; whoever cannot reach it is not tested)
+FL = [(tot, u) for tot, u in OK if tot > 0 and min(info[u]["h"]) >= 20]
+say(f"   FOR SSS FIND: {len(FL):,} of the {len(OK):,} copyable wallets made money themselves and have 20+ buys of 0.5+ SOL in coins our "
+    f"routes buy in each half of the tape (rich_top.json)")
+try: json.dump([dict(wallet=u, own=round(tot, 2), ours=UNITS.get(u), coins=info[u]["n"], h=info[u]["h"]) for tot, u in FL], open(os.path.join(OUT, "rich_top.json"), "w"))
 except OSError: pass
 rank = {u: k + 1 for k, (_, u) in enumerate(OK)}
 say("   our running units' wallets in that ranking:")

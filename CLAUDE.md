@@ -23,8 +23,9 @@ both with 20+ copies. Between reviews: `sss live` (a bot NOT NORMAL for its tape
 1. Candidates: `sss rich` (the wallets that make the most themselves, a copy can follow). A candidate only, never a decision.
 2. The test: the top ~100 on their raw data, A's test (every buy size x coin kind x price cap x exit, one copy at a time, 0.25 SOL),
    each wallet's setup picked on the first half. A PASS = positive on BOTH halves WITHOUT its best 2%, 20+ copies in each half
-   **`sss find`** (Dec 3): runs `sss rich` if its list is 24+ h old, then EVERY candidate on it (copyable, made money itself, 40+
-   coins bought: enough for 20+ copies a half; no cut by rank) in parts of 25, PASS / FAIL ranked
+   **`sss find`** (Dec 3): runs `sss rich` if its list is 24+ h old (`sss find new`: always), then EVERY candidate on it (copyable,
+   made money itself, 20+ buys of 0.5+ SOL in coins our routes buy in EACH half: the pass's own floor; no cut by rank; the first rule,
+   40+ coins, let through 2,575 wallets, 103 parts) in parts of 25, PASS / FAIL ranked
    (`sss find show`); every run ends with THE CALIBRATION: qqq as it runs on the same tape, and its live trades since its rules
    last changed (Dec 1 15:41 UTC) against the tape's replay of them (`land.py`, `SINCE=`): the test is trusted only while they agree.
 3. The third part is LIVE: the checklist (`sss recent 24 WALLET ...`: bought buyable coins in the last 24 h, not quiet, no fast

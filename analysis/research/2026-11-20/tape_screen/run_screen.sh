@@ -69,7 +69,14 @@ if [ "$1" = find ]; then
   # (slices.py CANDS); a PASS = its setup positive on both halves without its best 2%, 20+ copies a half (findrank.py). Part 0 also
   # carries wallet 4: qqq as it runs, the calibration against its live trades (land.py). `sss find show` prints it again.
   FD=$D/find; RD=$D/rich; S=~ops/rugsnipe/analysis/research/2026-12-01/sss
-  if [ "$2" = show ]; then sudo cat $FD/find.txt 2>/dev/null || echo "not run yet: sss find"; exit 0; fi
+  if [ "$2" = show ]; then
+    if systemctl is-active --quiet rugsnipe-find; then   # (Dec 4: while it runs, the parts done so far, ranked)
+      echo "STILL RUNNING: $(sudo head -n 1 $FD/find.txt 2>/dev/null). The parts done so far:"
+      sudo /opt/rugsnipe/rvenv/bin/python -I $S/findrank.py $FD $RD/rich_top.json
+    else sudo cat $FD/find.txt 2>/dev/null || echo "not run yet: sss find"; fi
+    exit 0
+  fi
+  if [ "$2" = new ]; then sudo rm -f $RD/rich_top.json; shift; fi   # (sss find new: sss rich made again first, whatever its age)
   N=${2:-100000}   # (every wallet of sss rich's list for sss find: copyable, made money itself, 40+ coins; a number tests only that many)
   for u in $U rugsnipe-units rugsnipe-rich; do if systemctl is-active --quiet $u; then echo "$u is running and both would not fit the memory: wait, then sss find"; exit 1; fi; done
   if ! systemctl is-active --quiet rugsnipe-find; then
@@ -323,7 +330,8 @@ THE FIXED SETUP (CLAUDE.md, top; no model anywhere):
   sss units          the running bots, every 3-4 days: our wallets' coins raw, every test, the six-part review (sss units show)
   sss live [H]       between reviews: each bot's last H hours (48) of real trades against its tape, NORMAL or not
   sss rich           new wallets, step 1: the candidates (the wallets that make the most themselves, a copy can follow)
-  sss find           new wallets, step 2: every candidate of sss rich (copyable, made money itself, 40+ coins), raw, every filter, PASS / FAIL
+  sss find           new wallets, step 2: every candidate of sss rich (copyable, made money itself, 20+ testable buys a half), raw,
+                     every filter, PASS / FAIL (sss find show: the result, or the parts done so far; sss find new: sss rich again first)
   sss recent 24 W..  before any deploy: bought buyable coins in the last 24 h, not quiet, no fast seller
 TXT
   exit 0
