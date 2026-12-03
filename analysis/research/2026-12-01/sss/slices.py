@@ -318,6 +318,10 @@ for n, cf in UNITS:
     cur = (lfl, lk, lcap) if (lfl, lk, lcap) in acc else min(SL, key=lambda s: (abs(s[0] - lfl), s[1] != lk, abs(s[2] - lcap)))
     A = sim(items(cur, None), mo)
     say(f"      a) live:             {fmt(A)}   {sdesc(*cur)}, its live exit")
+    if not CANDS:   # (Dec 4, the owner: "are they better than what we have now live?": every running bot by the candidates' own rule)
+        V, PD = sim_vals(items(cur, None), mo); w_ = [wo2(V[0]), wo2(V[1])]; ok = min(len(V[0]), len(V[1])) >= 20 and w_[0] > 0 and w_[1] > 0
+        say(f"      a) find rule:        {'PASS' if ok else 'FAIL'}: without its best 2% {w_[0]:+.3f} | {w_[1]:+.3f} SOL on {len(V[0])} | {len(V[1])} "
+            f"copies, {sum(x > 0 for x in PD.values())} of {len(PD)} days up (the rule: both halves positive, 20+ copies each)")
     # b) each slice with the live exit, one at a time; picked on half 1
     MINN = 20 if CANDS else 10   # (a slice buying under MINN copies on half 1 is never picked: buying nothing "beats" a loss)
     def pick1(r): return r[0][0] if r[1][0] >= MINN else -1e18

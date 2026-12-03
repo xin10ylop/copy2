@@ -182,7 +182,7 @@ if [ "$1" = units ]; then
   review() {   # (Dec 3, the fixed setup: every running unit's review in one print, the same sections every time)
     sudo test -s $UO/what.txt || { echo "not run yet: sss units"; return; }
     echo "=== 1. WHAT TO COPY AND HOW TO SELL (one copy at a time; half 1 | half 2 = UNSEEN, SOL; a = as it runs now) ==="
-    sudo grep -hE '^   long|a\) live|b\) best|c\) best|-> ' $UO/what.txt
+    sudo grep -hE '^   long|a\) live|a\) find rule|b\) best|c\) best|-> ' $UO/what.txt
     echo; echo "=== 2. ITS EXIT ALONE, picked on half 1 (real trades if 30+, else the tape) ==="
     sudo grep -hE '^   long|picked on half 1|-> ' $UO/best.txt
     echo; echo "=== 3. BY DAY, as it runs now ==="
