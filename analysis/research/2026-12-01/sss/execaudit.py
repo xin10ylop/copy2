@@ -85,13 +85,18 @@ for f in sorted(glob.glob(os.path.join(ETC, "long*.toml"))):
     for t, cw, *_ in reversed(starts):
         if cw != w: break
         t0 = t
-    if all(cw == w for _, cw, *_ in starts): t0 = since   # (no start with another wallet in the window: it copied this one before it too)
+    if all(cw == w for _, cw, *_ in starts):
+        # (no start with another wallet in the window: it copied this one before it too, if it ran before its first start here;
+        # a unit with no journal line before that start was not running: Dec 4, the slots started 14:08 UTC)
+        t0 = since if (not starts or any(t < starts[0][0] - 5 for t, _ in J)) else starts[0][0]
     T = []
     try:
         for l in open(os.path.join(cf.get("state_dir", f"/var/lib/rugsnipe-{n}"), "closed.jsonl")):
             try: p = json.loads(l)
             except Exception: continue
-            if p.get("paper") or p.get("dropped") or not p.get("closed_ms") or p["closed_ms"] / 1000 < since or not p.get("tokens"): continue
+            # (Dec 4: a closed position's tokens are zeroed at its sale: the filter is its state and its buy's signature)
+            if p.get("paper") or p.get("dropped") or not p.get("closed_ms") or p["closed_ms"] / 1000 < since: continue
+            if str(p.get("state") or "closed").lower() != "closed" or not p.get("buy_sig"): continue
             T.append(p)
     except OSError: pass
     UNITS.append(dict(n=n, cf=cf, w=w, J=J, starts=starts, t0=t0, T=T))
@@ -101,6 +106,7 @@ UW = {u["w"] for u in UNITS}; MINTS = {p["mint"] for u in UNITS for p in u["T"]}
 # ---- the tape: every trade of the coins we traded, and every buy of the wallets we copy
 ROWS = collections.defaultdict(list)   # coin -> rows in tape order
 WB = collections.defaultdict(list)     # wallet -> its buys (ts, coin, quote token, quote amount)
+MADE = {}                              # coin -> the wallet of ours that created it (the tape's create events)
 
 
 def field(l, key):
@@ -119,6 +125,10 @@ for f in sorted(glob.glob(os.path.join(TAPE, "tape_*.jsonl*"))):
         with op(f, "rt") as fh:
             for l in fh:
                 m = field(l, '"mint":'); u = field(l, '"user":')
+                if '"k": "c"' in l or '"k":"c"' in l:
+                    c_ = field(l, '"creator":')
+                    if c_ in UW: MADE[m] = c_
+                    continue
                 if m not in MINTS and u not in UW: continue
                 try: r = json.loads(l)
                 except Exception: continue
@@ -191,11 +201,12 @@ for u in UNITS:
             i = by8[m8][0]; k = "bought" if i in fill or i not in fail else ("refused on chain" if fail[i][0] == "failed" else "never landed")
         elif skips.get(m8):
             g = [group(x) for x in skips[m8]]; k = next((x for x in g if x != "its second buy"), g[0])
-        else: k = "NOT SEEN"; miss.append((ts, m8, v))
+        elif MADE.get(mint) == w: k = "NOT SEEN, its own new coin"; miss.append((ts, m8, v, "it created this coin: its buy is in the coin's creation"))
+        else: k = "NOT SEEN"; miss.append((ts, m8, v, ""))
         F[k] += 1
     tot_ = F.pop("its buys in our slice", 0)
     print(f"      2. THE FUNNEL: {tot_} first buys of its slice on the tape -> " + (cnt(F, 1) if tot_ else "nothing to copy"))
-    for ts, m8, v in miss[:8]: print(f"            NOT SEEN: {utc(ts)} UTC {m8} its {v if v is None else round(v, 3)} SOL")
+    for ts, m8, v, why in miss[:8]: print(f"            NOT SEEN: {utc(ts)} UTC {m8} its {'?' if v is None else round(v, 3)} SOL" + (f" ({why})" if why else ""))
     TF["its buys in our slice"] += tot_; TF.update(F); UNSEEN += [(n, *x) for x in miss]
     # 3 + 4. each closed trade on the tape
     bl = collections.Counter(); en = []; rows = []
@@ -270,6 +281,6 @@ print(f"   THE SALE: the same rule as the tape's replay on {SAME[0]} of {SAME[1]
       + f"; the price we sold into over the test's: median {med(RT):.3f}x, mean {mean(RT):.3f}x, worth {SOLQ_:+.4f} SOL")
 print(f"   THE COSTS: {TOT['refused']} buys refused ({-TOT['refused SOL']:+.4f} SOL), {TOT['instant']} instant take-profit sales; "
       f"{TOT['closed trades']} closed trades" + "".join(f"; {k}: {v}" for k, v in TOT.items() if k.startswith(("trades not", "sales not"))))
-print("   HOW TO READ IT: NOT SEEN buys are the feed's or the bot's misses (check the times against 1. UP); buys landing 2+ slots late or "
+print("   HOW TO READ IT: NOT SEEN buys are the feed's or the bot's misses (\"its own new coin\": the wallet created the coin and bought in the same transaction, which the bot's buy detector does not read) (check the times against 1. UP); buys landing 2+ slots late or "
       "bought well over the test's entry make live dearer than the tests; sales in the test's slot (0) or a slot around it at about its "
       "price (1.00x) mean the tests price our exits fairly; a mean under 1 is SOL the tests promise and the chain does not pay.")
