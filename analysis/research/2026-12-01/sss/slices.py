@@ -14,7 +14,7 @@
 import collections, datetime as dt, glob, gzip, json, os, pickle, subprocess, sys, time, tomllib
 import numpy as np
 
-DAYS = bool(os.environ.get("DAYS")); UNREACH = os.environ.get("UNREACH") or ""; REACH = UNREACH == "reach"; OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; TAPE = sys.argv[3] if len(sys.argv) > 3 else "/var/lib/rugsnipe-tape"
+DAYS = bool(os.environ.get("DAYS")); MAXOPEN = [int(x) for x in os.environ.get("MAXOPEN", "").split(",") if x]; UNREACH = os.environ.get("UNREACH") or ""; REACH = UNREACH == "reach"; OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; TAPE = sys.argv[3] if len(sys.argv) > 3 else "/var/lib/rugsnipe-tape"
 T0 = time.time(); BIG = 10 ** 9; SOLQ, WSOL = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
 
 
@@ -237,9 +237,26 @@ for n, cf in UNITS:
     if len(rows) < 20: say("      too few: keep it as it is"); continue
     SL = [(fl, kd, cap) for fl in FLOORS for kd in KINDS for cap in CAPS if fl >= dfl - 1e-9]
     acc = {s: [np.zeros(NV), np.zeros(NV)] for s in SL}; keep = []
-    if DAYS:   # (sss days: the unit as it runs, day by day; no search)
+    if DAYS or MAXOPEN:   # (sss days: the unit as it runs, day by day; no search)
         for c in rows:
             g, end, live = grid(c); keep.append((c, g, end, live(live_exit(cf, hyb, bool(c["solcoin"])))))
+    if MAXOPEN:   # (Dec 3, the owner: "maybe that makes us lose money and miss profitable trades": its setup at other max_open)
+        say(f"      {'max_open':>8s} {'half 1':>8s} {'half 2':>8s} {'total':>8s} {'bought':>11s} {'days up':>8s} {'SOL tied up at most':>20s}"
+            + "   (now " + str(mo) + ")")
+        for m_ in MAXOPEN:
+            held = []; tot = [0.0, 0.0]; nb = [0, 0]; per = collections.defaultdict(float); peak = 0
+            for c, g, end, li in sorted(keep, key=lambda x: x[0]["t"]):
+                sc_ = bool(c["solcoin"]); prem = float(c.get("prem") or 1.0)
+                if not (c["sol"] >= lfl - 1e-9 and (lk == "both" or (lk == "SOL") == sc_) and prem <= lcap + 1e-9): continue
+                t = c["t"]; held = [e for e in held if e > t]
+                if len(held) >= m_: continue
+                held.append(t + max(float(c["ar"][li]), 1.0)); peak = max(peak, len(held)); v = float(c["vr"][li]) / STAKE * stake
+                k = 0 if c["day"] < half else 1; tot[k] += v; nb[k] += 1; per[c["day"]] += v
+            up = sum(x > 0 for x in per.values())
+            say(f"      {('all' if m_ >= 999 else str(m_)):>8s} {tot[0]:+8.3f} {tot[1]:+8.3f} {tot[0] + tot[1]:+8.3f} {nb[0]:5d} | {nb[1]:<4d} "
+                f"{up:3d} of {len(per):<3d} {peak * stake:17.2f}")
+        continue
+    if DAYS:
         held = []; per = collections.defaultdict(lambda: [0.0, 0, 0])
         for c, g, end, li in sorted(keep, key=lambda x: x[0]["t"]):
             fl, kd, cap = lfl, lk, lcap; sc_ = bool(c["solcoin"]); prem = float(c.get("prem") or 1.0)
