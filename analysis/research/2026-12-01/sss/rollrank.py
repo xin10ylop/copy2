@@ -107,19 +107,20 @@ def kept(k, K, ok, key, n):
 
 
 def kkey(k):
-    tp_, rest = k[1:].split("/"); tm_ = rest.replace("+p", "")
-    return (float(tp_), 10 ** 6 if tm_ == "none" else int(tm_), "+p" in rest)
+    k, _, kd = k.partition("|"); tp_, rest = k[1:].split("/"); tm_ = rest.replace("+p", "")
+    return (float(tp_), 10 ** 6 if tm_ == "none" else int(tm_), "+p" in rest, kd)
 
 
 KEX = sorted((k for k in {k for r in W.values() for k in r["ex"]} if k.startswith("t")), key=kkey) + ["qqq", "run"]
 R2 = [("without its best 5 coins", RANK[1][1], RANK[1][2]), ("days up (3+ days traded)", RANK[2][1], RANK[2][2])]
 print(f"\nTHE QUICK EXIT'S NEIGHBOURS, AND THE LIST KEPT FOR K DAYS (ranked on the days before, then copied unchanged K days): SOL over the "
       f"{len(test)} test days at {STAKE:g} a copy, and days up. Exit tX/T = take profit X, out at T s (none = no timer, 30 min); +p = with "
-      f"wallet 4's sell pressure (5 more sales than buys in 60 s, from 30 s)")
+      f"wallet 4's sell pressure (5 more sales than buys in 60 s, from 30 s); |sol / |tok = the same exit on the wallets' SOL coins only / "
+      f"token coins only")
 for lab, ok, key in R2:
     for n in (10, 20):
         print(f"\n   ranked by {lab}, top {n}:")
-        print(f"   {'exit':12s} | " + " | ".join(f"{'kept ' + str(K) + ' day' + ('s' if K > 1 else '') + ': SOL, up':>22s}" for K in (1, 3, 7))
+        print(f"   {'exit':16s} | " + " | ".join(f"{'kept ' + str(K) + ' day' + ('s' if K > 1 else '') + ': SOL, up':>22s}" for K in (1, 3, 7))
               + f" | {'random ' + str(n) + ': SOL, up':>20s}")
         for k in KEX:
             cells = []
@@ -130,4 +131,4 @@ for lab, ok, key in R2:
                 F_ = feats_c(k, D)
                 if not F_: continue
                 a = sum(sum(W[w]["ex"][k].get(str(D), [])) for w in F_) / len(F_); rs += a * min(n, len(F_)); ru += a > 0
-            print(f"   {k:12s} | " + " | ".join(f"{c:>22s}" for c in cells) + f" | {rs:+9.2f} {ru:2d} of {len(test):<2d}")
+            print(f"   {k:16s} | " + " | ".join(f"{c:>22s}" for c in cells) + f" | {rs:+9.2f} {ru:2d} of {len(test):<2d}")

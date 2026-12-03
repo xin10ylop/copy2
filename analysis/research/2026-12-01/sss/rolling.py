@@ -78,6 +78,10 @@ R = {}
 for w, rows in BY.items():
     rows.sort(key=lambda c: c["t"]); r = dict(ex={}, own={}, fast={}, coins={})
     sets = [(k, x, rows) for k, x in EXITS.items()]
+    # (Dec 4, the owner on the chosen exit: "these are token buys? ... yes check": the same exit on its SOL coins only and on its token
+    # coins only, each as if a bot copied only that kind)
+    for kd in ("sol", "tok"):
+        sets.append((f"t1.5/120+p|{kd}", EXITS["t1.5/120+p"], [c for c in rows if bool(c["solcoin"]) == (kd == "sol")]))
     if w == W4:   # (wallet 4 as qqq copies it: its token coins of 1.3+ SOL, qqq's exit)
         sets.append(("qqq live", EXITS["qqq"], [c for c in rows if not c["solcoin"] and c["sol"] >= 1.3 - 1e-9]))
     for k, x, rr in sets:
