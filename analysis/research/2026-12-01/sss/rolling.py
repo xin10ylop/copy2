@@ -22,6 +22,11 @@ EXITS = {
     "run": (None, (2.0, 0.4), None, None, None, "never", None),         # let it run: trail from 2x at 40%, 30 min
     "quick": (1.5, None, 120, None, None, "never", None),               # take 1.5x fast: 120 s
 }
+# (Dec 4, the owner: "has it tried 2x for example or it found that 1.5 is the best?": the quick exit's neighbours, take profit x timer,
+# nothing else; "t1.5/120" is "quick" again)
+for tp_ in (1.5, 2.0, 2.5, 3.0):
+    for tm_ in (60, 120, 300):
+        EXITS[f"t{tp_:g}/{tm_}"] = (tp_, None, tm_, None, None, "never", None)
 
 
 def first(m):

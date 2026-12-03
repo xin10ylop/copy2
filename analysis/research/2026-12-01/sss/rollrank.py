@@ -85,3 +85,44 @@ for k in EX:
 print(f"\n   (A number in brackets: fewer wallets passed that ranking than N, on average a day: compare \"a wallet a day\" then. SOL is each "
       f"pick's copies on the day it was picked for, at {STAKE:g} SOL a copy; at 0.5 SOL double it. A ranking works only if its picks make "
       f"more a wallet a day than random ones, day after day, and end positive.)")
+
+# ---- (Dec 4, the owner: "has it tried 2x for example ... we should copy no? and change the portfolio?"): the quick exit's neighbours
+# (take profit 1.5x / 2x / 2.5x / 3x x out at 60 / 120 / 300 s), and the list KEPT: ranked on the days before one test day, then copied
+# unchanged for K days (1 = re-ranked daily, 3, 7), as we would run it. Two rankings (without its best 5 coins; days up), top 10 and 20.
+FC = {}
+
+
+def feats_c(k, D):
+    if (k, D) not in FC: FC[(k, D)] = {w: f for w, f in ((w, feats(r, k, D)) for w, r in W.items()) if f}
+    return FC[(k, D)]
+
+
+def kept(k, K, ok, key, n):
+    s = 0.0; up = 0; wd = 0; picks = []
+    for i, D in enumerate(test):
+        if i % K == 0:
+            F_ = feats_c(k, D); picks = sorted((w for w, f in F_.items() if ok(f)), key=lambda w: key(F_[w]), reverse=True)[:n]
+        t = sum(sum(W[w]["ex"][k].get(str(D), [])) for w in picks); s += t; up += t > 0; wd += len(picks)
+    return s, up, wd
+
+
+KEX = sorted((k for k in {k for r in W.values() for k in r["ex"]} if k.startswith("t")),
+             key=lambda k: (float(k[1:].split("/")[0]), int(k.split("/")[1]))) + ["qqq", "run"]
+R2 = [("without its best 5 coins", RANK[1][1], RANK[1][2]), ("days up (3+ days traded)", RANK[2][1], RANK[2][2])]
+print(f"\nTHE QUICK EXIT'S NEIGHBOURS, AND THE LIST KEPT FOR K DAYS (ranked on the days before, then copied unchanged K days): SOL over the "
+      f"{len(test)} test days at {STAKE:g} a copy, and days up")
+for lab, ok, key in R2:
+    for n in (10, 20):
+        print(f"\n   ranked by {lab}, top {n}:")
+        print(f"   {'exit':10s} | " + " | ".join(f"{'kept ' + str(K) + ' day' + ('s' if K > 1 else '') + ': SOL, up':>22s}" for K in (1, 3, 7))
+              + f" | {'random ' + str(n) + ': SOL, up':>20s}")
+        for k in KEX:
+            cells = []
+            for K in (1, 3, 7):
+                s, up, wd = kept(k, K, ok, key, n); cells.append(f"{s:+9.2f} {up:2d} of {len(test):<2d}" if wd else "no wallet")
+            rs = 0.0; ru = 0
+            for D in test:
+                F_ = feats_c(k, D)
+                if not F_: continue
+                a = sum(sum(W[w]["ex"][k].get(str(D), [])) for w in F_) / len(F_); rs += a * min(n, len(F_)); ru += a > 0
+            print(f"   {k:10s} | " + " | ".join(f"{c:>22s}" for c in cells) + f" | {rs:+9.2f} {ru:2d} of {len(test):<2d}")
