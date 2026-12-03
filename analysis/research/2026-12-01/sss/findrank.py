@@ -16,7 +16,7 @@ for f in sorted(glob.glob(os.path.join(F, "part_*", "find.json"))):
 P = sorted((r for r in R if r["ok"]), key=lambda r: -r["wo2"])
 tm = lambda t: dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%m-%d %H:%M")
 print(f"SSS FIND: {len(R)} candidates tested (sss rich's copyable list), {len(P)} PASS: its own setup picked on the first half, positive on "
-      f"BOTH halves without its best 2%, 20+ copies a half; one copy at a time, 0.25 SOL, only coins our routes buy. SOL: half 1 | half 2 "
+      f"BOTH halves without its best 2% (at most 5 coins), 20+ copies a half, +5% of the stake a copy on half 2; one copy at a time, 0.25 SOL, only coins our routes buy. SOL: half 1 | half 2 "
       f"(unseen), and without the best 2%. The third part is live: the checklist, then 0.25 SOL, then sss live.")
 print(f"   {'#':>3s} {'wallet':44s} {'own SOL':>8s} {'half 1':>7s} {'half 2':>7s} | {'w/o 2%':>7s} {'w/o 2%':>7s} | {'copies':>9s} {'days up':>7s} "
       f"{'last buy':>11s}  setup")
@@ -30,6 +30,7 @@ for r in R:
     if r["ok"]: continue
     if min(r["n1"], r["n2"]) < 20: why["too few copies"] += 1
     elif not r["wo2"] > 0: why["loses on half 2"] += 1
+    elif r["h2"] / max(1, r["n2"]) / 0.25 < 0.05: why["under +5% a copy"] = why.get("under +5% a copy", 0) + 1
     else: why["loses on half 1"] += 1
 print(f"   FAIL {len(R) - len(P)}: " + ", ".join(f"{k} {v}" for k, v in why.items()) + " (without the best 2%)")
 # the calibration: qqq as it runs (part 0 carries its wallet)

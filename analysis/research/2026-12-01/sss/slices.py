@@ -321,9 +321,11 @@ for n, cf in UNITS:
     A = sim(items(cur, None), mo)
     say(f"      a) live:             {fmt(A)}   {sdesc(*cur)}, its live exit")
     if not CANDS:   # (Dec 4, the owner: "are they better than what we have now live?": every running bot by the candidates' own rule)
-        V, PD = sim_vals(items(cur, None), mo); w_ = [wo2(V[0]), wo2(V[1])]; ok = min(len(V[0]), len(V[1])) >= 20 and w_[0] > 0 and w_[1] > 0
+        V, PD = sim_vals(items(cur, None), mo); w_ = [wo2(V[0]), wo2(V[1])]; pc = sum(V[1]) / max(1, len(V[1])) / stake
+        ok = min(len(V[0]), len(V[1])) >= 20 and w_[0] > 0 and w_[1] > 0 and pc >= 0.05
         say(f"      a) find rule:        {'PASS' if ok else 'FAIL'}: without its best 2% {w_[0]:+.3f} | {w_[1]:+.3f} SOL on {len(V[0])} | {len(V[1])} "
-            f"copies, {sum(x > 0 for x in PD.values())} of {len(PD)} days up (the rule: both halves positive, 20+ copies each)")
+            f"copies, {pc * 100:+.1f}% of the stake a copy on half 2, {sum(x > 0 for x in PD.values())} of {len(PD)} days up "
+            f"(the rule: both halves positive, 20+ copies each, +5% a copy)")
     # b) each slice with the live exit, one at a time; picked on half 1
     MINN = 20 if CANDS else 10   # (a slice buying under MINN copies on half 1 is never picked: buying nothing "beats" a loss)
     def pick1(r): return r[0][0] if r[1][0] >= MINN else -1e18
@@ -342,10 +344,14 @@ for n, cf in UNITS:
             + ("BEATS a) on both halves" if Dd[0][0] > A[0][0] and Dd[0][1] > A[0][1] else "does not beat a) on both halves") + ")")
     if CANDS and n.startswith("cand-"):   # (the fixed setup's pass: positive on BOTH halves without its best 2%, 20+ copies a half)
         V, PD = sim_vals(items(s_, vi), mo); w_ = [wo2(V[0]), wo2(V[1])]; up = sum(x > 0 for x in PD.values())
-        ok = min(len(V[0]), len(V[1])) >= 20 and w_[0] > 0 and w_[1] > 0
+        # (Dec 4, the owner on rgk's ~830 copies a half: "they trade too much, its bad": a thin edge a copy is eaten by what live costs
+        # over the tape (our fills ~4% dearer than the tape's on qqq); a pass also needs +5% of the stake a copy on the unseen half)
+        pc = sum(V[1]) / max(1, len(V[1])) / stake
+        ok = min(len(V[0]), len(V[1])) >= 20 and w_[0] > 0 and w_[1] > 0 and pc >= 0.05
         RES.append(dict(wallet=w, h1=R[0][0], h2=R[0][1], n1=len(V[0]), n2=len(V[1]), wo1=w_[0], wo2=w_[1], up=up, days=len(PD),
                         slice=sdesc(*s_), exit=vname(vi), last=max(c["t"] for c in rows), ok=ok, fl=s_[0], kind=s_[1], cap=s_[2]))
-        say(f"      -> {'PASS' if ok else 'FAIL'}: without its best 2% {w_[0]:+.3f} | {w_[1]:+.3f} SOL, {up} of {len(PD)} days up")
+        say(f"      -> {'PASS' if ok else 'FAIL'}: without its best 2% {w_[0]:+.3f} | {w_[1]:+.3f} SOL, {pc * 100:+.1f}% of the stake a copy on half 2, "
+            f"{up} of {len(PD)} days up")
         continue
     # (Dec 3: a slice that buys under 10 copies in a half is no switch: buying nothing "beats" a losing unit)
     ch = [(lab_, x) for lab_, x in (("b", B), ("c", R)) if x[0][0] > A[0][0] and x[0][1] > A[0][1] and min(x[1]) >= 10]
