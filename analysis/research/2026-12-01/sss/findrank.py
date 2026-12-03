@@ -35,15 +35,19 @@ for r in R:
 print(f"   FAIL {len(R) - len(P)}: " + ", ".join(f"{k} {v}" for k, v in why.items()) + " (without the best 2%)")
 # the calibration: qqq as it runs (part 0 carries its wallet)
 print("\nCALIBRATION, qqq (wallet 4) as it runs, on the same tape (the test must agree with its live trades):")
+# (the part that carries wallet 4: part 0 unless wallet 4 is itself a candidate, then its own part)
+P0 = "part_0"
+for d in sorted(glob.glob(os.path.join(F, "part_*"))):
+    if os.path.exists(os.path.join(d, "land.txt")): P0 = os.path.basename(d)
 try:
-    w = open(os.path.join(F, "part_0", "what.txt")).read()
+    w = open(os.path.join(F, P0, "what.txt")).read()
     m = re.search(r"\n(   long \(.*?\n(?:.*\n)*?      a\) live:.*)\n", w)
     if m: print("\n".join(l for l in m.group(1).split("\n") if l.startswith("   long") or "a) live" in l))
 except OSError: pass
 for fn, lab in (("land.txt", "its trades since its rules last changed (Dec 1 15:41 UTC): THE CHECK"), ("land_all.txt", "every trade the tape has (older ones under older rules)")):
     print(f"   live against the tape, {lab}:")
     try:
-        L = open(os.path.join(F, "part_0", fn)).read().split("\n"); on = False
+        L = open(os.path.join(F, P0, fn)).read().split("\n"); on = False
         for l in L:
             if l.startswith("   long ("): on = True
             elif l.startswith("   ") and not l.startswith("    ") and on and not l.startswith("   long"): on = False

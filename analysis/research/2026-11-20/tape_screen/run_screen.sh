@@ -92,7 +92,8 @@ if [ "$1" = find ]; then
         [ -s $d/copies.pkl ] || continue
         echo "progress: retest $(basename $d) (the saved raw coins, no tape read)" > $FD/find.txt
         CANDS=$d/cands.json $P $S/slices.py $d /etc/rugsnipe /var/lib/rugsnipe-tape > $d/what.txt 2>&1
-        if [ $(basename $d) = part_0 ]; then SINCE=1796139660 $P $S/land.py $d /etc/rugsnipe long > $d/land.txt 2>&1; $P $S/land.py $d /etc/rugsnipe long > $d/land_all.txt 2>&1; fi
+        if grep -q "H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg\": \"$d\"" $FD/parts.json 2>/dev/null || { [ ! -s $FD/parts.json ] && [ $(basename $d) = part_0 ]; }; then
+          SINCE=1796139660 $P $S/land.py $d /etc/rugsnipe long > $d/land.txt 2>&1; $P $S/land.py $d /etc/rugsnipe long > $d/land_all.txt 2>&1; fi
       done
       $P $S/findrank.py $FD $RD/rich_top.json > $FD/find.txt 2>&1' _ $FD $RD $S || exit 1
     echo "sss find retest: every finished part's saved raw coins through the tests again (stop loss included), no tape read; sss find show when done"
@@ -123,7 +124,8 @@ json.dump(M, open(os.path.join(sys.argv[3], \"parts.json\"), \"w\"))" $RD/rich_t
       for d in $FD/part_*; do
         echo "progress: the filters, $(basename $d) of $(ls -d $FD/part_* | wc -l)" > $FD/find.txt
         CANDS=$d/cands.json $P $S/slices.py $d /etc/rugsnipe /var/lib/rugsnipe-tape > $d/what.txt 2>&1
-        if [ $(basename $d) = part_0 ]; then   # (qqq: its rules unchanged since Dec 1 15:41 UTC, the hybrid off; and every trade the tape has)
+        # (the calibration runs in the part that carries wallet 4: part 0 when it is no candidate, else its own part)
+        if grep -q "H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg\": \"$d\"" $FD/parts.json; then   # (qqq: its rules unchanged since Dec 1 15:41 UTC; and every trade the tape has)
           SINCE=1796139660 $P $S/land.py $d /etc/rugsnipe long > $d/land.txt 2>&1; $P $S/land.py $d /etc/rugsnipe long > $d/land_all.txt 2>&1; fi
       done
       $P $S/findrank.py $FD $RD/rich_top.json > $FD/find.txt 2>&1' _ $FD $RD $N $S || exit 1
