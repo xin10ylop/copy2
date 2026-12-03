@@ -5,7 +5,8 @@
 Every decision about a wallet or a bot goes through this, in this order, with these commands (the Frankfurt box). Nothing else
 decides: not a wallet's own profit, not a test on every copy at once, not a number on the days a setting was picked on.
 
-**A. The running bots, every 3-4 days: `sss units`** (about 10 minutes; `sss units show` prints it again). It reads the tape once
+**A. The running bots, every 3-4 days: `sss units`** (about 10 minutes; `sss units show` prints it again; `sss units onedim long-e3e` = that bot's settings changed ONE at a
+time, the rest as it runs, one copy at a time, each half with and without its best 2%: Dec 4). It reads the tape once
 for our wallets' coins only, every trade raw, no model, and prints THE REVIEW, the same six sections every time:
 1. what to copy and how to sell (buy size x coin kind x price cap x every exit: take profit, trail, timer, stall, sell pressure, its
    sale followed, and since Dec 4 the stop loss, the bot's `stop`: 201,600 exits), one copy at a time as the bot, picked on the

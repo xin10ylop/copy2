@@ -14,7 +14,7 @@
 import collections, datetime as dt, glob, gzip, json, os, pickle, subprocess, sys, time, tomllib
 import numpy as np
 
-DAYS = bool(os.environ.get("DAYS")); CANDS = os.environ.get("CANDS"); ONLYW = set(json.load(open(os.environ["ONLYW"]))) if os.environ.get("ONLYW") else None; MAXOPEN = [int(x) for x in os.environ.get("MAXOPEN", "").split(",") if x]; UNREACH = os.environ.get("UNREACH") or ""; REACH = UNREACH == "reach"; OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; TAPE = sys.argv[3] if len(sys.argv) > 3 else "/var/lib/rugsnipe-tape"
+ONEDIM = os.environ.get("ONEDIM") or ""; DAYS = bool(os.environ.get("DAYS")); CANDS = os.environ.get("CANDS"); ONLYW = set(json.load(open(os.environ["ONLYW"]))) if os.environ.get("ONLYW") else None; MAXOPEN = [int(x) for x in os.environ.get("MAXOPEN", "").split(",") if x]; UNREACH = os.environ.get("UNREACH") or ""; REACH = UNREACH == "reach"; OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; TAPE = sys.argv[3] if len(sys.argv) > 3 else "/var/lib/rugsnipe-tape"
 T0 = time.time(); BIG = 10 ** 9; SOLQ, WSOL = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
 
 
@@ -166,6 +166,8 @@ for f in sorted(glob.glob(os.path.join(ETC, "long*.toml"))):
     except OSError: pass
     if cf.get("copy_wallet") and (os.environ.get("ALL_UNITS") or subprocess.run(["systemctl", "is-active", "--quiet", "rugsnipe-" + n]).returncode == 0):
         UNITS.append((n, cf))
+if ONEDIM and ONEDIM != "all":   # (ONEDIM=long-e3e,long-39c: only these units)
+    UNITS = [(n, cf) for n, cf in UNITS if n in ONEDIM.split(",")]
 if CANDS:   # (sss find: the candidates from sss rich, each at 0.25 SOL, one open; qqq as it runs, the calibration)
     UNITS = [(f"cand-{w[:8]}", dict(copy_wallet=w, stake_sol=0.25, max_open=1, min_sol=0.5, copy_sol_coins=True, copy_token_coins=True,
                                     max_premium=0.5, take_profit=3.0, max_hold_s=420, stall_s=240)) for w in json.load(open(CANDS))
@@ -340,6 +342,36 @@ for n, cf in UNITS:
     cur = (lfl, lk, lcap) if (lfl, lk, lcap) in acc else min(SL, key=lambda s: (abs(s[0] - lfl), s[1] != lk, abs(s[2] - lcap)))
     A = sim(items(cur, None), mo)
     say(f"      a) live:             {fmt(A)}   {sdesc(*cur)}, its live exit")
+    if ONEDIM:   # (Dec 4, the owner: "for fe3 and f39, if a lower take profit gives very similar and negligeable results, safer to lower
+        # now?": its slice and live exit, then each setting changed ONE at a time to every value it can take, one copy at a time as the bot,
+        # each half with and without its best 2%, and the worst fall of the running SOL)
+        Lx = live_exit(cf, hyb, False); m_, tp, tr, tm, st, ps, fo, sl = Lx
+        if fo is None: fk = "never"
+        elif fo == "always": fk = "always"
+        elif tuple(fo[:2]) == (30, 290) and abs(fo[2] - 1.5) < 1e-9: fk = "early"
+        elif fo[0] == 0 and fo[1] <= 60 and fo[2] >= 50: fk = "60s"
+        elif fo[0] >= 60 and fo[2] >= 50: fk = "after60"
+        elif fo[0] == 0 and fo[1] >= 1790 and abs(fo[2] - 1.5) < 1e-9: fk = "under1.5"
+        else: fk = None
+        want_ = (m_, tp, tr, tm, st, ps, fk, sl)
+        try: ix = tuple(DIMS[k].index(want_[k]) for k in range(8))
+        except ValueError:
+            say(f"      (its live exit {want_} is not on the grid: no table)"); continue
+        def row(vi):
+            V, PD = sim_vals(items(cur, vi), mo); dd = risk(sim_seq(items(cur, vi), mo))[0]
+            return sum(V[0]), sum(V[1]), wo2(V[0]), wo2(V[1]), len(V[0]), len(V[1]), dd
+        li = int(np.ravel_multi_index(ix, SHAPE)); L0 = row(li)
+        hd = f"         {'':44s} {'half 1':>7s} {'half 2':>7s} | {'w/o best 2%':>15s} | {'copies':>9s} {'worst fall':>10s} {'half 2 vs live':>14s}"
+        say(f"      EACH SETTING CHANGED ONE AT A TIME (the rest as it runs; SOL at {stake:g} a copy, one copy at a time):"); say(hd)
+        fr = lambda nm, r, d: say(f"         {nm:44s} {r[0]:+7.3f} {r[1]:+7.3f} | {r[2]:+7.3f} {r[3]:+7.3f} | {r[4]:4d}|{r[5]:<4d} {-r[6]:+10.3f} {d}")
+        fr("AS IT RUNS (below in full)", L0, "")
+        for k in range(1, 8):
+            for j, x in enumerate(DIMS[k]):
+                if j == ix[k]: continue
+                t_ = list(ix); t_[k] = j; r = row(int(np.ravel_multi_index(tuple(t_), SHAPE)))
+                fr(f"{DNAME[k]} {lab(k, x)}", r, f"{r[1] - L0[1]:+14.3f}")
+        say(f"         (as it runs, in full: {vname(li)})")
+        continue
     if not CANDS:   # (Dec 4, the owner: "are they better than what we have now live?": every running bot by the candidates' own rule)
         V, PD = sim_vals(items(cur, None), mo); w_ = [wo2(V[0]), wo2(V[1])]; pc = sum(V[1]) / max(1, len(V[1])) / stake
         ok = min(len(V[0]), len(V[1])) >= 20 and w_[0] > 0 and w_[1] > 0 and pc >= 0.05

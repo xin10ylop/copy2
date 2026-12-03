@@ -230,6 +230,13 @@ if [ "$1" = units ]; then
     sudo grep -hE '^   long|SAME SALE|EXIT:' $UO/land.txt
   }
   if [ "$2" = show ]; then review; exit 0; fi
+  # (Dec 4, the owner: "if a lower take profit gives very similar results, safer to lower?": each bot's setting changed ONE at a time,
+  # the rest as it runs, one copy at a time; `sss units onedim [UNIT ...]`, a unit by its config name: long-e3e, long-39c, long)
+  if [ "$2" = onedim ]; then
+    sudo test -s $UO/onedim.txt || { echo "not run yet: sss units (the table is its last step)"; exit 1; }
+    if [ -z "$3" ]; then sudo grep -vE '^progress|^WHAT EACH' $UO/onedim.txt; exit 0; fi
+    for u in "${@:3}"; do sudo awk -v u="$u" '/^   long/ {on = ($1 == u)} on' $UO/onedim.txt; done; exit 0
+  fi
   if systemctl is-active --quiet $U; then echo "sss is running and both would not fit the memory: wait for it (sss show), then sss units"; exit 1; fi
   if ! systemctl is-active --quiet rugsnipe-units; then
     sudo mkdir -p $UO
@@ -244,7 +251,8 @@ if [ "$1" = units ]; then
       DAYS=1 $P $S/slices.py $1 /etc/rugsnipe /var/lib/rugsnipe-tape > $1/days.txt 2>&1
       MAXOPEN=1,2,3,5 $P $S/slices.py $1 /etc/rugsnipe /var/lib/rugsnipe-tape > $1/maxopen.txt 2>&1
       UNREACH=reach $P $S/slices.py $1 /etc/rugsnipe /var/lib/rugsnipe-tape > $1/tokens.txt 2>&1
-      UNREACH=1 $P $S/slices.py $1 /etc/rugsnipe /var/lib/rugsnipe-tape > $1/unreach.txt 2>&1' _ $UO || exit 1
+      UNREACH=1 $P $S/slices.py $1 /etc/rugsnipe /var/lib/rugsnipe-tape > $1/unreach.txt 2>&1
+      ONEDIM=all $P $S/slices.py $1 /etc/rugsnipe /var/lib/rugsnipe-tape > $1/onedim.txt 2>&1' _ $UO || exit 1
   fi
   echo "our wallets' coins only, raw, no model, then every test, in the background; Ctrl+C stops watching only: sss units show when done"
   sleep 5
@@ -254,7 +262,7 @@ if [ "$1" = units ]; then
   done
   sudo tail -n 1 $UO/units.txt
   review
-  echo "(again: sss units show; every table in full: sudo cat $UO/{what,best,days,maxopen,tokens,unreach,land,table}.txt)"
+  echo "(again: sss units show; each setting one at a time: sss units onedim long-e3e; every table in full: sudo cat $UO/{what,best,days,maxopen,tokens,unreach,land,table,onedim}.txt)"
   exit 0
 fi
 if [ "$1" = tests ]; then
