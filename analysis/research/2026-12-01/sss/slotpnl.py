@@ -15,6 +15,10 @@ BIG = 10 ** 9; COST = 0.0064; SOLQ, WSOL = "11111111111111111111111111111111", "
 STAKES = (0.25, 0.5, 1.0)
 
 SLOTS = {}; STOPPED = []
+# (Dec 3, the owner: "for the sol, review if the floats level is too much and free sol": qqq's buys too, for the floats it pays with)
+try: QQ = tomllib.load(open(os.path.join(ETC, "long.toml"), "rb"))
+except Exception: QQ = {}
+FLOATS = list(QQ.get("floats") or [])
 for f in sorted(glob.glob(os.path.join(ETC, "long-p[0-9][0-9].toml"))):
     cf = tomllib.load(open(f, "rb")); n = os.path.basename(f)[5:-5]
     # (a stopped slot keeps its config: skipped by its KILL file, as the unit itself refuses new buys)
@@ -63,7 +67,7 @@ def sale(c, tp, tm, ps):
 
 
 # every buy of the slots' wallets that a slot would try, with its sale under both take profits (the stake does not change when we sell)
-B = []; STK = None
+B = []; STK = None; QB = []   # (QB: qqq's buys, the token coins of its floor its config copies, with the token paid in)
 for d in sorted(glob.glob(os.path.join(F, "part_*"))):
     p = os.path.join(d, "copies.pkl")
     if not os.path.exists(p): continue
@@ -72,12 +76,15 @@ for d in sorted(glob.glob(os.path.join(F, "part_*"))):
     try: QUOTE = json.load(open(os.path.join(d, "quotes.json")))
     except Exception: QUOTE = {}
     for c in S["copies"]:
+        if QQ and c["wallet"] == QQ.get("copy_wallet") and not c.get("refused") and c.get("solcoin") is False \
+                and c["sol"] >= float(QQ.get("min_sol", 1.3)) - 1e-9:
+            QB.append(dict(t=float(c["t"]), day=int(c["day"]), q=QUOTE.get(c["mint"])))
         s = SLOTS.get(c["wallet"])
         if s is None or "pr" not in c or c.get("refused") or c.get("solcoin") is None or c["sol"] < s["min_sol"] - 1e-9: continue
         if not (s["sol"] if c["solcoin"] else s["tok"]): continue
         if not (c["solcoin"] or QUOTE.get(c["mint"]) in REACHED): continue
         if float(c.get("prem") or 1.0) > s["cap"] + 1e-9: continue
-        row = dict(w=c["wallet"], mint=c["mint"], t=float(c["t"]), day=int(c["day"]))
+        row = dict(w=c["wallet"], mint=c["mint"], t=float(c["t"]), day=int(c["day"]), q=SOLQ if c["solcoin"] else QUOTE.get(c["mint"]))
         for lab, tp in (("live", s["tp"]), ("1.5x", 1.5)):
             i, why = sale(c, tp, s["tm"], s["ps"])
             row[lab] = (float(c["vr"][i]), max(float(c["ar"][i]), 1.0), why)
@@ -93,7 +100,7 @@ days = sorted({r["day"] for r in B})
 def run(lab, stake):
     """the 20 slots together, as the units trade: SOL by day and by slot, copies, sold by"""
     held = {}; busy = {}; dsum = collections.defaultdict(float); per_day = collections.defaultdict(float)
-    per_slot = collections.defaultdict(lambda: [0.0, 0]); why = collections.Counter(); n = 0
+    per_slot = collections.defaultdict(lambda: [0.0, 0]); why = collections.Counter(); n = 0; taken = []
     for r in B:
         w = r["w"]; s = SLOTS[w]
         if busy.get(w, 0) > r["t"]: continue                                   # (one coin at a time)
@@ -103,7 +110,8 @@ def run(lab, stake):
         v = (vr + COST) / STK * stake - COST                                    # (valued at STK with the round trip in it)
         busy[w] = held[r["mint"]] = r["t"] + hold
         dsum[(w, r["day"])] += v; per_day[r["day"]] += v; per_slot[w][0] += v; per_slot[w][1] += 1; why[wy] += 1; n += 1
-    return per_day, per_slot, why, n
+        taken.append((r["q"], r["t"], r["t"] + hold, v))
+    return per_day, per_slot, why, n, taken
 
 
 print(f"SSS FIND SLOTS: the {len(SLOTS)} pick slots as they run now (their configs in {ETC}; stopped, left out: "
@@ -115,10 +123,10 @@ print(f"\n   {'':32s} | " + " | ".join(f"{f'{st:g} SOL a copy':>24s}" for st in 
 for lab, name in (("live", "LIVE (take profit %s)" % sorted({f'{s["tp"]:g}x' for s in SLOTS.values()})), ("1.5x", "the old 1.5x, the rest the same")):
     cells = []
     for st in STAKES:
-        pd_, _, _, n = L[(lab, st)]; tot = sum(pd_.values()); up = sum(v > 0 for v in pd_.values())
+        pd_, _, _, n, _ = L[(lab, st)]; tot = sum(pd_.values()); up = sum(v > 0 for v in pd_.values())
         cells.append(f"{tot:+9.2f} SOL, {up:2d} of {len(pd_)} up")
     print(f"   {name[:32]:32s} | " + " | ".join(f"{c:>24s}" for c in cells))
-pd_, ps_, why, n = L[("live", 0.25)]
+pd_, ps_, why, n, TK = L[("live", 0.25)]
 print(f"   copies: {n:,} (live); sold by " + ", ".join(f"{k} {v / n:.0%}" for k, v in why.most_common()))
 print(f"\n   LIVE by day (UTC), SOL at 0.25 / 0.5 / 1:")
 for d in days:
@@ -128,3 +136,31 @@ for w, s in sorted(SLOTS.items(), key=lambda x: x[1]["name"]):
     v, k = ps_.get(w, [0.0, 0]); print(f"   {s['name']}  {w[:8]}  {v:+7.2f}  ({k})")
 print("\n   Read it as an upper bound: picked on these days, and at 1 SOL our buy moves the curve more than at the 0.5 SOL the copies were "
       "valued at (this scales them), so 1 SOL is flattered more. The honest forecast is sss find rolling's, on days before each pick.")
+
+# THE FLOATS (Dec 3, the owner: "review if the floats level is too much and free sol"): what each token the slots and qqq pay with is
+# used for. The slots' copies as the live replay at 0.25 took them, and how many were already open with the same token when each
+# came: a float must hold that many stakes to pay them all (a copy pays down to half its stake from a float, float_min_frac 0.5).
+nd = len(days)
+
+
+def opens(rows):
+    """for each copy, how many copies of the same token were still open when it came"""
+    ev = sorted(rows, key=lambda x: x[1]); out = []
+    for i, (q, t0, t1, v) in enumerate(ev):
+        out.append(sum(1 for (_, a, b, _) in ev[:i] if b > t0))
+    return out
+
+
+print(f"\n   THE FLOATS: the {len(SLOTS)} slots' copies (live replay, 0.25 SOL, {nd} days) and qqq's buys, by the token paid in. \"open before\" "
+      f"= copies of the same token already open when one came: the float needs (that + 1) x 0.25 SOL to pay it in full, half that at least")
+print(f"   {'token':14s} | {'slot copies':>11s} {'a day':>6s} {'SOL':>7s} | {'open before: 0':>14s} {'1':>5s} {'2':>5s} {'3+':>5s} | {'qqq buys':>8s} {'a day':>6s}")
+G = collections.defaultdict(list)
+for x in TK: G[x[0]].append(x)
+QC = collections.Counter(b["q"] for b in QB)
+for q in [SOLQ] + FLOATS + sorted(k for k in set(G) | set(QC) if k not in FLOATS and k != SOLQ and k is not None):
+    rows = G.get(q, []); ob = collections.Counter(min(o, 3) for o in opens(rows))
+    lab = "SOL (plain)" if q == SOLQ else (q[:8] + (" float" if q in FLOATS else ""))
+    print(f"   {lab:14s} | {len(rows):11d} {len(rows) / nd:6.1f} {sum(x[3] for x in rows):+7.2f} | {ob[0]:14d} {ob[1]:5d} {ob[2]:5d} {ob[3]:5d} | "
+          f"{QC.get(q, 0):8d} {QC.get(q, 0) / nd:6.1f}")
+if QQ: print(f"   (qqq: wallet 4's token coins of {QQ.get('min_sol', 1.3)}+ SOL on the tape, each a buy it would try, at {QQ.get('stake_sol')} SOL; "
+             f"its own exit is not replayed here. A token not a float is not bought: listed for what a float would add.)")
