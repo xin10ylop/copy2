@@ -102,6 +102,9 @@ if [ "$1" = find ]; then
       if systemctl is-active --quiet rugsnipe-find; then echo "STILL RUNNING: $(sudo head -n 1 $FD/find.txt | cut -c1-90)"; fi
       sudo cat $FD/rolling.txt 2>/dev/null || echo "not run yet: sss find rolling"; exit 0
     fi
+    if [ "$3" = rank ]; then   # (the day by day picks again on the rolling.json already made: a minute, no rolling.py)
+      sudo /opt/rugsnipe/rvenv/bin/python -I $S/rollrank.py $FD | sudo tee $FD/rolling.txt; exit 0
+    fi
     for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss find rolling"; exit 1; fi; done
     sudo systemd-run --unit=rugsnipe-find --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c '
       FD=$1; S=$2; RD=$3; P="/opt/rugsnipe/rvenv/bin/python -I"; N=$(ls -d $FD/part_* | wc -l); k=0

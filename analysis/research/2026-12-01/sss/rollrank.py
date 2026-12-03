@@ -97,12 +97,13 @@ def feats_c(k, D):
     return FC[(k, D)]
 
 
-def kept(k, K, ok, key, n):
+def kept(k, K, ok, key, n, trade=None):
+    """trade = another exit key to score the picks on (Dec 4: ranked on all coins, traded on SOL coins only)"""
     s = 0.0; up = 0; wd = 0; picks = []
     for i, D in enumerate(test):
         if i % K == 0:
             F_ = feats_c(k, D); picks = sorted((w for w, f in F_.items() if ok(f)), key=lambda w: key(F_[w]), reverse=True)[:n]
-        t = sum(sum(W[w]["ex"][k].get(str(D), [])) for w in picks); s += t; up += t > 0; wd += len(picks)
+        t = sum(sum(W[w]["ex"].get(trade or k, {}).get(str(D), [])) for w in picks); s += t; up += t > 0; wd += len(picks)
     return s, up, wd
 
 
@@ -132,3 +133,14 @@ for lab, ok, key in R2:
                 if not F_: continue
                 a = sum(sum(W[w]["ex"][k].get(str(D), [])) for w in F_) / len(F_); rs += a * min(n, len(F_)); ru += a > 0
             print(f"   {k:16s} | " + " | ".join(f"{c:>22s}" for c in cells) + f" | {rs:+9.2f} {ru:2d} of {len(test):<2d}")
+
+# (Dec 4, the owner on the pick slots: the exact question for the running bots: the wallets RANKED on all their coins, as sss pick ranks
+# them, then copying only their SOL coins, or only their token coins)
+print(f"\nTHE PICK SLOTS' QUESTION: ranked on ALL coins (as sss pick), traded on one kind only; exit t1.5/120+p; SOL over the {len(test)} test days, up")
+for lab, ok, key in R2:
+    for n in (10, 20):
+        cells = []
+        for tr in (None, "t1.5/120+p|sol", "t1.5/120+p|tok"):
+            r = [kept("t1.5/120+p", K, ok, key, n, tr) for K in (1, 3)]
+            cells.append(" / ".join(f"{x[0]:+7.2f} {x[1]}of{len(test)}" for x in r))
+        print(f"   {lab:26s} top {n:2d} | all coins (kept 1 / 3 days): {cells[0]} | SOL coins only: {cells[1]} | token coins only: {cells[2]}")

@@ -1,4 +1,4 @@
-# Pick slot p15 (Dec 4, check command `p15`): wallet EgYa22bN, #15 of `sss pick 20` (the owner: "lets remove everyone and only
+# Pick slot p15 (Dec 4, check command `p15`): wallet 8274EUKE, reserve #26 of `sss pick 20` (it replaced EgYa22bN: a twin of p14 (5Y5nsbGf: the same coins, the same minute)) (the owner: "lets remove everyone and only
 # keep qqq ... and add live the top 20"). THE ROLLING TEST (`sss find rolling`, analysis/research/2026-12-01/sss/rolling.py,
 # rollrank.py): no setup fitted to any wallet; one fixed exit for all; each day the wallets ranked on the days before only (days up,
 # then copy SOL without the best 5 coins); the top 20 on 9 unseen days +24.34 SOL at 0.25 a copy, up 9 of 9 days, kept 3 days
@@ -13,7 +13,7 @@
 # log = paper (live curve, nothing sent); on = real buys from the long wallet; off = nothing.
 mode = "on"
 
-copy_wallet = "EgYa22bNrcQGRJny4rGJz8eJe5CSFKtXEqB9qPQQGN9p"
+copy_wallet = "8274EUKEHK9t9yoNHx9BVpsk8SR8va6wg6aoAiaARBMC"
 
 # its buy valued in SOL (the tested buy size)
 min_sol = 0.5

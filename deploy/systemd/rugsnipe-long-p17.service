@@ -1,7 +1,7 @@
-# rugsnipe-long-p17 -- hot role. A 0.25 SOL trial copy of 3XeFcZKS (Dec 4, pick slot p17 of sss pick): the same binary with /etc/rugsnipe/long-p17.toml,
+# rugsnipe-long-p17 -- hot role. A 0.25 SOL trial copy of 9EyPAMyQ (Dec 4, pick slot p17 of sss pick): the same binary with /etc/rugsnipe/long-p17.toml,
 # its own state (/var/lib/rugsnipe-long-p17), on the main long wallet; the units skip each other's coins (other_state_dirs).
 [Unit]
-Description=rugsnipe long copy of 3XeFcZKS (pick slot p17, 0.25 SOL, Dec 4)
+Description=rugsnipe long copy of 9EyPAMyQ (pick slot p17, 0.25 SOL, Dec 4)
 Documentation=file:/opt/rugsnipe/src/docs/20-long-copy.md
 PartOf=rugsnipe.target
 Wants=network-online.target

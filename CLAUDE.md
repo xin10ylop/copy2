@@ -337,6 +337,12 @@ Wallet 4's strategies:
   0.25 SOL, one open, daily stop 0.5** (top 20 by days up: +24.34 SOL, up 9 of 9 days, re-ranked daily; kept 3 days +16.86, 8 of 9; kept 7
   days +7.30, 6 of 9: **the list is re-ranked every ~3 days**). Not proven live; the "one shared exit" of the Never again list was an
   untested exit put on every bot, this one is the thing the rolling test measured. Running: qqq, p01 .. p20.
+  **Dec 4 evening, the checklist on the 20 (`sss recent 24`):** p13 (4EsYuWFZ, 50% sold within 10 s) and p17 (3XeFcZKS, 38%) failed, p15
+  (EgYa22bN) is a twin of p14 (5Y5nsbGf: the same coins at the same minute): replaced by the reserves that passed, H7CtzZ2s, 8274EUKE,
+  9EyPAMyQ. p01 / p03 / p04 (BRVfmx2r, 2aawnyky, 5q72uEZW) are one trader too (kept: the slots skip each other's coins, so only one buys).
+  **The coin kinds:** the exit on token coins only lost on the unseen days in every ranking (top 20 by days up -3.55 SOL, 1 of 9 days up;
+  SOL coins only +12.63, 7 of 9; all coins +24.34, 9 of 9); `sss find rolling rank` adds the slots' own question (ranked on all coins,
+  traded on one kind).
   **Since Dec 3 night: rrr at max_open 1** (`MAXOPEN=1,2,3,5` sss what: 1 coin +1.47 | +3.18 SOL against 2's +1.39 | +3.18, half the
   SOL tied up; for every bot but kkk more coins at once made LESS: rgk +10.23 at 1, +9.4-9.5 at 2-5).
   **Since Dec 3 night: floats NVDAx, USDC and PAID removed and sold** (the owner: "check if any token we hold is losing a lot ... we
