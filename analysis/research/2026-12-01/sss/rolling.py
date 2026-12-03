@@ -10,7 +10,7 @@ import numpy as np
 
 OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"
 T0 = time.time(); BIG = 10 ** 9; SOLQ, WSOL = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
-STAKE_C = 0.25; W4 = "H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg"
+STAKE_C = 0.25; COST = 0.0064; W4 = "H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg"
 with open(os.path.join(OUT, "copies.pkl"), "rb") as f: S = pickle.load(f)
 C = S["copies"]; STAKE = S["stake"]
 if not any("od" in c for c in C[:5000] if "pr" in c): sys.exit("copies without each trade's side: sell pressure would never fire")
@@ -97,7 +97,9 @@ for w, rows in BY.items():
             if WHY is not None: i, wy = sale(c, x, True); WHY[wy] += 1; WD.setdefault(str(c["day"]), collections.Counter())[wy] += 1
             else: i = sale(c, x)
             held = c["t"] + max(float(c["ar"][i]), 1.0)
-            D[str(c["day"])].append(round(float(c["vr"][i]) / STAKE * STAKE_C, 5))
+            # (Dec 3: the copies were valued at 0.5 SOL with 0.0064 SOL a round trip; scaled to 0.25 that cost halved, but a
+            # transaction's fee and tip do not shrink with the stake: the full round trip charged again at 0.25)
+            D[str(c["day"])].append(round(float(c["vr"][i]) / STAKE * STAKE_C - COST * (1 - STAKE_C / STAKE), 5))
         r["ex"][k] = D
         if WHY is not None: r["why"] = dict(WHY); r["whyd"] = {d: dict(v) for d, v in WD.items()}
     for c in rows:   # (the wallet itself)
