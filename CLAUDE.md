@@ -303,6 +303,12 @@ Wallet 4's strategies:
   +2.48), rgk (+7.99 against +14.43), te8, t7k, rcz; qqq's real trades -3.25 against +2.32. qqq's replay now sells on the same rule as
   the bot on 99 of 125 at the same second, but the tape values its sale a slot later: its sell-pressure exits -3.64 SOL on the tape
   against +1.20 at the bot's own moments (the tape is pessimistic on fast-dump exits).
+  **Since Dec 4 morning (`sss units` with the stop loss, and the pass rule on the running bots):** **t7k** on its own coins' best exit,
+  trail [1.5, 0.4], its early sale followed (30-290 s, under 1.5x), **stop 0.8** (+2.41 | +1.66 SOL, +1.08 | +1.03 without its best
+  copies, against the old exit's +1.16 | +1.95 and -0.17 | +1.32: it held HZAL1Ze7 down to 0.29x); **rgk and rst stopped and disabled**
+  with KILL files (+3.4% / +3.1% of the stake a copy on the unseen half, under the new +5% rule; live -0.86 / -0.78 SOL on 14 / 20
+  since the start). The pass rule on the running bots: rrr and kkk PASS; qqq fails one thin half (kept: +12.9 SOL real on 126); ttt,
+  t98, tgj fail (too few copies), to be replaced by `sss find`'s PASS wallets; rbf has no first half yet.
   **Since Dec 3 night: rrr at max_open 1** (`MAXOPEN=1,2,3,5` sss what: 1 coin +1.47 | +3.18 SOL against 2's +1.39 | +3.18, half the
   SOL tied up; for every bot but kkk more coins at once made LESS: rgk +10.23 at 1, +9.4-9.5 at 2-5).
   **Since Dec 3 night: floats NVDAx, USDC and PAID removed and sold** (the owner: "check if any token we hold is losing a lot ... we
