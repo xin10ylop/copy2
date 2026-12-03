@@ -70,7 +70,7 @@ if [ "$1" = find ]; then
   # carries wallet 4: qqq as it runs, the calibration against its live trades (land.py). `sss find show` prints it again.
   FD=$D/find; RD=$D/rich; S=~ops/rugsnipe/analysis/research/2026-12-01/sss
   if [ "$2" = show ]; then sudo cat $FD/find.txt 2>/dev/null || echo "not run yet: sss find"; exit 0; fi
-  N=${2:-100}
+  N=${2:-100000}   # (every wallet of sss rich's list for sss find: copyable, made money itself, 40+ coins; a number tests only that many)
   for u in $U rugsnipe-units rugsnipe-rich; do if systemctl is-active --quiet $u; then echo "$u is running and both would not fit the memory: wait, then sss find"; exit 1; fi; done
   if ! systemctl is-active --quiet rugsnipe-find; then
     sudo install -d -m 755 $FD; sudo rm -rf $FD/part_*
@@ -95,7 +95,7 @@ for k in range(0, len(L), 25):
       done
       $P $S/findrank.py $FD $RD/rich_top.json > $FD/find.txt 2>&1' _ $FD $RD $N $S || exit 1
   fi
-  echo "sss find: the top $N of sss rich, raw, every filter, in the background (an hour or more); Ctrl+C stops watching only: sss find show"
+  echo "sss find: sss rich's candidates (all of them unless a number is given), raw, every filter, in the background (hours: about 10-15 min per 25 wallets); Ctrl+C stops watching only: sss find show"
   sleep 5
   while systemctl is-active --quiet rugsnipe-find; do echo "$(date '+%H:%M') $(sudo head -n 1 $FD/find.txt 2>/dev/null | cut -c1-100)"; sleep 60; done
   sudo cat $FD/find.txt
@@ -320,7 +320,7 @@ THE FIXED SETUP (CLAUDE.md, top; no model anywhere):
   sss units          the running bots, every 3-4 days: our wallets' coins raw, every test, the six-part review (sss units show)
   sss live [H]       between reviews: each bot's last H hours (48) of real trades against its tape, NORMAL or not
   sss rich           new wallets, step 1: the candidates (the wallets that make the most themselves, a copy can follow)
-  sss find [N]       new wallets, step 2: the top N (100) of sss rich, their raw data through every filter, PASS / FAIL (sss find show)
+  sss find           new wallets, step 2: every candidate of sss rich (copyable, made money itself, 40+ coins), raw, every filter, PASS / FAIL
   sss recent 24 W..  before any deploy: bought buyable coins in the last 24 h, not quiet, no fast seller
 TXT
   exit 0

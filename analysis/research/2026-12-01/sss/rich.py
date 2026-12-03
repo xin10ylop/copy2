@@ -153,7 +153,11 @@ for tot, u in R:
 say(f"   COPYABLE wallets only ({len(OK):,} of {len(R):,}; left out: " + ", ".join(f"{k} {v:,}" for k, v in why.most_common()) + "), by own SOL:")
 for k, (tot, u) in enumerate(OK[:TOPN]): row(k + 1, tot, u)
 # (Dec 3: the copyable list, best first, for `sss find`, step 2 of the fixed setup)
-try: json.dump([dict(wallet=u, own=round(tot, 2), ours=UNITS.get(u)) for tot, u in OK[:300]], open(os.path.join(OUT, "rich_top.json"), "w"))
+# (Dec 3, the owner: "what is the most logical?": every copyable wallet that can pass, no cut by rank: made money itself, and 40+ coins
+# bought on the tape, enough for 20+ copies in each half)
+FL = [(tot, u) for tot, u in OK if tot > 0 and info[u]["n"] >= 40]
+say(f"   FOR SSS FIND: {len(FL):,} of the {len(OK):,} copyable wallets made money themselves and bought 40+ coins (rich_top.json)")
+try: json.dump([dict(wallet=u, own=round(tot, 2), ours=UNITS.get(u), coins=info[u]["n"]) for tot, u in FL], open(os.path.join(OUT, "rich_top.json"), "w"))
 except OSError: pass
 rank = {u: k + 1 for k, (_, u) in enumerate(OK)}
 say("   our running units' wallets in that ranking:")
