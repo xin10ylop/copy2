@@ -26,7 +26,8 @@ for w, r in W.items():
     s = sorted(vals); last = max(per)
     kd = {k: (len([v for L in r["ex"].get(f"{EXK}|{k}", {}).values() for v in L]),
               sum(v for L in r["ex"].get(f"{EXK}|{k}", {}).values() for v in L)) for k in ("sol", "tok")}
-    R.append(dict(kd=kd, wallet=w, dup=sum(x > 0 for x in per.values()) / len(per), ndays=len(per), up=sum(x > 0 for x in per.values()),
+    wy = r.get("why") or {}; nw = sum(wy.values()) or 1
+    R.append(dict(why={k: wy.get(k, 0) / nw for k in ("take profit", "timer", "sell pressure", "end")} if wy else None, kd=kd, wallet=w, dup=sum(x > 0 for x in per.values()) / len(per), ndays=len(per), up=sum(x > 0 for x in per.values()),
                   sol=sum(vals), wo5=sum(s[:-5]), n=len(vals), last=last, recent=sum(per.get(d, 0) for d in days[-3:]),
                   quiet=last < days[-2]))
 R.sort(key=lambda x: (x["dup"], x["wo5"]), reverse=True)
@@ -35,14 +36,20 @@ print(f"SSS PICK: the exit take profit 1.5x, out at 120 s, sell pressure 5 in 60
       f"without the best 5 coins; {len(R)} wallets with 20+ copies on 3+ days, {len(R) - len(act)} quiet (no copy on {day(days[-2])} or "
       f"{day(days[-1])}) left out. The saved days: {day(days[0])} to {day(days[-1])}. SOL at 0.25 a copy, one copy at a time.")
 print(f"\n   {'#':>3s} {'wallet':44s} {'days up':>8s} {'copies':>6s} {'SOL':>7s} {'w/o best 5':>10s} {'last 3 days':>11s} {'last copy':>9s} | "
-      f"{'SOL coins: copies, SOL':>22s} | {'token coins: copies, SOL':>24s}")
+      f"{'SOL coins: copies, SOL':>22s} | {'token coins: copies, SOL':>24s} | {'sold by: tp  120s  press  end':>30s}")
 for i, x in enumerate(act[:N + 10]):
     if i == N: print("   --- reserves (if one of the top fails the checklist) ---")
     print(f"   {i + 1:3d} {x['wallet']:44s} {x['up']:3d} of {x['ndays']:<2d} {x['n']:6d} {x['sol']:+7.2f} {x['wo5']:+10.2f} {x['recent']:+11.2f} {day(x['last']):>9s} | "
-          f"{x['kd']['sol'][0]:12d} {x['kd']['sol'][1]:+9.2f} | {x['kd']['tok'][0]:14d} {x['kd']['tok'][1]:+9.2f}")
+          f"{x['kd']['sol'][0]:12d} {x['kd']['sol'][1]:+9.2f} | {x['kd']['tok'][0]:14d} {x['kd']['tok'][1]:+9.2f} | "
+          + ("         " + "  ".join(f"{x['why'][k]:4.0%}" for k in ("take profit", "timer", "sell pressure", "end")) if x["why"] else ""))
 S_ = [x for x in act[:N]]
 print(f"\n   THE TOP {N} TOGETHER, each kind copied alone (one copy at a time): SOL coins {sum(x['kd']['sol'][0] for x in S_)} copies "
       f"{sum(x['kd']['sol'][1] for x in S_):+.2f} SOL; token coins {sum(x['kd']['tok'][0] for x in S_)} copies {sum(x['kd']['tok'][1] for x in S_):+.2f} SOL "
       f"(over all the saved days, which also picked them: the day by day test of each kind is in sss find rolling show)")
+WQ = [x for x in act[:N] if x["why"]]
+if WQ:
+    n_ = sum(x["n"] for x in WQ)
+    print("   THE TOP %d: of their copies (one at a time, all saved days), sold by the take profit %.0f%%, the 120 s timer %.0f%%, sell pressure "
+          "%.0f%%, the coin's end %.0f%%" % (N, *(100 * sum(x["why"][k] * x["n"] for x in WQ) / n_ for k in ("take profit", "timer", "sell pressure", "end"))))
 json.dump([x["wallet"] for x in act[:N + 10]], open(os.path.join(F, "pick.json"), "w"))
 print(f"\n   the checklist (bought in the last 24 h, not a fast seller), on the box:\n   sss recent 24 " + " ".join(f"{x['wallet']}:all" for x in act[:N]))

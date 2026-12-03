@@ -36,7 +36,7 @@ def first(m):
     i = np.flatnonzero(m); return int(i[0]) if len(i) else None
 
 
-def sale(c, x):
+def sale(c, x, why=False):
     """the index of the trade our sale fills on, under exit x (as slices.py's live exit: the first trade a slot after the decision)"""
     tp, tr, tm, st, ps, fo, sl = x
     pr, ar, slr, nr, d_ = c["pr"], c["ar"], c["slr"], c["nr"], c.get("dec") or {}; end = nr - 1; prem = float(c.get("prem") or 1.0)
@@ -50,9 +50,13 @@ def sale(c, x):
         pc = ex(first((net[1:] - net[lo] >= ps[0]) & (ar >= ps[2])))
     fi = d_.get("its")
     if fi is not None and (fo == "always" or (fo == "early" and 30 <= ar[fi] < 290 and pr[fi] < 1.5)): fx = ex(fi)
-    return min(BIG if tp is None else ex(first(pr >= tp)), BIG if tr is None else ex(first((pk >= tr[0]) & (pr <= (1 - tr[1]) * pk))),
-               BIG if tm is None else ex(first(ar >= tm)), BIG if st is None else ex(first((pk >= prem) & (ar - lasthi >= st))), pc, fx,
-               BIG if sl is None else ex(first(pr <= sl)), end)
+    R = (("take profit", BIG if tp is None else ex(first(pr >= tp))), ("trail", BIG if tr is None else ex(first((pk >= tr[0]) & (pr <= (1 - tr[1]) * pk)))),
+         ("stop", BIG if sl is None else ex(first(pr <= sl))), ("timer", BIG if tm is None else ex(first(ar >= tm))),
+         ("stall", BIG if st is None else ex(first((pk >= prem) & (ar - lasthi >= st)))), ("sell pressure", pc), ("its sale", fx), ("end", end))
+    i = min(v for _, v in R)
+    # (Dec 4, the owner: "what percentage of their copies for each bot hit tp": which rule sold it; on a tie the first named; "end" = the
+    # coin's last trade on the curve before 30 min (it graduated or died))
+    return (i, next(k for k, v in R if v == i)) if why else i
 
 
 REACHED = {SOLQ, WSOL}
@@ -86,11 +90,15 @@ for w, rows in BY.items():
         sets.append(("qqq live", EXITS["qqq"], [c for c in rows if not c["solcoin"] and c["sol"] >= 1.3 - 1e-9]))
     for k, x, rr in sets:
         held = 0.0; D = collections.defaultdict(list)
+        WHY = collections.Counter() if k == "t1.5/120+p" else None
         for c in rr:   # (one copy at a time: a buy while our copy is still held is missed)
             if c["t"] < held: continue
-            i = sale(c, x); held = c["t"] + max(float(c["ar"][i]), 1.0)
+            if WHY is not None: i, wy = sale(c, x, True); WHY[wy] += 1
+            else: i = sale(c, x)
+            held = c["t"] + max(float(c["ar"][i]), 1.0)
             D[str(c["day"])].append(round(float(c["vr"][i]) / STAKE * STAKE_C, 5))
         r["ex"][k] = D
+        if WHY is not None: r["why"] = dict(WHY)
     for c in rows:   # (the wallet itself)
         d = str(c["day"]); r["coins"][d] = r["coins"].get(d, 0) + 1
         fi = (c.get("dec") or {}).get("its"); fz = r["fast"].setdefault(d, [0, 0]); fz[1] += 1
