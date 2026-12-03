@@ -32,7 +32,7 @@ for w, r in W.items():
                   quiet=last < days[-2]))
 R.sort(key=lambda x: (x["dup"], x["wo5"]), reverse=True)
 act = [x for x in R if not x["quiet"]]
-print(f"SSS PICK: the exit take profit 1.5x, out at 120 s, sell pressure 5 in 60 s from 30 s ({EXK}); ranked by days up, then copy SOL "
+print(f"SSS PICK: the exit {EXK} (tX/T = take profit X, out at T s; +p = sell pressure 5 in 60 s from 30 s); ranked by days up, then copy SOL "
       f"without the best 5 coins; {len(R)} wallets with 20+ copies on 3+ days, {len(R) - len(act)} quiet (no copy on {day(days[-2])} or "
       f"{day(days[-1])}) left out. The saved days: {day(days[0])} to {day(days[-1])}. SOL at 0.25 a copy, one copy at a time.")
 print(f"\n   {'#':>3s} {'wallet':44s} {'days up':>8s} {'copies':>6s} {'SOL':>7s} {'w/o best 5':>10s} {'last 3 days':>11s} {'last copy':>9s} | "
