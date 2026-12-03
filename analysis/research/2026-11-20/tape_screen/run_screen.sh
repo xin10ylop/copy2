@@ -106,6 +106,9 @@ if [ "$1" = find ]; then
       if systemctl is-active --quiet rugsnipe-find; then echo "STILL RUNNING: $(sudo head -n 1 $FD/find.txt | cut -c1-90)"; fi
       sudo cat $FD/rolling.txt 2>/dev/null || echo "not run yet: sss find rolling"; exit 0
     fi
+    if [ "$3" = scale ]; then   # (Dec 4, the owner: "what if we copy hundreds ... think deeply": how far down the ranking the edge reaches)
+      sudo /opt/rugsnipe/rvenv/bin/python -I $S/scale.py $FD "${4:-t1.2/120+p}" | sudo tee $FD/scale.txt; exit 0
+    fi
     if [ "$3" = tp ]; then   # (Dec 4, the owner: "please do an audit on which tp to choose, got super messy": the take profit alone, four
       # ways, on the rolling.json already made: every wallet, the same wallets on each, as we run it with its noise, and chosen blind)
       sudo /opt/rugsnipe/rvenv/bin/python -I $S/tpaudit.py $FD "${4:-120+p}" | sudo tee $FD/tpaudit.txt; exit 0
