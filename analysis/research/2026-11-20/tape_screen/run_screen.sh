@@ -92,6 +92,27 @@ if [ "$1" = find ]; then
     done
     sudo $P $S/finddetail.py $FD show | sudo tee $FD/detail.txt; exit 0
   fi
+  if [ "$2" = rolling ]; then   # (Dec 4, the owner: "maybe our search is wrong ... build it": no setup fitted to any wallet; a few fixed
+    # exits for all; each day the wallets ranked on the days before it only, the top N scored that day; on the saved raw coins)
+    if [ "$3" = show ]; then
+      if systemctl is-active --quiet rugsnipe-find; then echo "STILL RUNNING: $(sudo head -n 1 $FD/find.txt | cut -c1-90)"; fi
+      sudo cat $FD/rolling.txt 2>/dev/null || echo "not run yet: sss find rolling"; exit 0
+    fi
+    for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss find rolling"; exit 1; fi; done
+    sudo systemd-run --unit=rugsnipe-find --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c '
+      FD=$1; S=$2; RD=$3; P="/opt/rugsnipe/rvenv/bin/python -I"; N=$(ls -d $FD/part_* | wc -l); k=0
+      for d in $FD/part_*; do
+        k=$((k + 1)); [ -s $d/copies.pkl ] || continue
+        echo "progress: rolling, $(basename $d) ($k of $N; the saved raw coins, no tape read)" > $FD/find.txt
+        $P $S/rolling.py $d /etc/rugsnipe > $d/rolling.txt 2>&1
+      done
+      echo "progress: rolling, the day by day picks" > $FD/find.txt
+      $P $S/rollrank.py $FD > $FD/rolling.txt 2>&1
+      $P $S/findrank.py $FD $RD/rich_top.json > $FD/find.txt 2>&1' _ $FD $S $RD || exit 1
+    echo "sss find rolling: every part's saved raw coins, fixed exits, the picks made day by day, in the background; Ctrl+C stops watching only: sss find rolling show"
+    sleep 5; while systemctl is-active --quiet rugsnipe-find; do echo "$(date '+%H:%M') $(sudo head -n 1 $FD/find.txt | cut -c1-90)"; sleep 60; done
+    sudo cat $FD/rolling.txt; exit 0
+  fi
   if [ "$2" = forward ]; then   # (Dec 4, the owner: "build 4": does the way sss find picks wallets work on days it never saw? On every part's
     # saved raw coins (no tape read): the last 2 days held out, setup picked on the first half of the days before, the pass rule on the
     # second, SOL on the held-out days. `sss find forward tp` = the second run (the owner: "yes add it as a second run"): the search
@@ -425,6 +446,7 @@ THE FIXED SETUP (CLAUDE.md, top; no model anywhere):
                      sss find detail [N]: the top N PASS with max drawdown and hold times)
   sss find forward   does the way sss find picks wallets work on days it never saw (the last 2 days held out; show = again;
                      tp = the second run: only setups whose take profit hits 0.8+ a day)
+  sss find rolling   no setup per wallet: fixed exits, the wallets picked each day on the days before it only (show = again)
   sss recent 24 W..  before any deploy: bought buyable coins in the last 24 h, not quiet, no fast seller
 TXT
   exit 0

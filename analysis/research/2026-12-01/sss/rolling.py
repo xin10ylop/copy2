@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+# rolling.py (Dec 4; the owner: "maybe our search is wrong, the way we are filtering and searching ... build it"): the search without
+# a setup fitted to each wallet. Every wallet in a part of sss find's saved raw coins, on a few FIXED exits only (the same for all),
+# its buys of 0.5+ SOL in coins our routes buy (our price at most 1.5x its), ONE copy at a time at 0.25 SOL as a bot would; kept by
+# day: each bought copy's SOL under each exit, and the wallet itself (its own SOL on its coins within the copy's 30 min, its sales
+# within 10 s, its coins). rollrank.py then picks wallets each day on the days BEFORE it only, and scores them on that day.
+#   sudo /opt/rugsnipe/rvenv/bin/python -I rolling.py PART_DIR [/etc/rugsnipe]
+import collections, glob, json, os, pickle, sys, time, tomllib
+import numpy as np
+
+OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"
+T0 = time.time(); BIG = 10 ** 9; SOLQ, WSOL = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
+STAKE_C = 0.25; W4 = "H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg"
+with open(os.path.join(OUT, "copies.pkl"), "rb") as f: S = pickle.load(f)
+C = S["copies"]; STAKE = S["stake"]
+if not any("od" in c for c in C[:5000] if "pr" in c): sys.exit("copies without each trade's side: sell pressure would never fire")
+
+# the fixed exits (tp, trail [arm, drop], timer s, stall s, sell pressure [n, w, from], its sale followed, stop): no search
+EXITS = {
+    "qqq": (4.0, (1.5, 0.4), 600, 180, (5, 60, 30), "early", None),   # wallet 4's live exit
+    "std": (3.0, None, 420, 240, None, "never", None),                 # the old standard: tp 3x, 420 s, stall 240
+    "run": (None, (2.0, 0.4), None, None, None, "never", None),         # let it run: trail from 2x at 40%, 30 min
+    "quick": (1.5, None, 120, None, None, "never", None),               # take 1.5x fast: 120 s
+}
+
+
+def first(m):
+    i = np.flatnonzero(m); return int(i[0]) if len(i) else None
+
+
+def sale(c, x):
+    """the index of the trade our sale fills on, under exit x (as slices.py's live exit: the first trade a slot after the decision)"""
+    tp, tr, tm, st, ps, fo, sl = x
+    pr, ar, slr, nr, d_ = c["pr"], c["ar"], c["slr"], c["nr"], c.get("dec") or {}; end = nr - 1; prem = float(c.get("prem") or 1.0)
+
+    def ex(i):
+        return BIG if i is None else min(int(np.searchsorted(slr, slr[i] + 1, "left")), end)
+    pk = np.maximum.accumulate(pr); newhi = np.concatenate([[True], pk[1:] > pk[:-1]]); lasthi = np.maximum.accumulate(np.where(newhi, ar, -1e9))
+    od = c.get("od"); fx = BIG; pc = BIG
+    if ps is not None and od is not None and len(od) == nr:
+        net = np.concatenate([[0], np.cumsum(od < 0) - np.cumsum(od > 0)]); lo = np.searchsorted(ar, ar - ps[1], side="left")
+        pc = ex(first((net[1:] - net[lo] >= ps[0]) & (ar >= ps[2])))
+    fi = d_.get("its")
+    if fi is not None and (fo == "always" or (fo == "early" and 30 <= ar[fi] < 290 and pr[fi] < 1.5)): fx = ex(fi)
+    return min(BIG if tp is None else ex(first(pr >= tp)), BIG if tr is None else ex(first((pk >= tr[0]) & (pr <= (1 - tr[1]) * pk))),
+               BIG if tm is None else ex(first(ar >= tm)), BIG if st is None else ex(first((pk >= prem) & (ar - lasthi >= st))), pc, fx,
+               BIG if sl is None else ex(first(pr <= sl)), end)
+
+
+REACHED = {SOLQ, WSOL}
+for f in sorted(glob.glob(os.path.join(ETC, "long*.toml"))):
+    try: cf = tomllib.load(open(f, "rb"))
+    except Exception: continue
+    n = os.path.basename(f)[:-5]; REACHED.update(cf.get("floats") or [])
+    try:
+        for l in open(os.path.join(cf.get("state_dir") or f"/var/lib/rugsnipe-{n}", "closed.jsonl")):
+            try: p = json.loads(l)
+            except Exception: continue
+            if not p.get("paper") and p.get("quote_mint"): REACHED.add(p["quote_mint"])
+    except OSError: pass
+try: QUOTE = json.load(open(os.path.join(OUT, "quotes.json")))
+except Exception: QUOTE = {}
+BY = collections.defaultdict(list)
+for c in C:
+    if "pr" in c and not c.get("refused") and c.get("solcoin") is not None and c["sol"] >= 0.5 - 1e-9 \
+            and (c.get("solcoin") or QUOTE.get(c["mint"]) in REACHED):
+        BY[c["wallet"]].append(c)
+
+R = {}
+for w, rows in BY.items():
+    rows.sort(key=lambda c: c["t"]); r = dict(ex={}, own={}, fast={}, coins={})
+    sets = [(k, x, rows) for k, x in EXITS.items()]
+    if w == W4:   # (wallet 4 as qqq copies it: its token coins of 1.3+ SOL, qqq's exit)
+        sets.append(("qqq live", EXITS["qqq"], [c for c in rows if not c["solcoin"] and c["sol"] >= 1.3 - 1e-9]))
+    for k, x, rr in sets:
+        held = 0.0; D = collections.defaultdict(list)
+        for c in rr:   # (one copy at a time: a buy while our copy is still held is missed)
+            if c["t"] < held: continue
+            i = sale(c, x); held = c["t"] + max(float(c["ar"][i]), 1.0)
+            D[str(c["day"])].append(round(float(c["vr"][i]) / STAKE * STAKE_C, 5))
+        r["ex"][k] = D
+    for c in rows:   # (the wallet itself)
+        d = str(c["day"]); r["coins"][d] = r["coins"].get(d, 0) + 1
+        fi = (c.get("dec") or {}).get("its"); fz = r["fast"].setdefault(d, [0, 0]); fz[1] += 1
+        if fi is not None and c["ar"][fi] <= 10: fz[0] += 1
+        rw = c.get("raw")
+        if not rw: continue
+        m1 = rw["who"] == 1; bb = rw["buy"] == 1
+        sp = c["sol"] + float(rw["sol"][m1 & bb].sum()); bk = float(rw["sol"][m1 & ~bb].sum())
+        if bk > 0: o = r["own"].setdefault(d, [0.0, 0.0]); o[0] += bk - sp; o[1] += sp
+    R[w] = r
+json.dump(dict(stake=STAKE_C, exits={k: str(v) for k, v in EXITS.items()}, wallets=R), open(os.path.join(OUT, "rolling.json"), "w"))
+print(f"done in {(time.time() - T0) / 60:.1f} min: {len(R)} wallets, {sum(len(v) for v in BY.values()):,} buys of 0.5+ SOL", flush=True)
