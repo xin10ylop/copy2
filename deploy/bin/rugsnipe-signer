@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+# rugsnipe-signer: can our bot see this wallet's buys? (Dec 4; the execution audit, `sss exec`: p15 (G2oZrd1k) bought 18 coins in its
+# slice in 7 hours and the bot saw none of them.) The bot reacts only to a transaction whose SIGNER (the first account, the fee payer)
+# is the copied wallet (engine.rs on_tx); the tape names the wallet that bought (the trade event's user) whoever signed. A wallet whose
+# buys are signed by another key (a trading service paying the fees) looks fine on the tape and is invisible to the bot.
+# For each wallet: its last successful transactions that touched pump.fun (the curve or the pool), and how many of them it signed.
+# Read-only JSON-RPC on the box's TRITON_URL (else RPC_URL) from the keys file (the URL is never printed).
+#   sudo python3 -I rugsnipe-signer WALLET [WALLET...] [--n 12] [--api-keys FILE]
+import argparse, os, sys
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+for p in (os.path.join(HERE, "..", "..", "analysis", "scripts", "strategy"), "/home/ops/rugsnipe/analysis/scripts/strategy",
+          "/opt/rugsnipe/src/analysis/scripts/strategy"):
+    if os.path.exists(os.path.join(p, "operators_refresh.py")):
+        sys.path.insert(0, p)
+        break
+import operators_refresh as orf  # noqa: E402
+
+PUMP = {"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P", "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA"}
+
+
+def rpc_url(keys):
+    for name in ("TRITON_URL", "RPC_URL"):
+        try:
+            return orf.read_named_url(keys, name)
+        except SystemExit:
+            continue
+    raise SystemExit(f"no TRITON_URL or RPC_URL line in {keys}")
+
+
+def check(api, w, n):
+    """(pump transactions looked at, signed by the wallet, the commonest other signer)"""
+    page = api.rpc("getSignaturesForAddress", [w, {"limit": 100, "commitment": "confirmed"}]) or []
+    seen = signed = 0; other = {}
+    for x in page:
+        if x.get("err") or seen >= n:
+            continue
+        tx = api.rpc("getTransaction", [x["signature"], orf.TX_OPTS])
+        if not tx:
+            continue
+        m, meta = tx["transaction"]["message"], tx.get("meta") or {}
+        la = meta.get("loadedAddresses") or {}
+        ks = list(m["accountKeys"]) + la.get("writable", []) + la.get("readonly", [])
+        if not PUMP & set(ks):
+            continue
+        seen += 1
+        if ks and ks[0] == w:
+            signed += 1
+        elif ks:
+            other[ks[0]] = other.get(ks[0], 0) + 1
+    top = max(other.items(), key=lambda kv: kv[1])[0] if other else None
+    return seen, signed, top
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("wallets", nargs="+")
+    ap.add_argument("--n", type=int, default=12)
+    ap.add_argument("--api-keys", default="/etc/rugsnipe/keys/api-keys.toml")
+    a = ap.parse_args()
+    api = orf.Api(rpc_url(a.api_keys), rps=10)
+    print(f"SIGNER CHECK: of each wallet's last {a.n} pump.fun transactions, how many it signed itself (the bot sees only those)")
+    for w in a.wallets:
+        w = w.split(":")[0]
+        try:
+            seen, signed, top = check(api, w, a.n)
+        except Exception as e:
+            print(f"   {w[:8]}  error: {api.redact(e)}")
+            continue
+        if not seen:
+            print(f"   {w[:8]}  no pump.fun transaction in its last 100: cannot tell")
+            continue
+        verdict = "OK" if signed == seen else ("INVISIBLE: the bot cannot copy it" if signed == 0 else f"PART: the bot sees {signed} of {seen}")
+        print(f"   {w[:8]}  signed {signed:2d} of {seen:2d}  {verdict}" + (f"  (others signed by {top[:8]})" if top and signed < seen else ""))
+
+
+if __name__ == "__main__":
+    main()
