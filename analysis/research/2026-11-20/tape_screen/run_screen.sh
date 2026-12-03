@@ -101,10 +101,15 @@ if [ "$1" = find ]; then
     for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss find forward"; exit 1; fi; done
     sudo systemd-run --unit=rugsnipe-find --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c '
       FD=$1; S=$2; RD=$3; P="/opt/rugsnipe/rvenv/bin/python -I"; N=$(ls -d $FD/part_* | wc -l); k=0
+      # (Dec 4, the owner: "keep 2 days and third block of unseen data ... the time he buys into coins": the last 2 days unseen, and each
+      # coin s create time from the tape s create events, read once)
+      if [ ! -s $FD/born.json ]; then echo "progress: forward, the coins create times (the tape s create events only)" > $FD/find.txt
+        $P $S/born.py /var/lib/rugsnipe-tape $FD > $FD/born.txt 2>&1; fi
+      rm -f $FD/part_*/fwd.json
       for d in $FD/part_*; do
         k=$((k + 1)); [ -s $d/copies.pkl ] || continue
         echo "progress: forward, $(basename $d) ($k of $N; the saved raw coins, no tape read)" > $FD/find.txt
-        $P $S/forward.py $d /etc/rugsnipe > $d/forward.txt 2>&1
+        HOLD=${HOLD:-2} BORN=$FD/born.json $P $S/forward.py $d /etc/rugsnipe > $d/forward.txt 2>&1
         $P $S/fwdrank.py $FD > $FD/forward.txt 2>&1
       done
       $P $S/findrank.py $FD $RD/rich_top.json > $FD/find.txt 2>&1' _ $FD $S $RD || exit 1

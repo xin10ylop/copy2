@@ -33,8 +33,10 @@ both with 20+ copies. Between reviews: `sss live` (a bot NOT NORMAL for its tape
    40+ coins, let through 2,575 wallets, 103 parts); the tape read ONCE for every candidate (Dec 4, the owner: "coins first, then
    candidates, then the filters"; it was read once per part), then every filter per part of 25, PASS / FAIL ranked; `sss find retest`
    = the filters again on the coins already read (a new filter needs no new read)
-   (`sss find show`); `sss find forward` (Dec 4) = the method itself on days it never saw: the tape in thirds, the setup picked on
-   the first, the pass rule on the second, each wallet's SOL on the third, PASS against FAIL (`forward.py`, `fwdrank.py`); every run ends with THE CALIBRATION: qqq as it runs on the same tape, and its live trades since its rules
+   (`sss find show`); `sss find forward` (Dec 4) = the method itself on days it never saw: the last 2 days held out (`HOLD`), the days
+   before split in half, the setup picked on the first, the pass rule on the second, each wallet's SOL on the held-out days, PASS against
+   FAIL and PASS with each extra filter (its take profit hit 0.5+ / 0.8+ a day, it buys coins at qqq's age (median 10 s or less), the
+   wallet itself: +14% of its SOL back on its coins, 18% or fewer sold within 10 s, 40 coins a day at most) (`forward.py`, `born.py`, `fwdrank.py`); every run ends with THE CALIBRATION: qqq as it runs on the same tape, and its live trades since its rules
    last changed (Dec 1 15:41 UTC) against the tape's replay of them (`land.py`, `SINCE=`): the test is trusted only while they agree.
 3. The third part is LIVE: the checklist (`sss recent 24 WALLET ...`: bought buyable coins in the last 24 h, not quiet, no fast
    seller), deploy at 0.25 SOL with exactly the passed setup, `sss live` daily: NOT NORMAL for its tape, or negative after 20

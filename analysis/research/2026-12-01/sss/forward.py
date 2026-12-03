@@ -25,8 +25,16 @@ C = S["copies"]; STAKE = S["stake"]
 days = sorted({c["day"] for c in C if not c.get("refused")})
 if len(days) < 6: sys.exit(f"{len(days)} days on the tape: too few for thirds")
 D1, D2 = days[len(days) // 3], days[2 * len(days) // 3]   # (third 1: days < D1; third 2: D1 <= day < D2; third 3: day >= D2)
+# (Dec 4, the owner: "keep 2 days and third block of unseen data": HOLD = the last HOLD days are block 3, the days before split in half)
+HOLD = int(os.environ.get("HOLD") or 0)
+if HOLD:
+    D2 = days[-HOLD]; D1 = days[(len(days) - HOLD) // 2]
+    if not days[0] < D1 < D2: sys.exit(f"{len(days)} days: too few for {HOLD} unseen days and two blocks before them")
+# each coin's create time on the tape (born.py), for the coin's age at the wallet's buy
+try: BORN = json.load(open(os.environ["BORN"])) if os.environ.get("BORN") else {}
+except Exception: BORN = {}
 per = lambda d: 0 if d < D1 else 1 if d < D2 else 2
-say(f"progress {(time.time() - T0) / 60:.1f} min: {len(C):,} copies, {len(days)} days: thirds of {D1 - days[0]} | {D2 - D1} | {days[-1] - D2 + 1} days")
+say(f"progress {(time.time() - T0) / 60:.1f} min: {len(C):,} copies, {len(days)} days: blocks of {D1 - days[0]} | {D2 - D1} | {days[-1] - D2 + 1} days")
 
 # ---- the grid, as slices.py (no model)
 TPS = (1.5, 2.0, 2.5, 3.0, 4.0, 5.0, None)
@@ -105,13 +113,15 @@ def wo2(v):   # (as slices.py: without its best 2% of copies, 1 to 5 coins)
     v = sorted(v); k = min(5, max(1, round(0.02 * len(v)))); return sum(v[:-k]) if len(v) > k else float("nan")
 
 
-def sim3(items):
-    """one at a time as the bot: (time, hold s, SOL, third) by time; each bought copy's SOL by third"""
+def sim3(items, tps=None):
+    """one at a time as the bot: (time, hold s, SOL, third, take profit sold it) by time; each bought copy's SOL by third (and, given
+    tps = [0, 0, 0], how many of them the take profit sold, by third)"""
     held = []; V = [[], [], []]
-    for t, h, v, p in sorted(items):
+    for t, h, v, p, tp in sorted(items):
         held = [e for e in held if e > t]
         if len(held) >= MO: continue
         held.append(t + max(h, 1.0)); V[p].append(v)
+        if tps is not None and tp: tps[p] += 1
     return V
 
 
@@ -157,19 +167,36 @@ for wi, w in enumerate(W):
         for c, g, end, p in keep:
             sc_ = bool(c["solcoin"]); prem = float(c.get("prem") or 1.0)
             if not (c["sol"] >= fl - 1e-9 and (kd == "both" or (kd == "SOL") == sc_) and prem <= cap + 1e-9): continue
-            i = one_idx(g, end, vi); out.append((c["t"], float(c["ar"][i]), float(c["vr"][i]) / STAKE * STAKE_C, p))
+            i = one_idx(g, end, vi); ktp = int(np.unravel_index(vi, SHAPE)[1])
+            out.append((c["t"], float(c["ar"][i]), float(c["vr"][i]) / STAKE * STAKE_C, p, TPS[ktp] is not None and int(g[1][ktp]) == i))
         return out
     best = None   # (as slices.py c): each slice's best exit on third 1 (every buy counted), then the slices one at a time on third 1
     for s in SL:
         vi = int(np.argmax(acc[s][0])); V = sim3(items(s, vi)); k1 = sum(V[0]) if len(V[0]) >= MINN else -1e18
         if best is None or k1 > best[0]: best = (k1, s, vi, V)
     _, s_, vi, V = best
+    tps = [0, 0, 0]; sim3(items(s_, vi), tps)
+    # (the wallet itself on its coins in blocks 1-2, every buyable buy of 0.5+ SOL: the coin's age at its buy, its own SOL on the coin
+    # within the 30 min the copy keeps (its buys against its sales; coins it sold out of in that time), how often it sold within 10 s)
+    seen = [c for c in rows if per(c["day"]) < 2]; nd12 = len({c["day"] for c in seen}) or 1
+    ages = sorted(c["t"] - BORN[c["mint"]] for c in seen if c["mint"] in BORN)
+    own = []; fast = 0
+    for c in seen:
+        rw = c.get("raw"); fi = (c.get("dec") or {}).get("its")
+        if fi is not None and c["ar"][fi] <= 10: fast += 1
+        if not rw: continue
+        m1 = rw["who"] == 1; bb = rw["buy"] == 1
+        sp = c["sol"] + float(rw["sol"][m1 & bb].sum()); bk = float(rw["sol"][m1 & ~bb].sum())
+        if bk > 0: own.append((bk - sp, sp))
     wo = [wo2(V[0]), wo2(V[1]), wo2(V[2])]; n = [len(x) for x in V]; sm = [sum(x) for x in V]
     pc = sm[1] / max(1, n[1]) / STAKE_C
     ok = min(n[0], n[1]) >= MINN and wo[0] > 0 and wo[1] > 0 and pc >= 0.05
     why = "PASS" if ok else ("too few copies" if min(n[0], n[1]) < MINN else "loses on third 2" if not wo[1] > 0 else
                              "loses on third 1" if not wo[0] > 0 else "under +5% a copy on third 2")
-    RES.append(dict(r0, ok=ok, why=why, n=n, s=sm, wo=wo, slice=f"buys of {s_[0]:g}+ SOL, {s_[1]} coins, our price at most {s_[2]:g}x its",
+    RES.append(dict(r0, ok=ok, why=why, n=n, s=sm, wo=wo, tps=tps, tpd=(tps[0] + tps[1]) / nd12, perday=len(seen) / nd12,
+                    agemed=(ages[len(ages) // 2] if ages else None), a10=(sum(a <= 10 for a in ages) / len(ages) if ages else None),
+                    ownsol=sum(x for x, _ in own), ownpct=(sum(x for x, _ in own) / sum(y for _, y in own) * 100 if own else None),
+                    nown=len(own), fast=fast / max(1, len(seen)), slice=f"buys of {s_[0]:g}+ SOL, {s_[1]} coins, our price at most {s_[2]:g}x its",
                     exit=vname(vi)))
     say(f"progress {(time.time() - T0) / 60:.1f} min: {wi + 1} of {len(W)}: {w[:8]} {why}; third 3 {sm[2]:+.3f} SOL on {n[2]}")
 json.dump(dict(thirds=[days[0], D1, D2, days[-1]], rows=RES), open(os.path.join(OUT, "fwd.json"), "w"))
