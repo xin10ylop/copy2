@@ -29,7 +29,9 @@ for u in $UNITS; do
   line "$cmd" "$w" "$c"; run_a=$(add "$run_a" "$A"); run_t=$(add "$run_t" "$T")
 done
 echo; sum "running total" "$run_a" "$run_t"
-if [ ${#stopped[@]} -gt 0 ]; then
+# (Dec 4, the owner: "remove the stop section from the pnl command, too messy lets start fresh": the stopped units only with
+# `pnl all`; plain `pnl` = the running ones and their total)
+if [ "$1" = all ] && [ ${#stopped[@]} -gt 0 ]; then
   echo; echo "stopped (no longer copied; their record kept):"
   for u in "${stopped[@]}"; do
     IFS=: read -r c cmd w <<< "$u"
@@ -37,5 +39,5 @@ if [ ${#stopped[@]} -gt 0 ]; then
   done
   echo; sum "stopped total" "$stop_a" "$stop_t"
 fi
-echo; sum "all units" "$(add "$run_a" "$stop_a")" "$(add "$run_t" "$stop_t")"
+[ "$1" = all ] && { echo; sum "all units" "$(add "$run_a" "$stop_a")" "$(add "$run_t" "$stop_t")"; }
 [ -n "$usd" ] && printf "(SOL \$%.2f)\n" "$usd"
