@@ -14,9 +14,11 @@ F = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"
 BIG = 10 ** 9; COST = 0.0064; SOLQ, WSOL = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
 STAKES = (0.25, 0.5, 1.0)
 
-SLOTS = {}
+SLOTS = {}; STOPPED = []
 for f in sorted(glob.glob(os.path.join(ETC, "long-p[0-9][0-9].toml"))):
     cf = tomllib.load(open(f, "rb")); n = os.path.basename(f)[5:-5]
+    # (a stopped slot keeps its config: skipped by its KILL file, as the unit itself refuses new buys)
+    if os.path.exists(os.path.join(cf.get("state_dir") or f"/var/lib/rugsnipe-long-{n}", "KILL")): STOPPED.append(n); continue
     for k in ("trail", "follow_early_s"):
         if cf.get(k): sys.exit(f"{n}: {k} set; this replay knows take profit, timer and sell pressure only")
     if cf.get("stall_s") or cf.get("stop") or cf.get("follow_its_sell"): sys.exit(f"{n}: stall / stop / its sale set; not replayed here")
@@ -104,7 +106,8 @@ def run(lab, stake):
     return per_day, per_slot, why, n
 
 
-print(f"SSS FIND SLOTS: the {len(SLOTS)} pick slots as they run now (their configs in {ETC}), replayed on sss find's saved coins, "
+print(f"SSS FIND SLOTS: the {len(SLOTS)} pick slots as they run now (their configs in {ETC}; stopped, left out: "
+      f"{', '.join(STOPPED) or 'none'}), replayed on sss find's saved coins, "
       f"{day(days[0])} to {day(days[-1])} ({len(days)} days); one coin at a time per slot, the slots skip each other's coins, each slot's "
       f"daily stop scaled with the stake; the round trip {COST} SOL at every stake. NOT a test: the slots were picked on these days.")
 L = {(lab, st): run(lab, st) for lab in ("live", "1.5x") for st in STAKES}
