@@ -14,7 +14,7 @@
 import collections, datetime as dt, glob, gzip, json, os, pickle, subprocess, sys, time, tomllib
 import numpy as np
 
-ONEDIM = os.environ.get("ONEDIM") or ""; DAYS = bool(os.environ.get("DAYS")); CANDS = os.environ.get("CANDS"); ONLYW = set(json.load(open(os.environ["ONLYW"]))) if os.environ.get("ONLYW") else None; MAXOPEN = [int(x) for x in os.environ.get("MAXOPEN", "").split(",") if x]; UNREACH = os.environ.get("UNREACH") or ""; REACH = UNREACH == "reach"; OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; TAPE = sys.argv[3] if len(sys.argv) > 3 else "/var/lib/rugsnipe-tape"
+ONEDIM = os.environ.get("ONEDIM") or ""; HOURS = bool(os.environ.get("HOURS")); DAYS = bool(os.environ.get("DAYS")); CANDS = os.environ.get("CANDS"); ONLYW = set(json.load(open(os.environ["ONLYW"]))) if os.environ.get("ONLYW") else None; MAXOPEN = [int(x) for x in os.environ.get("MAXOPEN", "").split(",") if x]; UNREACH = os.environ.get("UNREACH") or ""; REACH = UNREACH == "reach"; OUT = sys.argv[1]; ETC = sys.argv[2] if len(sys.argv) > 2 else "/etc/rugsnipe"; TAPE = sys.argv[3] if len(sys.argv) > 3 else "/var/lib/rugsnipe-tape"
 T0 = time.time(); BIG = 10 ** 9; SOLQ, WSOL = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
 
 
@@ -288,7 +288,7 @@ for n, cf in UNITS:
     if len(rows) < 20: say("      too few: keep it as it is"); continue
     SL = [(fl, kd, cap) for fl in FLOORS for kd in KINDS for cap in CAPS if fl >= dfl - 1e-9]
     acc = {s: [np.zeros(NV), np.zeros(NV)] for s in SL}; keep = []
-    if DAYS or MAXOPEN:   # (sss days: the unit as it runs, day by day; no search)
+    if DAYS or MAXOPEN or HOURS:   # (sss days: the unit as it runs, day by day; no search)
         for c in rows:
             g, end, live = grid(c); keep.append((c, g, end, live(live_exit(cf, hyb, bool(c["solcoin"])))))
     if MAXOPEN:   # (Dec 3, the owner: "maybe that makes us lose money and miss profitable trades": its setup at other max_open)
@@ -306,6 +306,25 @@ for n, cf in UNITS:
             up = sum(x > 0 for x in per.values())
             say(f"      {('all' if m_ >= 999 else str(m_)):>8s} {tot[0]:+8.3f} {tot[1]:+8.3f} {tot[0] + tot[1]:+8.3f} {nb[0]:5d} | {nb[1]:<4d} "
                 f"{up:3d} of {len(per):<3d} {peak * stake:17.2f}")
+        continue
+    if HOURS:   # (Dec 4, the owner: "do you have an idea of their busy hours?": as it runs, one copy at a time, by the hour of its buy,
+        # Beirut time (UTC+2); copies bought, won, SOL; and the hours its wallet bought in its slice at all)
+        held = []; per = collections.defaultdict(lambda: [0.0, 0, 0]); seen = collections.Counter(); nd = len({c["day"] for c, *_ in keep})
+        for c, g, end, li in sorted(keep, key=lambda x: x[0]["t"]):
+            sc_ = bool(c["solcoin"]); prem = float(c.get("prem") or 1.0)
+            if not (c["sol"] >= lfl - 1e-9 and (lk == "both" or (lk == "SOL") == sc_)): continue
+            hb = int((c["t"] + 7200) // 3600) % 24; seen[hb] += 1
+            if prem > lcap + 1e-9: continue
+            t = c["t"]; held = [e for e in held if e > t]
+            if len(held) >= mo: continue
+            held.append(t + max(float(c["ar"][li]), 1.0)); v = float(c["vr"][li]) / STAKE * stake
+            d = per[hb]; d[0] += v; d[1] += 1; d[2] += v > 0
+        say(f"      by hour of its buy, Beirut time (UTC+2), over {nd} days: its buys in its slice | our copies bought, won, SOL")
+        for h0 in range(0, 24, 6):
+            say("      " + "  ".join(f"{h:02d}h {seen[h]:3d}|{per[h][1]:3d} {per[h][2]:3d}w {per[h][0]:+6.2f}" for h in range(h0, h0 + 6)))
+        busy = sorted(range(24), key=lambda h: -per[h][1])[:6]
+        say(f"      busiest (most copies): " + ", ".join(f"{h:02d}h ({per[h][1]}, {per[h][0]:+.2f} SOL)" for h in sorted(busy))
+            + f"; best 6 hours {sum(sorted((x[0] for x in per.values()), reverse=True)[:6]):+.2f} SOL of {sum(x[0] for x in per.values()):+.2f}")
         continue
     if DAYS:
         held = []; per = collections.defaultdict(lambda: [0.0, 0, 0])
