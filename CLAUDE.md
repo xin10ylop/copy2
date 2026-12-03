@@ -14,17 +14,19 @@ for our wallets' coins only, every trade raw, no model, and prints THE REVIEW, t
 4. how many coins at once (`max_open` 1 / 2 / 3 / 5);
 5. the floats: the copies paid with each token we can buy, and the total of those we cannot;
 6. live against the tape (our buys, our sales, the rules replayed).
-The rules: a bot CHANGES only when a pick beats `a)` on the unseen half with 20+ copies in each half and most days up; it STOPS
+The rules: a bot CHANGES only when a pick beats `a)` on the unseen half and is positive on both halves without its best 2%, with
+20+ copies in each half; it STOPS
 when nothing is positive on the unseen half; a float is dropped when its copies lose on both halves, added only when positive on
 both with 20+ copies. Between reviews: `sss live` (a bot NOT NORMAL for its tape, or negative after 20 trades, stops).
 
-**B. New wallets: three steps, never fewer.**
+**B. New wallets** (the owner, Dec 3: "the third part is our live trades"):
 1. Candidates: `sss rich` (the wallets that make the most themselves, a copy can follow). A candidate only, never a decision.
-2. The test: the top ~100 through A's test on their raw data, each at 0.25 SOL with its best setup; a pass = positive on the
-   unseen half, 20+ copies a half, most days up, positive without its best 2% (`sss find`: TO BUILD, Dec 3).
-3. A third block: 2-3 days later the same wallets with the same setups on the new days; still positive, or out.
-Then the checklist (`sss recent 24 WALLET ...`: bought buyable coins in the last 24 h, not quiet, no fast seller), deploy at
-0.25 SOL with exactly the passed setup, `sss live` daily.
+2. The test: the top ~100 on their raw data, A's test (every buy size x coin kind x price cap x exit, one copy at a time, 0.25 SOL),
+   each wallet's setup picked on the first half. A PASS = positive on BOTH halves WITHOUT its best 2%, 20+ copies in each half
+   (`sss find`: TO BUILD, Dec 3).
+3. The third part is LIVE: the checklist (`sss recent 24 WALLET ...`: bought buyable coins in the last 24 h, not quiet, no fast
+   seller), deploy at 0.25 SOL with exactly the passed setup, `sss live` daily: NOT NORMAL for its tape, or negative after 20
+   trades = stop. The same holds for every change to a running bot: its live trades after the change are its third part.
 
 **No model, anywhere** (Dec 3, the owner: "forget about the model, lets exclude it, we will have to retrain everytime"): the
 hybrid helper is disabled and no unit is on it; the searches test no model options (`USE_MODEL=1` only by hand); `sss` with no
