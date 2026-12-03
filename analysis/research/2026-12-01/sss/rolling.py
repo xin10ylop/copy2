@@ -24,7 +24,8 @@ EXITS = {
 }
 # (Dec 4, the owner: "has it tried 2x for example or it found that 1.5 is the best?": the quick exit's neighbours, take profit x timer,
 # nothing else; "t1.5/120" is "quick" again)
-for tp_ in (1.5, 2.0, 2.5, 3.0):
+# (Dec 3, the owner: "have we tested 1.3 and 1.4x?": no, 1.5x was the lowest; 1.2 / 1.3 / 1.4x added on the same grid)
+for tp_ in (1.2, 1.3, 1.4, 1.5, 2.0, 2.5, 3.0):
     for tm_ in (60, 120, 300, None):
         # (and the owner: "maybe 1 fixed sell pressure should be applied, and try with and without timer": wallet 4's sell pressure,
         # 5 more sales than buys in 60 s from 30 s, on each; "none" = no timer, the copy held to its take profit or the 30 min end)
