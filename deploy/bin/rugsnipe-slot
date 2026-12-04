@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+# rugsnipe-slot (Dec 5, the owner: "no paper, all at 0.25, stop loss at drawdown"): put a wallet in a pick slot (p02 .. p20) on qqq's
+# exit, with its drawdown as its total stop. The slot's unit must be stopped. It rewrites the slot's settings in
+# /etc/rugsnipe/long-SLOT.toml (the file as it was is kept beside it, .bak-MMDDHHMM), moves the slot's old trades aside
+# (closed.jsonl -> closed-MMDDHHMM.jsonl: the total stop counts closed.jsonl, so a new wallet starts from zero) and removes its KILL
+# file. It does not start the unit.
+#   sudo /opt/rugsnipe/rvenv/bin/python -I deploy/bin/rugsnipe-slot SLOT WALLET KIND STOP_SOL [key=value ...]
+#   WALLET = the full address, or its first 8 letters (looked up in sss qqq exit's saved copies); KIND = all | tok | sol;
+#   STOP_SOL = no new buys once the slot's closed trades are that far under zero (total_stop_sol);
+#   key=value = any setting after the base (e.g. take_profit=99.0 max_hold_s=300 stall_s=0 'sell_pressure=[]' 'trail=[]').
+import datetime as dt, json, os, pickle, re, subprocess, sys
+
+if len(sys.argv) < 5: sys.exit(__doc__ or "usage: rugsnipe-slot SLOT WALLET KIND STOP_SOL [key=value ...]")
+slot, wal, kind, stop = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4])
+if not re.fullmatch(r"p\d\d", slot) or kind not in ("all", "tok", "sol") or not 0 < stop <= 5: sys.exit("SLOT = p02 .. p20, KIND = all | tok | sol, 0 < STOP_SOL <= 5")
+cfg = f"{os.environ.get('SLOT_ETC', '/etc/rugsnipe')}/long-{slot}.toml"; sd = f"{os.environ.get('SLOT_VAR', '/var/lib')}/rugsnipe-long-{slot}"; unit = f"rugsnipe-long-{slot}"
+if not os.path.exists(cfg): sys.exit(f"{cfg} is not there: not a slot of this box")
+try: active = subprocess.run(["systemctl", "is-active", "--quiet", unit]).returncode == 0
+except OSError: active = False
+if active: sys.exit(f"{unit} is running: stop it first (KILL, wait for 0 open, systemctl disable --now)")
+if len(wal) < 32:
+    try:
+        with open(os.environ.get("QQQEXIT", "/var/lib/rugsnipe-screen/qqqexit/qqqexit.pkl"), "rb") as fh: full = [w for w in pickle.load(fh) if w.startswith(wal)]
+    except Exception as ex: sys.exit(f"cannot look {wal} up ({ex!r}): give the full address")
+    if len(full) != 1: sys.exit(f"{wal}: {len(full)} wallets with these letters in sss qqq exit's copies: give the full address")
+    wal = full[0]
+if not re.fullmatch(r"[1-9A-HJ-NP-Za-km-z]{32,44}", wal): sys.exit(f"{wal}: not an address")
+try: book = json.load(open(os.path.join(sd, "positions.json")))
+except Exception: book = {}
+live = [p for p in (book.get("positions") or []) if p.get("state") in ("buying", "open", "selling") and not p.get("paper")]
+if live: sys.exit(f"{slot} still holds {len(live)} coin(s) ({', '.join(p.get('mint', '?')[:8] for p in live)}): sell them first (KILL, start, wait for 0 open, stop)")
+SET = {   # qqq's exit and rules (config/long.live.example.toml), at a trial's size
+    "mode": '"on"', "copy_wallet": f'"{wal}"', "min_sol": "0.1", "stake_sol": "0.25", "max_open": "1", "max_premium": "0.5", "daily_stop_sol": "0.5",
+    "total_stop_sol": f"{stop:g}", "take_profit": "4.0", "tp_from_fill": "false", "stop": "0.0", "max_hold_s": "600", "stall_s": "180",
+    "sell_pressure": "[5, 60, 30]", "trail": "[1.5, 0.4]", "follow_its_sell": "false", "follow_early_s": "[30, 290]", "follow_early_below": "1.5",
+    "copy_sol_coins": "false" if kind == "tok" else "true", "copy_token_coins": "false" if kind == "sol" else "true", "sol_exits": "false", "join_others": "false",
+}
+for a in sys.argv[5:]:
+    k, _, v = a.partition("=")
+    if not re.fullmatch(r"[a-z_]+", k) or not v or k in ("wallet_file", "api_keys", "rpc_url", "hot_config", "state_dir", "other_state_dirs"): sys.exit(f"{a}: not a setting to change here")
+    SET[k] = v
+stamp = dt.datetime.now().strftime("%m%d%H%M"); lines = open(cfg).read().splitlines(); seen = set(); out = []
+for l in lines:
+    m = re.match(r"\s*([a-z_]+)\s*=", l)
+    if m and m.group(1) in SET:
+        if m.group(1) not in seen: out.append(f"{m.group(1)} = {SET[m.group(1)]}"); seen.add(m.group(1))
+        continue
+    out.append(l)
+first_table = next((i for i, l in enumerate(out) if l.strip().startswith("[") and not l.strip().startswith("[[") and "=" not in l), len(out))
+out[first_table:first_table] = [f"{k} = {v}" for k, v in SET.items() if k not in seen]
+os.rename(cfg, f"{cfg}.bak-{stamp}"); st = os.stat(f"{cfg}.bak-{stamp}")
+with open(cfg, "w") as fh: fh.write("\n".join(out) + "\n")
+os.chmod(cfg, st.st_mode & 0o777); os.chown(cfg, st.st_uid, st.st_gid)
+old = os.path.join(sd, "closed.jsonl")
+if os.path.exists(old) and os.path.getsize(old) > 0: os.rename(old, os.path.join(sd, f"closed-{stamp}.jsonl"))
+try: os.remove(os.path.join(sd, "KILL"))
+except OSError: pass
+try: chk = subprocess.run(["/opt/rugsnipe/bin/rugsnipe-long", "status", "--config", cfg], capture_output=True, text=True)
+except OSError: chk = subprocess.CompletedProcess([], 0, "", "")
+print(f"{slot}: {wal} ({kind} coins), 0.25 SOL a copy, total stop -{stop:g} SOL; " + ", ".join(f"{k} {SET[k]}" for k in ("take_profit", "max_hold_s", "stall_s", "sell_pressure", "trail", "follow_early_s", "min_sol", "max_premium"))
+      + ("" if chk.returncode == 0 else f"\n   WARNING: the bot does not read this file ({(chk.stderr or chk.stdout).strip()[:200]}): the old one is {cfg}.bak-{stamp}"))
