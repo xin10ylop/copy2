@@ -22,7 +22,12 @@ TAPE, OUT = sys.argv[1], sys.argv[2]; PJ = os.environ.get("PRICES", "/var/lib/ru
 W4 = "H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg"; OURW = "Eao8T2Pk2aDzPWUFCA8si7oWd5ndFKfnX3HjYMpERst6"
 SOLQ, WSOL = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
 WANT = collections.OrderedDict((a.split(":")[0], (a.split(":") + ["all"])[1]) for a in sys.argv[3:]); WANT.setdefault(W4[:8], "tok")
-EARLY, EARLY_PX, PMAX, FEES, ST, INF = (30, 290), 1.5, 1.5, 0.013, 0.25, float("inf")
+# (Dec 5, the owner: "how much in total each made on the tape with our filters, at 0.5 sol, with max drawdown": WALLET8:kind:MINSOL:EXIT,
+# MINSOL = the unit's min_sol (its buys under it left out), EXIT = 'qqq' or the six grid indexes 'a,b,c,d,e,f' of the exit it runs
+# (no tp / 300 s / its sale = 3,0,0,0,0,1); STAKE = SOL a copy in the last table, the % a copy scaled to it)
+MINS = {a.split(":")[0]: float(a.split(":")[2]) for a in sys.argv[3:] if len(a.split(":")) > 2 and a.split(":")[2]}
+FIXX = {a.split(":")[0]: a.split(":")[3] for a in sys.argv[3:] if len(a.split(":")) > 3 and a.split(":")[3]}
+EARLY, EARLY_PX, PMAX, FEES, ST, INF = (30, 290), 1.5, 1.5, 0.013, float(os.environ.get("STAKE", 0.25)), float("inf")
 TPS, TMS, STS, PRS, TRS, ITS = [2.0, 3.0, 4.0, None], [300, 600, 1200], [None, 180], [None, (5, 60, 30)], [None, (1.5, 0.4)], [False, True]
 GRID = list(itertools.product(range(4), range(3), range(2), range(2), range(2), range(2))); QQQ = GRID.index((2, 1, 1, 1, 1, 1))
 def name(g):
@@ -157,14 +162,18 @@ print(f"AN EXIT FOR EACH WALLET, AND DOES IT HOLD UNSEEN? {len(B) - (W4 in B)} w
 print(f"\n   {'wallet':9s} {'':3s} {'buys':>5s} | {'qqq exit h1':>11s} {'h2':>7s} | {'best of h1 -> on h2':>48s} {'vs qqq':>7s} | {'best of h2 -> on h1':>48s} {'vs qqq':>7s} | verdict")
 RES = {}; GAIN = []
 for w, v in B.items():
-    kind = WANT.get(w[:8], "all"); L = sorted((x for x in v if (kind == "all" or x[1] == (kind == "tok")) and (w != W4 or x[2] >= 1.3 - 1e-9)), key=lambda x: x[0])
+    kind = WANT.get(w[:8], "all"); ms = 1.3 if w == W4 else MINS.get(w[:8], 0.1)
+    L = sorted((x for x in v if (kind == "all" or x[1] == (kind == "tok")) and x[2] >= ms - 1e-9), key=lambda x: x[0])
     if len(L) < 40: print(f"   {w[:8]:9s} {kind:3s} {len(L):5d} | too few buys"); continue
     M = np.stack([x[3] for x in L]).astype(float); t = np.array([x[0] for x in L]); a = t < TM; b = ~a
     if a.sum() < 15 or b.sum() < 15: print(f"   {w[:8]:9s} {kind:3s} {len(L):5d} | too few buys in one half"); continue
     m1 = M[a].mean(axis=0); m2 = M[b].mean(axis=0); b1 = int(np.argmax(m1)); b2 = int(np.argmax(m2))
     g1 = m2[b1] - m2[QQQ]; g2 = m1[b2] - m1[QQQ]; own = g1 > 0 and g2 > 0 and m2[b1] > 0 and m1[b2] > 0
     if w != W4: GAIN += [g1, g2]
-    pick = int(np.argmax(np.minimum(m1, m2))) if own else QQQ; RES[w] = (kind, L, M, t, pick, own)
+    pick = int(np.argmax(np.minimum(m1, m2))) if own else QQQ
+    fx = FIXX.get(w[:8])
+    if fx: pick = QQQ if fx == "qqq" else GRID.index(tuple(int(z) for z in fx.split(",")))
+    RES[w] = (kind, L, M, t, pick, own)
     print(f"   {w[:8]:9s} {kind:3s} {len(L):5d} | {m1[QQQ] * 100:+10.1f}% {m2[QQQ] * 100:+6.1f}% | {name(GRID[b1]):38s} {m2[b1] * 100:+8.1f}% {g1 * 100:+6.1f} | "
           f"{name(GRID[b2]):38s} {m1[b2] * 100:+8.1f}% {g2 * 100:+6.1f} | " + (f"OWN EXIT: {name(GRID[pick])}" if own else "QQQ'S EXIT") + ("   <- wallet 4 as qqq copies it" if w == W4 else ""))
 if GAIN:
@@ -189,7 +198,8 @@ if ALL:
     print("      (* = qqq's setting. A change is worth making only where one value wins in BOTH halves.)")
 
 # ---- the exit each wallet gets, by day: the unit's numbers
-print(f"\n   THE EXIT EACH WALLET GETS, {ST:g} SOL a copy, every copy counted, a full slot late:")
+print(f"\n   THE EXIT EACH WALLET GETS, {ST:g} SOL a copy, every copy counted, a full slot late" + (f"; its buys of at least: " + ", ".join(f"{k} {v:g}" for k, v in MINS.items()) if MINS else "")
+      + (" (a bigger stake moves the curve more than the 0.25 SOL replay: slightly optimistic)" if ST > 0.25 else "") + ":")
 print(f"   {'wallet':9s} {'':3s} | {'exit':44s} | {'copies':>6s} {'SOL':>7s} {'h1':>6s} {'h2':>6s} | {'days up':>8s} {'worst day':>9s} {'best day %':>10s} | {'DRAWDOWN':>8s} {'SOL / dd':>8s} {'a day':>5s}")
 for w, (kind, L, M, t, pick, own) in RES.items():
     a = M[:, pick] * ST; cum = np.cumsum(a); dd = float(np.max(np.maximum.accumulate(np.maximum(cum, 0)) - cum)); D = collections.defaultdict(float)

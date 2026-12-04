@@ -353,7 +353,7 @@ if [ "$1" = qqq ]; then   # (Dec 5, the owner: "are you sure the live trades of 
     W="$*"; [ "$1" = report ] && W="${*:2}"; [ -n "$W" ] || W="CNQQuavw:all HYEMVaWY:all FkCXpYrp:all 3SiQo8MJ:tok Ca1AgiyP:all EBkuFqMy:sol"
     if [ "$1" = report ]; then
       sudo test -s $QX/qqqexit.pkl || { echo "no saved copies yet: sss qqq exit (once)"; exit 1; }
-      sudo REPORT_ONLY=1 nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/qqqexit.py /var/lib/rugsnipe-tape $QX $W 2>/dev/null | sudo tee $QX/exit.txt; exit 0
+      sudo REPORT_ONLY=1 STAKE="${STAKE:-0.25}" nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/qqqexit.py /var/lib/rugsnipe-tape $QX $W 2>/dev/null | sudo tee $QX/exit.txt; exit 0
     fi
     for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find rugsnipe-signals rugsnipe-qqq; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss qqq exit"; exit 1; fi; done
     sudo mkdir -p $QX
