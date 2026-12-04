@@ -380,6 +380,9 @@ Wallet 4's strategies:
   trader once twins and the trio count once). Not added: EgYa22bN (#1, 5Y5nsbGf's twin), 4EsYuWFZ (#7, 50% sold within 10 s on Dec 3),
   9bmZBYi4 / 7Dv2Lpxm / yMBRVpuV (#14-16). Running: qqq and 9 slots (p02, p03, p05, p06, p07, p08, p09, p14, p15). To check they are
   seen live: `sss exec 3 p15 p05` (no NOT SEEN in the funnel).
+  **And p10 = 4EsYuWFZ (#7)** (the owner: "the top 10? as we found is the best?"): ranks 1-10 on 1.2x are 9 different traders (EgYa22bN /
+  5Y5nsbGf twins); with 4EsYuWFZ, visible since `a5111e8` and 0% sold within 10 s on its last 3 coins (50% on Dec 3: judged at 20 trades),
+  all 9 run, and G2oZrd1k (#12) holds the twin's seat. Running: qqq and 10 slots (p02, p03, p05, p06, p07, p08, p09, p10, p14, p15).
   **Dec 4 evening, the checklist on the 20 (`sss recent 24`):** p13 (4EsYuWFZ, 50% sold within 10 s) and p17 (3XeFcZKS, 38%) failed, p15
   (EgYa22bN) is a twin of p14 (5Y5nsbGf: the same coins at the same minute): replaced by the reserves that passed, H7CtzZ2s, 8274EUKE,
   9EyPAMyQ. p01 / p03 / p04 (BRVfmx2r, 2aawnyky, 5q72uEZW) are one trader too (kept: the slots skip each other's coins, so only one buys).
