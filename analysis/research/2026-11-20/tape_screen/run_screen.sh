@@ -336,6 +336,11 @@ if [ "$1" = qqq ]; then   # (Dec 5, the owner: "are you sure the live trades of 
     sleep 5; while systemctl is-active --quiet rugsnipe-qqqexport; do echo "$(date '+%H:%M') $(sudo tail -n 1 $QE/export.log 2>/dev/null | cut -c1-110)"; sleep 30; done
     sudo tail -n 4 $QE/export.log; ls -l ~ops/qqq_export.tar && sha256sum ~ops/qqq_export.tar; exit 0
   fi
+  if [ "$2" = trades ]; then   # (Dec 5: every real qqq trade against the raw tape, one line each, the bot's own rules replayed and the
+    # tests' copy beside it, the totals, the buys not taken, how wallet 4 trades; qqqtrades.py on sss qqq export's folder, a minute)
+    sudo test -s $D/qqqexport/out/tape_trades.csv.gz || { echo "no export yet: sss qqq export"; exit 1; }
+    sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/qqqtrades.py $D/qqqexport/out 2>/dev/null | sudo tee $D/qqqexport/trades.txt; exit 0
+  fi
   if [ "$2" = show ]; then
     if systemctl is-active --quiet rugsnipe-qqq; then echo "STILL RUNNING: $(sudo tail -n 1 $FC/qqq.err 2>/dev/null | cut -c1-80)"; exit 0; fi
     sudo cat $FC/qqq.txt $FC/qqq_land.txt 2>/dev/null || echo "not run yet: sss qqq"; exit 0
