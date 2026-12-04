@@ -66,8 +66,14 @@ pub enum Seen {
 
 /// Reads `w`'s trades in `tx`. `price` gives lamports per raw unit of a
 /// held token (the floats).
+///
+/// Its trades are the curve's trade events naming it as the buyer or seller (`user`), whoever paid the
+/// fee: a pump.fun trade needs its `user`'s signature, so an event naming `w` is `w`'s own trade even when
+/// a trading service signs first and pays (Dec 4: p15's wallet G2oZrd1k, 18 buys in 7 hours, none seen
+/// while this read only transactions `w` paid for; `rugsnipe-signer` found 8 of the 20 best-ranked
+/// wallets trading that way).
 pub fn read(tx: &TxLite, w: &Pubkey, price: &dyn Fn(&Pubkey) -> Option<f64>) -> Vec<Seen> {
-    if tx.err || tx.signer() != Some(*w) {
+    if tx.err || !(tx.signer() == Some(*w) || tx.keys.contains(w)) {
         return vec![];
     }
     let trades = tx.trades();
@@ -122,7 +128,8 @@ fn trigger(
         }
         None => (None, quote_mint, t.quote_amount),
     };
-    let spent_sol = tx.sol_spent(w) - tx.fee as i128;
+    // (the network fee is its own only when it paid it: a relayed buy's fee is the relayer's)
+    let spent_sol = tx.sol_spent(w) - if tx.signer() == Some(*w) { tx.fee as i128 } else { 0 };
     let sol_value = if c::is_sol_like_quote_mint(&input_mint) {
         Some(input_amount)
     } else if jup && spent_sol > 50_000_000 {

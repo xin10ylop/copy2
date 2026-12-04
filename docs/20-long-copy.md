@@ -245,6 +245,15 @@ within a slot** (`exits_pess.py`):
   when its buy is not sent (balance, float, send error), expires after 10 minutes (the positions file covers the hour
   after), and goes with its process. Off with `join_others`; a claim that fails for any other reason never stops a
   buy. Test `twin_units_seeing_one_buy_at_once_buy_it_once` (fails without the claim).
+- **A buy a trading service signs for the wallet is copied** (Dec 4). The bot read only transactions the copied
+  wallet paid for (it signed first). Some wallets trade through a service that signs first and pays the fee, the
+  wallet's own signature second: p15's G2oZrd1k bought 18 coins in its slice in 7 hours and the bot saw none
+  (`sss exec`), and `rugsnipe-signer` found 8 of the 20 best-ranked wallets trading that way. The feed already delivers
+  every transaction naming the wallet; now `detect::read` and `on_tx` take any of them in which the wallet is a key, and
+  keep only the curve's trade events whose `user` is the wallet: pump.fun needs that user's signature, so the event is
+  its own trade. The network fee is subtracted from what it spent only when it paid it. Test
+  `a_buy_a_trading_service_signs_for_the_wallet_is_copied` (the real CqCAzte8 buy rebuilt with another key signing first;
+  fails without the change; a wallet only named in the transaction opens nothing).
 - **A buy through a router other than Jupiter is valued at the SOL it spent in the same transaction** (Nov 25 late).
   Trading-bot routers (FLASHX8D, 6Vo3245e, term9YPb ...) swap SOL into the coin's quote token and buy with it in one
   transaction; the quote token was unpriced unless a float, and the buy skipped (`its buy has no SOL value`): since Nov 23,

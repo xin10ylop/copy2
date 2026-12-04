@@ -374,7 +374,9 @@ impl Engine {
             }
             return;
         }
-        if tx.signer() == Some(self.copy) && !tx.err {
+        // its transactions: those it paid for, and those a trading service signed first and paid for, its own
+        // signature inside (Dec 4: detect::read keeps only the trades whose event names it)
+        if !tx.err && (tx.signer() == Some(self.copy) || tx.keys.contains(&self.copy)) {
             let o = self.oracle.clone();
             for s in detect::read(tx, &self.copy, &|m: &Pubkey| o.lamports_per_unit(m)) {
                 match s {

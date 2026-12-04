@@ -1086,6 +1086,69 @@ fn a_sol_coin_buy_is_copied_only_with_copy_sol_coins() {
     }
 }
 
+/// The same transaction as relayed by a trading service: another key signs first and pays the fee, the wallet's signature
+/// second. Every account index moves up by one (the relayer is the new first key).
+fn relayed(name: &str) -> TxLite {
+    let p = format!("{}/tests/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
+    let mut v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(p).unwrap()).unwrap();
+    fn shift(ix: &mut serde_json::Value) {
+        if let Some(a) = ix["accounts"].as_array_mut() {
+            for x in a.iter_mut() { *x = (x.as_u64().unwrap() + 1).into(); }
+        }
+        if let Some(p) = ix["programIdIndex"].as_u64() { ix["programIdIndex"] = (p + 1).into(); }
+    }
+    let relayer = "H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg";   // (any key not in it: wallet 4's)
+    let msg = &mut v["transaction"]["message"];
+    msg["accountKeys"].as_array_mut().unwrap().insert(0, relayer.into());
+    for ix in msg["instructions"].as_array_mut().unwrap() { shift(ix); }
+    if let Some(h) = msg.get_mut("header") { h["numRequiredSignatures"] = 2.into(); }
+    let meta = &mut v["meta"];
+    for k in ["preBalances", "postBalances"] {
+        let a = meta[k].as_array_mut().unwrap(); let f = a[0].clone(); a.insert(0, f);
+    }
+    for k in ["preTokenBalances", "postTokenBalances"] {
+        if let Some(a) = meta[k].as_array_mut() {
+            for b in a.iter_mut() { b["accountIndex"] = (b["accountIndex"].as_u64().unwrap() + 1).into(); }
+        }
+    }
+    if let Some(a) = meta["innerInstructions"].as_array_mut() {
+        for g in a.iter_mut() {
+            for ix in g["instructions"].as_array_mut().unwrap() { shift(ix); }
+        }
+    }
+    TxLite::from_rpc_json(&v).unwrap()
+}
+
+/// Dec 4: a wallet whose buys a trading service signs and pays for (p15's G2oZrd1k: 18 buys in 7 hours, none seen) is
+/// copied as one that signs its own: the trade event names it as the buyer, and pump.fun needs its signature for that.
+#[test]
+fn a_buy_a_trading_service_signs_for_the_wallet_is_copied() {
+    let tx = relayed("cq_buy_sol_4p3FHV");
+    assert_ne!(tx.signer(), Some("CqCAzte8TwCDbCBrhjUpsfG6Au9pZPdrTXrVDidKHGAn".parse().unwrap()), "another key signs first");
+    let dir = std::env::temp_dir().join(format!("long-engine-relayed-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let cfg = LongCfg {
+        mode: Mode::Log,
+        state_dir: dir.to_string_lossy().into(),
+        copy_wallet: "CqCAzte8TwCDbCBrhjUpsfG6Au9pZPdrTXrVDidKHGAn".into(),
+        min_sol: 0.5,
+        copy_sol_coins: true,
+        ..Default::default()
+    };
+    let mut e = Engine::new(cfg, Default::default(), None, Rpc::new("http://127.0.0.1:9"), Oracle::default(), None, None).unwrap();
+    e.on_tx(Src::Copied, &tx);
+    assert_eq!(e.book.positions.len(), 1, "its relayed buy is copied");
+    let p = &e.book.positions[0];
+    assert!(p.sol_curve && p.its_lamports >= 970_000_000, "{p:?}");
+    // a transaction that only names it (no trade of its own in it) opens nothing
+    let mut e2 = Engine::new(
+        LongCfg { mode: Mode::Log, state_dir: dir.join("b").to_string_lossy().into(),
+                  copy_wallet: "2qDoKXbts4ePAv5NVhHZLuG7eFqB1ik58Nsb9aDArecj".into(), copy_sol_coins: true, min_sol: 0.5, ..Default::default() },
+        Default::default(), None, Rpc::new("http://127.0.0.1:9"), Oracle::default(), None, None).unwrap();
+    e2.on_tx(Src::Copied, &tx);
+    assert!(e2.book.positions.is_empty(), "named in it, but the trade is not its own");
+}
+
 /// Nov 29: a buy paid with a token no float covers has no SOL value and is skipped, and the oracle asks for that token's
 /// price from then on (6LwMLkCe's unit skipped 23 such buys in 6 days, for 5 bought); once priced, the same buy is copied.
 #[test]
