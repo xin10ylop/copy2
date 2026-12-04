@@ -197,5 +197,22 @@ for w, (kind, L, M, t, pick, own) in RES.items():
     dv = np.array(list(D.values())); tot = float(a.sum())
     print(f"   {w[:8]:9s} {kind:3s} | {name(GRID[pick]):44s} | {len(L):6d} {tot:+7.2f} {a[t < TM].sum():+6.2f} {a[t >= TM].sum():+6.2f} | {int((dv > 0).sum()):3d} of {len(dv):2d} {dv.min():+9.2f} "
           f"{(dv.max() / tot * 100 if tot > 0 else float('nan')):9.0f}% | {-dd:+8.2f} {(tot / dd if dd > 0 else float('nan')):8.2f} {len(L) / max(1, len(dv)):5.1f}" + ("   <- wallet 4" if w == W4 else ""))
+# ---- what to copy: coin kind x buy size (Dec 5, the owner: "for qqq we didnt trade its sol coins and buy size less than 1.3 sol because
+# it lost on our copies, you made these tests?"): every buy of each wallet, both coin kinds, by the size of ITS buy, on the exit it runs
+BANDS = ((0.1, 0.25), (0.25, 0.5), (0.5, 1.0), (1.0, 1e9))
+print(f"\n   WHAT TO COPY, each wallet's buys by coin kind and by the size of ITS buy (SOL), on the exit it gets, a full slot late: copies, mean % a copy "
+      f"half 1 | half 2. DROP = 10+ copies in each half and negative in both (as wallet 4's SOL coins and small buys); few = under 10 in a half.")
+print(f"   {'wallet':9s} {'coins':5s} | " + " | ".join(f"{(f'{lo:g}-{hi:g}' if hi < 1e8 else f'{lo:g}+'):^28s}" for lo, hi in BANDS) + f" | {'all sizes':^28s}")
+for w, v in B.items():
+    pick = RES[w][4] if w in RES else QQQ
+    for tokc, lab in ((False, "SOL"), (True, "token")):
+        cells = []
+        for lo, hi in BANDS + ((0.1, 1e9),):
+            L = [x for x in v if x[1] == tokc and lo - 1e-9 <= x[2] < hi]
+            a = np.array([x[3][pick] for x in L if x[0] < TM], float); b = np.array([x[3][pick] for x in L if x[0] >= TM], float)
+            if not len(L): cells.append(f"{'-':^28s}"); continue
+            tag = "few" if min(len(a), len(b)) < 10 else "DROP" if a.mean() < 0 and b.mean() < 0 else "ok" if a.mean() > 0 and b.mean() > 0 else "mixed"
+            cells.append(f"{len(L):4d} {(a.mean() * 100 if len(a) else float('nan')):+6.1f} | {(b.mean() * 100 if len(b) else float('nan')):+6.1f} {tag:5s}")
+        print(f"   {w[:8]:9s} {lab:5s} | " + " | ".join(cells) + ("   <- wallet 4 (qqq copies its token buys of 1.3+)" if w == W4 else ""))
 print("   READ IT: a wallet keeps qqq's exit unless its own pick held on BOTH unseen halves. DRAWDOWN is what the same copies fell from a high on the tape with "
       "every copy counted: the unit's stop (no new buys once its realized total is that far under zero). Live holds one or two coins at a time, so it buys fewer copies than this.")
