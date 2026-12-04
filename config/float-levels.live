@@ -10,11 +10,9 @@
 # copies over Nov 21 - Dec 03 never had two open on one float at once, so a float pays one slot copy (0.25) and one of qqq's (0.5)):
 # hSOL 2.0->1.0, TTWO 1.5->0.75, PUMP 1.0->0.75, SPCX 1.0->0.75, WBTC kept 0.5; about 2.25 SOL back to plain SOL (2.35 before),
 # which pays the slots' SOL coins (about 150 copies a day, at most 2 open at once).
-# Dec 4 evening (qqq back at 1.0 SOL a copy: a float pays one of qqq's copies, 1.0, down to half of it): PUMP, SPCX, TTWO
-# 0.75->1.0, hSOL 1.0->1.25, WBTC kept 0.5; about 1.0 SOL from plain SOL (3.08 before).
 # Change it whenever long.toml's floats change, or the timer buys a removed float back.
 3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh 0.5
-pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn 1.0
-SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb 1.0
-TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo 1.0
-he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A 1.25
+pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn 0.75
+SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb 0.75
+TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo 0.75
+he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A 1.0
