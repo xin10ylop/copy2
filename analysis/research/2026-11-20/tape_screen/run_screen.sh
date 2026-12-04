@@ -315,6 +315,12 @@ json.dump(M, open(os.path.join(sys.argv[3], \"parts.json\"), \"w\"))" $RD/rich_t
   sudo cat $FD/find.txt
   exit 0
 fi
+if [ "$1" = race ]; then   # (Dec 5, the owner chose "go where nobody races: token coins that need our routes": the premise first,
+  # is a token coin raced less in the slot after the wallet's buy? ../../2026-12-01/sss/race.py on sss find clean's saved copies,
+  # no tape read, a few minutes)
+  S=~ops/rugsnipe/analysis/research/2026-12-01/sss
+  sudo /opt/rugsnipe/rvenv/bin/python -I $S/race.py $D/findclean /etc/rugsnipe 2>/dev/null | sudo tee $D/findclean/race.txt; exit 0
+fi
 if [ "$1" = signals ]; then   # (Dec 4 night, the owner: "lets move on to another strategy, that makes at least 5 sol a day ... we have
   # the tape": copy nobody; rules on what each coin itself does, our buy landing a slot after the moment; ../../2026-12-01/sss/signals.py,
   # one pass over the tape in the background, an hour or two)
