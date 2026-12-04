@@ -68,8 +68,8 @@ trade against the raw tape), read by this session and three independent agents, 
 - **The tape, fixed (v2):** the bot's own rules (engine.rs / pos.rs) replayed from our real fill, our own rows out of the tape, the
   sale at the END OF THE DECISION'S SLOT (a clock decision: the state it saw): +6.61 SOL against live's +6.75 on the 172 trades that did
   not graduate, the live exit rule on 171 of 176, 85% of trades within 2 points. With nothing of ours known (bought at the end of its
-  slot, where qqq really fills on average: 1.044 live against 1.048): +6.06. Bought one slot LATER: +2.30 (the landing decides, for qqq
-  too). The old tests on the same trades: +4.76 (stall and timer checked only at trades, the sale a slot late). Graduations cannot be
+  slot, where qqq really fills on average: 1.044 live against 1.048): +6.06. Bought one slot LATER: +0.80 on the same 172 (the landing
+  decides, for qqq too). The old tests on the same trades: +4.76 (stall and timer checked only at trades, the sale a slot late). Graduations cannot be
   valued (the tape ends at completion; live got 15-35% more than the last curve state). A v1 bug had shown a far bigger gap (the trail
   started a day early: #108, a live +255% take profit, replayed as a trail).
 - **`sss qqq find`** (`qqqfind.py`): the search with that replay on sss find clean's copies, wallet 4 as the ruler, the RUNNER RATE
