@@ -451,6 +451,18 @@ Wallet 4's strategies:
   too since the same evening, the owner: "it might not trade at all, lets apply to all wallets"). The box has no Helius key: the hot config's `helius`
   key name was blanked (`key = ""`), so `helius_swqos` goes keyless, one send a second (the first start failed on `api key
   "HELIUS_KEY" not in the api-keys credential`; `/etc/rugsnipe/rugsnipe.toml.bak-*` is the file before).
+  **Dec 4 night: cap, take profit and ranking at the landing price** (the owner: "raise the cap ... tp 1.25 ... adjust tp by what
+  we paid"). `sss find clean landcap` (`d0671fc`): take profit 1.2 / 1.25 / 1.3 / 1.5x over our fill and the adjusting take profit
+  (1.2 + K x what we paid over its price, at most M) x cap 1.15 / 1.2 / 1.25 / 1.3x, top 10 traders each once, 10 unseen days: none
+  positive in all eight cells; a cap over 1.15x worse everywhere (cap 1.2x, tp 1.25x: -12 to +3); the take profit hardly matters
+  (the adjusting one best in two cells, worse in others: luck among 32). What holds is the RANKING: by SOL without the best 5 the
+  slots' setting is positive in all four cells (+12.04 / +9.50 land1, +5.07 / +3.61 landslot; 3-6 of 10 days up), by days up about 0.
+  The first 2 h of the two relays: 9 buys, 9 refused, 4 at +0 and 5 at +1; `sss exec 2`: of 16 refused, the test refused 13 too
+  (over the cap at the end of its slot: not copies the test counts), 3 it bought (p09). **Slots re-picked on `RANK=wo5 sss pick 20
+  't1.2/120+p|cap1.15fill|land1' clean`, the checklist, and +5% of the stake a copy:** p02 B8CakvM6 (#1, GPe7LHTt its twin), p03
+  5pUgxQGg (#3), p05 ApRnQN2H (#18, kept), p06 GbPLPQEz (#9, 1JhhioaT its twin), p07 CJgQ5tQg (#12), p08 FzVQSzj8 (#13), p09
+  BzpJ3CZd (#15); **p10, p11, p14 stopped**. Left out: HLcCr92d / C5NxRo1W / Gp6opo73 (2 coins in 24 h), G2oZrd1k and BJN3k9YV (+1.6%
+  a copy), 8eGqytw6 / 7q5MVnzD (36% sold within 10 s), ATDYz66f / EdeuunKv (quiet), 3XeFcZKS (+3.3%), CoSBdHyB (+2.5%).
   **Dec 4 evening, the checklist on the 20 (`sss recent 24`):** p13 (4EsYuWFZ, 50% sold within 10 s) and p17 (3XeFcZKS, 38%) failed, p15
   (EgYa22bN) is a twin of p14 (5Y5nsbGf: the same coins at the same minute): replaced by the reserves that passed, H7CtzZ2s, 8274EUKE,
   9EyPAMyQ. p01 / p03 / p04 (BRVfmx2r, 2aawnyky, 5q72uEZW) are one trader too (kept: the slots skip each other's coins, so only one buys).

@@ -1,3 +1,4 @@
+# Dec 4 night: wallet B8CakvM6, #1 (GPe7LHTt #2 is its twin) of `RANK=wo5 sss pick 20 't1.2/120+p|cap1.15fill|land1' clean` (ranked by copy SOL without the best 5, our buy priced where it lands; the only ranking positive in all four cells at the landing price, `sss find clean landcap`), checklist passed, +5%+ of the stake a copy on the saved days. The lines below describe earlier picks.
 # Dec 5: wallet HLcCr92d, #4 (one trader with C5NxRo1W and Gp6opo73, #5-#6) of `sss pick 10 't1.2/120+p|cap1.15fill' clean` (sss find clean: every copyable wallet, ranked on the exit the slots trade). The lines below describe the first pick.
 # Pick slot p02 (Dec 4, check command `p02`): wallet 6DQAGJT7, #2 of `sss pick 20` (the owner: "lets remove everyone and only
 # keep qqq ... and add live the top 20"). THE ROLLING TEST (`sss find rolling`, analysis/research/2026-12-01/sss/rolling.py,
@@ -14,7 +15,7 @@
 # log = paper (live curve, nothing sent); on = real buys from the long wallet; off = nothing.
 mode = "on"
 
-copy_wallet = "HLcCr92dcECCAKXXGdEyU2suDxyXvocKV54J3hYyZBFY"
+copy_wallet = "B8CakvM6QvbBQ4YppKaniTbUvRbboxKPvz2qo6Zw9qwF"
 
 # its buy valued in SOL (the tested buy size)
 min_sol = 0.5

@@ -1,3 +1,4 @@
+# Dec 4 night: wallet FzVQSzj8, #13 of `RANK=wo5 sss pick 20 't1.2/120+p|cap1.15fill|land1' clean` (ranked by copy SOL without the best 5, our buy priced where it lands; the only ranking positive in all four cells at the landing price, `sss find clean landcap`), checklist passed, +5%+ of the stake a copy on the saved days. The lines below describe earlier picks.
 # Pick slot p08 (Dec 4, check command `p08`): wallet 2UzrKyMN, #8 of `sss pick 20` (the owner: "lets remove everyone and only
 # keep qqq ... and add live the top 20"). THE ROLLING TEST (`sss find rolling`, analysis/research/2026-12-01/sss/rolling.py,
 # rollrank.py): no setup fitted to any wallet; one fixed exit for all; each day the wallets ranked on the days before only (days up,
@@ -13,7 +14,7 @@
 # log = paper (live curve, nothing sent); on = real buys from the long wallet; off = nothing.
 mode = "on"
 
-copy_wallet = "CeeGmyyocaH1X9JmNrLBaWctaPmPvrBKmsYrWBdCC5yz"
+copy_wallet = "FzVQSzj8JJr6WMGqbUHzx2XH1KkrfxRrRPv6WcbbZmND"
 
 # its buy valued in SOL (the tested buy size)
 min_sol = 0.5
