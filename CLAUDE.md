@@ -98,6 +98,14 @@ trade against the raw tape), read by this session and three independent agents, 
   0.5+, -12% on ~50 smaller). Dead: 6DQAGJT7 (-8.6% on 424), VJSDW6S7, 2trzRtVD. The test cannot confirm wallet 4 itself: a pass
   means something, a fail little. This replay counts every buy (a wallet that buys a coin several times has more copies here than
   in sss qqq short, which counts a coin once). Still nothing deployed.
+  **By day (the owner: "why not also check by max drawdown and positive days?"; the same copies, a full slot late, 0.25 SOL a copy;
+  `sss qqq real report` prints it again from the saved copies, no tape read):** the ruler, wallet 4 as qqq copies it: +1.79 SOL, 8 of
+  14 days up, drawdown -1.50, SOL / drawdown 1.19. Steady (both halves up, no single day over half the total): **CNQQuavw** (+3.04, 9 of
+  13 days, best day 26%, drawdown -0.54, 5.62), **HYEMVaWY** (+3.63, 9 of 14, 21%, -0.98, 3.71; AVrJaE5U is the same trader),
+  **FkCXpYrp** (+2.61, 9 of 11, 41%, -0.82, 3.20), **3SiQo8MJ token coins** (+4.55, 9 of 14, 41%, -1.64, 2.77), Ca1AgiyP (+2.80, 6 of
+  10, 44%, 2.39); EBkuFqMy SOL coins +2.81, 8 of 13, but 56% in one day. ONE DAY'S MONEY, dropped: GgbCFRHH (+8.26, 70% in one day, 4
+  of 14 days up), uuYE8SSe (74%), the ABEGScSA group (64-77%, 5 of 12). The one wallet that passes all three looks (a slot late, its
+  unseen buys, its days): 3SiQo8MJ's token coins.
 
 ## What this repo is
 
