@@ -1086,6 +1086,77 @@ fn a_sol_coin_buy_is_copied_only_with_copy_sol_coins() {
     }
 }
 
+/// Dec 4, p14 (5Y5nsbGf): its 1.5 SOL buys push the price up and others pile in before our buy lands, so we fill at
+/// 1.28-1.59x the price its buy left. With the take profit 1.2x of ITS price that target is behind us at the fill: the
+/// bot sold all 18 copies of the morning in their first second, 16 at a loss (the round trip). `our_fill_at` buys with
+/// the curve at `px` times its price when our buy lands.
+fn our_fill_at(tag: &str, px: f64, tp_from_fill: bool, max_premium: f64) -> Engine {
+    let dir = std::env::temp_dir().join(format!("long-engine-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let cfg = LongCfg {
+        mode: Mode::Log,
+        state_dir: dir.to_string_lossy().into(),
+        take_profit: 1.2,
+        tp_from_fill,
+        max_premium,
+        max_hold_s: 120,
+        ..Default::default()
+    };
+    let mut e = Engine::new(cfg, Default::default(), None, Rpc::new("http://127.0.0.1:9"), Oracle::default(), None, None).unwrap();
+    let tx = fx("w4_buy_wsol_multihop");
+    e.on_tx(Src::Copied, &tx);
+    assert_eq!(e.book.positions.len(), 1);
+    price_to(&mut e, px);
+    e.on_slot(tx.slot + 2);
+    e.on_tick(now_ms());
+    e
+}
+
+/// The bug as it ran: take profit 1.2x its price, our price allowed up to 1.5x its. Filled at 1.46x, the copy is sold
+/// at once by the take profit, at a loss.
+#[test]
+fn a_fill_over_a_take_profit_measured_from_its_price_sells_at_once_at_a_loss() {
+    let mut e = our_fill_at("tpbug", 1.46, false, 0.5);
+    assert_eq!(e.book.positions[0].state, State::Open, "bought at 1.46x its price");
+    e.on_tick(now_ms());
+    let p = &e.book.positions[0];
+    assert_eq!((p.state, p.reason), (State::Selling, Some(Reason::Tp)), "the 1.2x target is already behind us");
+    land_sell(&mut e);
+    let p = &e.book.positions[0];
+    assert_eq!((p.state, p.reason), (State::Closed, Some(Reason::Tp)));
+    assert!(p.net_lamports < 0, "a take profit that loses: {}", p.net_lamports);
+}
+
+/// The fix, part 1 (`tp_from_fill`): the take profit is 1.2x OUR fill. The same copy is held at its fill, and sold by
+/// the take profit only once the price is 20% over what we paid, with a gain.
+#[test]
+fn a_take_profit_from_our_fill_waits_for_20_percent_over_what_we_paid() {
+    let mut e = our_fill_at("tpfix", 1.46, true, 0.5);
+    e.on_tick(now_ms());
+    let p = &e.book.positions[0];
+    assert_eq!((p.state, p.reason), (State::Open, None), "at our own fill price: held");
+    price_to(&mut e, 1.46 * 1.19);
+    e.on_tick(now_ms());
+    assert_eq!(e.book.positions[0].state, State::Open, "+19% over our fill: still held");
+    price_to(&mut e, 1.46 * 1.21);
+    e.on_tick(now_ms());
+    let p = &e.book.positions[0];
+    assert_eq!((p.state, p.reason), (State::Selling, Some(Reason::Tp)), "+21% over our fill: the take profit");
+    land_sell(&mut e);
+    let p = &e.book.positions[0];
+    assert_eq!(p.state, State::Closed);
+    assert!(p.net_lamports > 0, "a take profit that wins: {}", p.net_lamports);
+}
+
+/// The fix, part 2 (`max_premium = 0.15`): a buy that would fill over 1.15x its price is refused, not bought.
+#[test]
+fn a_buy_over_the_price_cap_is_refused() {
+    let e = our_fill_at("tpcap", 1.46, true, 0.15);
+    assert_eq!(e.book.positions[0].state, State::Failed, "1.46x its price is over the 1.15x cap: refused");
+    let e = our_fill_at("tpcap-ok", 1.10, true, 0.15);
+    assert_eq!(e.book.positions[0].state, State::Open, "1.10x is under the cap: bought");
+}
+
 /// The same transaction as relayed by a trading service: another key signs first and pays the fee, the wallet's signature
 /// second. Every account index moves up by one (the relayer is the new first key).
 fn relayed(name: &str) -> TxLite {

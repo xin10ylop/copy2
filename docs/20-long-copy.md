@@ -254,6 +254,14 @@ within a slot** (`exits_pess.py`):
   its own trade. The network fee is subtracted from what it spent only when it paid it. Test
   `a_buy_a_trading_service_signs_for_the_wallet_is_copied` (the real CqCAzte8 buy rebuilt with another key signing first;
   fails without the change; a wallet only named in the transaction opens nothing).
+- **The pick slots' take profit is over our own fill, and our price is capped under it** (Dec 4; `tp_from_fill = true`,
+  `max_premium = 0.15`, both long in the code, set wrong for the slots). The take profit was 1.2x the price ITS buy left
+  with our price allowed up to 1.5x its: a copy filled over 1.2x its price had its target behind it and was sold in its
+  first second for the round trip's loss. p14 (5Y5nsbGf, 1.5 SOL buys that others pile onto) filled 18 of 18 copies at
+  1.28-1.59x on the morning of Dec 4 and lost on 16. Now the target is 1.2x our own fill, and a buy that would fill over
+  1.15x its price is refused on chain. Tests `a_fill_over_a_take_profit_measured_from_its_price_sells_at_once_at_a_loss`
+  (the bug as it ran), `a_take_profit_from_our_fill_waits_for_20_percent_over_what_we_paid`,
+  `a_buy_over_the_price_cap_is_refused`.
 - **A buy through a router other than Jupiter is valued at the SOL it spent in the same transaction** (Nov 25 late).
   Trading-bot routers (FLASHX8D, 6Vo3245e, term9YPb ...) swap SOL into the coin's quote token and buy with it in one
   transaction; the quote token was unpriced unless a float, and the buy skipped (`its buy has no SOL value`): since Nov 23,
