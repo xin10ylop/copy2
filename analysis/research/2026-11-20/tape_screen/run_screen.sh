@@ -100,6 +100,44 @@ if [ "$1" = find ]; then
     # and 1 sol over the whole tape": the pick slots as their configs run them, on the saved raw coins; a few minutes, no tape read)
     sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/slotpnl.py $FD /etc/rugsnipe | sudo tee $FD/slots.txt; exit 0
   fi
+  if [ "$2" = clean ]; then   # (Dec 5, the owner: "you sure you are searching correctly?": the rolling list came from sss rich's "made
+    # money itself", counted over the WHOLE tape, the test days included. Here the same rolling test on a list that did not look: every
+    # copyable wallet with the buys, winners and losers; then ranked with "made money itself" on the days before each test day only.
+    # Its own folders (findclean, richclean): the slots' sss find is untouched. Hours: sss rich, one tape read, rolling.py per part)
+    FC=$D/findclean; RC=$D/richclean; EX="${4:-t1.2/120+p|cap1.15fill}"
+    if [ "$3" = show ]; then
+      if systemctl is-active --quiet rugsnipe-find; then echo "STILL RUNNING: $(sudo head -n 1 $FC/find.txt 2>/dev/null | cut -c1-90)"; fi
+      sudo cat $RC/rich.txt 2>/dev/null | grep "FOR SSS FIND"; sudo cat $FC/scale.txt $FC/scale_own.txt 2>/dev/null || echo "not finished: sss find clean"; exit 0
+    fi
+    if [ "$3" = scale ]; then
+      sudo /opt/rugsnipe/rvenv/bin/python -I $S/scale.py $FC "$EX" | sudo tee $FC/scale.txt
+      sudo OWNPOS=1 /opt/rugsnipe/rvenv/bin/python -I $S/scale.py $FC "$EX" | sudo tee $FC/scale_own.txt; exit 0
+    fi
+    for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss find clean"; exit 1; fi; done
+    sudo rm -rf $FC; sudo install -d -m 755 $FC $RC
+    sudo systemd-run --unit=rugsnipe-find --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c '
+      FC=$1; RC=$2; S=$3; EX=$4; P="/opt/rugsnipe/rvenv/bin/python -I"
+      echo "progress: sss rich, every copyable wallet kept (CLEAN), 20-30 min" > $FC/find.txt
+      CLEAN=1 $P $S/rich.py $RC /var/lib/rugsnipe-tape /etc/rugsnipe > $FC/rich.log 2>&1 || { echo "FAILED: sss rich, see $FC/rich.log" > $FC/find.txt; exit 1; }
+      $P -c "import json,sys,os; L=[x[\"wallet\"] for x in json.load(open(sys.argv[1]))]; M={}
+for k in range(0, len(L), 25):
+    d=os.path.join(sys.argv[2], \"part_%d\" % (k // 25)); os.makedirs(d, exist_ok=True)
+    json.dump(L[k:k+25], open(os.path.join(d, \"cands.json\"), \"w\")); M.update({w: d for w in L[k:k+25]})
+json.dump(M, open(os.path.join(sys.argv[2], \"parts.json\"), \"w\"))" $RC/rich_top.json $FC
+      echo "progress: reading the tape once for every wallet ($(ls -d $FC/part_* | wc -l) parts)" > $FC/find.txt
+      PARTS=$FC/parts.json FLOOR=0.5 $P $S/units.py /var/lib/rugsnipe-tape $FC /etc/rugsnipe > $FC/units.txt 2>&1 || { echo "FAILED: the tape read, see $FC/units.txt" > $FC/find.txt; exit 1; }
+      N=$(ls -d $FC/part_* | wc -l); k=0
+      for d in $FC/part_*; do
+        k=$((k + 1)); [ -s $d/copies.pkl ] || continue
+        echo "progress: rolling, $(basename $d) ($k of $N)" > $FC/find.txt
+        $P $S/rolling.py $d /etc/rugsnipe > $d/rolling.txt 2>&1
+      done
+      $P $S/scale.py $FC "$EX" > $FC/scale.txt 2>&1; OWNPOS=1 $P $S/scale.py $FC "$EX" > $FC/scale_own.txt 2>&1
+      echo "done $(date +%H:%M)" > $FC/find.txt' _ $FC $RC $S "$EX" || exit 1
+    echo "sss find clean: in the background, a few hours; a closed window loses nothing. Ctrl+C stops watching only: sss find clean show"
+    sleep 5; while systemctl is-active --quiet rugsnipe-find; do echo "$(date '+%H:%M') $(sudo head -n 1 $FC/find.txt | cut -c1-90)"; sleep 60; done
+    sudo cat $FC/find.txt; sudo grep "FOR SSS FIND" $RC/rich.txt; sudo cat $FC/scale.txt $FC/scale_own.txt; exit 0
+  fi
   if [ "$2" = rolling ]; then   # (Dec 4, the owner: "maybe our search is wrong ... build it": no setup fitted to any wallet; a few fixed
     # exits for all; each day the wallets ranked on the days before it only, the top N scored that day; on the saved raw coins)
     if [ "$3" = show ]; then

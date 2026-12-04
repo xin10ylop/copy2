@@ -160,9 +160,15 @@ for k, (tot, u) in enumerate(OK[:TOPN]): row(k + 1, tot, u)
 # bought on the tape, enough for 20+ copies in each half)
 # (Dec 4: 40+ coins let through 2,575 wallets, 103 parts, more than a day; most could never pass: the pass needs 20+ copies in EACH
 # half, and those are buys of 0.5+ SOL in coins our routes buy. Now exactly that, counted here; whoever cannot reach it is not tested)
-FL = [(tot, u) for tot, u in OK if tot > 0 and min(info[u]["h"]) >= 20]
-say(f"   FOR SSS FIND: {len(FL):,} of the {len(OK):,} copyable wallets made money themselves and have 20+ buys of 0.5+ SOL in coins our "
-    f"routes buy in each half of the tape (rich_top.json)")
+# (Dec 5, the owner: "you sure you are searching correctly?": no. "Made money itself" is its own SOL over the WHOLE tape, the 9 test
+# days of `sss find rolling` included: the list it ranks from had already kept the wallets that did well on those days, a look at the
+# answer. CLEAN=1 (`sss find clean`) drops it: every copyable wallet with the buys, whatever it made; scale.py's OWNPOS=1 asks "made
+# money itself" on the days before each test day only)
+CLEAN = E_("CLEAN") == "1"
+FL = [(tot, u) for tot, u in OK if (CLEAN or tot > 0) and min(info[u]["h"]) >= 20]
+say(f"   FOR SSS FIND: {len(FL):,} of the {len(OK):,} copyable wallets " + ("" if CLEAN else "made money themselves and ") +
+    f"have 20+ buys of 0.5+ SOL in coins our routes buy in each half of the tape (rich_top.json)" +
+    (f"; {sum(1 for tot, _ in FL if tot <= 0):,} of them lost money themselves over the tape (CLEAN: kept)" if CLEAN else ""))
 try: json.dump([dict(wallet=u, own=round(tot, 2), ours=UNITS.get(u), coins=info[u]["n"], h=info[u]["h"]) for tot, u in FL], open(os.path.join(OUT, "rich_top.json"), "w"))
 except OSError: pass
 rank = {u: k + 1 for k, (_, u) in enumerate(OK)}

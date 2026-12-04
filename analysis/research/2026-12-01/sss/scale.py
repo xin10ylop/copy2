@@ -15,6 +15,9 @@ for f in sorted(glob.glob(os.path.join(F, "part_*", "rolling.json"))):
     except Exception: pass
 if not W: sys.exit("no part has rolling.json yet: sss find rolling")
 START, MINC = 4, 20
+# (Dec 5, OWNPOS=1: a wallet is ranked on a test day only if it made money ITSELF on the days before it (its own SOL on its coins,
+# rolling.json's "own"): the rich list's rule without the look at the test days; for `sss find clean`, whose list keeps every wallet)
+OWNPOS = os.environ.get("OWNPOS") == "1"
 days = sorted({int(d) for r in W.values() for D in r["ex"].values() for d in D}); test = days[START:]; nT = len(test)
 BANDS = [(1, 10), (11, 20), (21, 50), (51, 100), (101, 200), (201, 400)]
 FC = {}
@@ -27,6 +30,7 @@ def ranked(D, rank):
         ex = r["ex"].get(EXK) or {}
         vals = [v for d, L in ex.items() if int(d) < D for v in L]
         if len(vals) < MINC: continue
+        if OWNPOS and sum(x[0] for d, x in (r.get("own") or {}).items() if int(d) < D) <= 0: continue
         s = sorted(vals); per = [sum(L) for d, L in ex.items() if int(d) < D and L]
         wo5 = sum(s[:-5]); dup = sum(x > 0 for x in per) / len(per) if len(per) >= 3 else None
         if rank == "dup" and dup is None: continue
@@ -38,7 +42,7 @@ def day_of(w, D):
     L = (W[w]["ex"].get(EXK) or {}).get(str(D), []); return sum(L), len(L)
 
 
-print(f"HOW FAR DOWN THE RANKING THE EDGE REACHES: exit {EXK}, {len(W)} wallets, {nT} test days, {STAKE:g} SOL a copy, one copy at a time each, "
+print(f"HOW FAR DOWN THE RANKING THE EDGE REACHES: exit {EXK}, {len(W)} wallets" + (", ranked only if up themselves on the days before" if OWNPOS else "") + f", {nT} test days, {STAKE:g} SOL a copy, one copy at a time each, "
       f"the full round trip charged. Each test day the wallets ranked on the days BEFORE it only. Per band of the ranking: SOL a wallet a day, "
       f"days up (the band's total that day), copies a wallet a day. A band carries an edge while its SOL a wallet a day stays clearly over random's.")
 for rank, lab in (("dup", "days up, then SOL without the best 5"), ("wo5", "SOL without the best 5")):
