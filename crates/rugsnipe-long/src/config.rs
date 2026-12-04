@@ -321,10 +321,12 @@ impl LongCfg {
                 return bad("floats must be mints");
             }
         }
-        // exactly one: an empty list means every enabled sender (send.rs),
-        // and two buys landing would double the position
-        if self.mode == Mode::On && self.buy_senders.len() != 1 {
-            return bad("buy_senders must name exactly one sender in mode on");
+        // at least one: an empty list means every enabled sender (send.rs).
+        // Several are one transaction with every sender's tip (2026-12-05:
+        // exactly one before, when each sender had its own signed copy and
+        // two buys landing would double the position)
+        if self.mode == Mode::On && self.buy_senders.is_empty() {
+            return bad("buy_senders must name at least one sender in mode on");
         }
         if !(0.0..=10.0).contains(&self.reserve_sol) {
             return bad("reserve_sol must be in [0, 10]");
@@ -421,8 +423,9 @@ mod tests {
         assert!(LongCfg::from_toml_str("stop = 1.2").is_err());
         assert!(LongCfg::from_toml_str("stop = 0.0").is_ok());
         assert!(LongCfg::from_toml_str("stop = -0.1").is_err());
-        assert!(LongCfg::from_toml_str("mode = \"on\"\nbuy_senders = [\"a\", \"b\"]").is_err());
-        // an empty list would mean every enabled sender: several buys
+        // several senders: one transaction for all of them (send_signed)
+        assert!(LongCfg::from_toml_str("mode = \"on\"\nbuy_senders = [\"a\", \"b\"]").is_ok());
+        // an empty list would mean every enabled sender
         assert!(LongCfg::from_toml_str("mode = \"on\"\nbuy_senders = []").is_err());
         assert!(
             LongCfg::from_toml_str("buy_senders = []").is_ok(),

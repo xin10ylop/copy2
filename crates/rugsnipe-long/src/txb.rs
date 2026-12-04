@@ -68,6 +68,22 @@ fn tip(user: &Pubkey, f: &Fees) -> Option<Instruction> {
         .map(|(to, l)| pi::system_transfer(user, &to, l))
 }
 
+/// A buy sent through several senders as ONE transaction (2026-12-05: a
+/// buy landing a slot after the copied wallet's is priced out by the
+/// buyers in between; more paths to the leader land it sooner): `ixs` (the
+/// buy with the primary sender's tip) and a transfer to every other
+/// sender's tip account. One signature whatever path lands it, so it can
+/// never buy twice; a failed buy reverts every tip.
+pub fn with_tips(user: &Pubkey, mut ixs: Vec<Instruction>, extra: &[(Pubkey, u64)]) -> Vec<Instruction> {
+    ixs.extend(
+        extra
+            .iter()
+            .filter(|(_, l)| *l > 0)
+            .map(|(to, l)| pi::system_transfer(user, to, *l)),
+    );
+    ixs
+}
+
 /// The buy: `amount_in` of `route.input` (lamports when wrapped SOL) for at
 /// least `min_out` coin tokens.
 pub fn buy_ixs(
@@ -262,6 +278,30 @@ mod tests {
 
     fn k(n: u8) -> Pubkey {
         Pubkey::new_from_array([n; 32])
+    }
+
+    /// A buy for several senders is one transaction: the buy with the
+    /// primary's tip, then one transfer to each other sender's tip account
+    /// (a zero tip adds nothing), and it still signs.
+    #[test]
+    fn a_buy_for_several_senders_is_one_transaction_with_every_tip() {
+        let me = k(1);
+        let base = vec![
+            pi::set_compute_unit_limit(350_000),
+            pi::set_compute_unit_price(2_000_000),
+            pi::system_transfer(&me, &k(2), 1_000_000),
+        ];
+        let ixs = with_tips(&me, base.clone(), &[(k(3), 5_000), (k(4), 1_000), (k(5), 0)]);
+        assert_eq!(ixs.len(), base.len() + 2, "one transfer a paying sender, none for a zero tip");
+        assert_eq!(ixs[..base.len()], base[..], "the buy and the primary's tip untouched, first");
+        assert_eq!(ixs[3], pi::system_transfer(&me, &k(3), 5_000));
+        assert_eq!(ixs[4], pi::system_transfer(&me, &k(4), 1_000));
+        let (bytes, sig) = sign_with(&me, &ixs, &[7; 32], None, |_| [9; 64]).expect("signs");
+        assert_eq!(sig, [9; 64]);
+        for a in [k(2), k(3), k(4)] {
+            assert!(bytes.windows(32).any(|w| w == a.to_bytes()), "every tip account is in the one transaction");
+        }
+        assert!(!bytes.windows(32).any(|w| w == k(5).to_bytes()));
     }
 
     fn two_hops_from_wsol() -> Route {

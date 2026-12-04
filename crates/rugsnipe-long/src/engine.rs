@@ -934,6 +934,20 @@ impl Engine {
         self.save();
     }
 
+    /// A buy's tips: one sender, its tip; several, one transaction for all
+    /// (the first named sender gets `buy_tip_lamports`, the others their
+    /// own minimum), and the primary's index.
+    fn buy_tips(&self) -> (usize, Vec<Option<(Pubkey, u64)>>) {
+        match &self.out_buy {
+            None => (0, vec![]),
+            Some(o) if o.labels().len() <= 1 => (0, o.tips(self.cfg.buy_tip_lamports)),
+            Some(o) => o.tips_one_tx(
+                self.cfg.buy_tip_lamports,
+                self.cfg.buy_senders.first().map(String::as_str).unwrap_or(""),
+            ),
+        }
+    }
+
     fn fees(&self, buy: bool) -> (Fees, Vec<Option<(Pubkey, u64)>>) {
         let tip = if buy {
             self.cfg.buy_tip_lamports
@@ -941,7 +955,11 @@ impl Engine {
             self.cfg.sell_tip_lamports
         };
         let out = if buy { &self.out_buy } else { &self.out_sell };
-        let tips = out.as_ref().map(|o| o.tips(tip)).unwrap_or_default();
+        let tips = if buy {
+            self.buy_tips().1
+        } else {
+            out.as_ref().map(|o| o.tips(tip)).unwrap_or_default()
+        };
         (
             Fees {
                 cu_limit: self.cfg.cu_limit,
@@ -986,11 +1004,36 @@ impl Engine {
         let (_, tips) = self.fees(kind == VariantKind::Buy);
         let tips = if tips.is_empty() { vec![None] } else { tips };
         let mut txs = vec![];
-        for tip in &tips {
-            let ixs = ixs_for(*tip);
-            txs.push(
-                txb::sign(&self.me, &ixs, &bh, |m| signer.sign(m)).map_err(|e| e.to_string())?,
-            );
+        if kind == VariantKind::Buy && tips.len() > 1 {
+            // a buy through several senders: ONE transaction with every
+            // sender's tip, the same bytes to each (one signature: it
+            // cannot buy twice)
+            let (p, _) = self.buy_tips();
+            let extra: Vec<(Pubkey, u64)> = tips
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| *i != p)
+                .filter_map(|(_, t)| *t)
+                .collect();
+            let tx = match txb::sign(&self.me, &txb::with_tips(&self.me, ixs_for(tips[p]), &extra), &bh, |m| {
+                signer.sign(m)
+            }) {
+                Ok(tx) => tx,
+                Err(e) => {
+                    // too long with the extra tips (a 3-hop route): the
+                    // primary sender's tip alone
+                    eprintln!("long send: one-transaction buy ({e}), the primary sender's tip only");
+                    txb::sign(&self.me, &ixs_for(tips[p]), &bh, |m| signer.sign(m)).map_err(|e| e.to_string())?
+                }
+            };
+            txs = vec![tx; tips.len()];
+        } else {
+            for tip in &tips {
+                let ixs = ixs_for(*tip);
+                txs.push(
+                    txb::sign(&self.me, &ixs, &bh, |m| signer.sign(m)).map_err(|e| e.to_string())?,
+                );
+            }
         }
         let first = bs58::encode(txs[0].1).into_string();
         let out = if kind == VariantKind::Buy {
@@ -1028,10 +1071,12 @@ impl Engine {
         if !accepted {
             return Err("no path accepted the transaction".into());
         }
-        Ok(txs
+        let mut sigs: Vec<String> = txs
             .iter()
             .map(|(_, s)| bs58::encode(s).into_string())
-            .collect())
+            .collect();
+        sigs.dedup();
+        Ok(sigs)
     }
 
     fn send_buy(

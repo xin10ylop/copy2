@@ -430,6 +430,19 @@ Wallet 4's strategies:
   checklist:** p14 5Y5nsbGf, p08 CeeGmyyo, p02 HLcCr92d, p09 3GzBLpxT, p03 2McpFbHb, **p05 ApRnQN2H, p07 FczAVrSD, p06 CH2iH2W9 (back),
   p10 HqBs3RVM, p11 CyaE1Vxv** (EXyRocWQ quiet, 7q5MVnzD 36% and the trio 38% sold within 10 s: left out). `sss pick` marks likely twins
   and counts DISTINCT TRADERS; `RANK=wo5` ranks by SOL without the best 5.
+  **Dec 4 evening: the slots' edge is in the wallet's own slot, which we lose** (the owner: "find the solution ... we found edge with
+  the top 10"). Live, the 10 slots' wallets sent 17 copies in 3 hours and 15 were refused by the 1.15x cap. `sss find clean land`
+  (`8130df4`, rolling.py `landed()`: our buy priced where it lands, the next slot that trades; land1 = after its first trade,
+  landslot = after its last), the top 10 traders each once, 10 unseen days, 0.25 SOL: by days up +2.15 (4 of 10 days up) / +0.32
+  (3 of 10) at land1 and +0.51 / -1.86 at landslot, against +12.69 / +18.69 at the end of its slot; by SOL without the best 5
+  +12.04 / +9.50 (6 of 10) and +5.07 / +3.61. `sss find clean landall` (`45c8798`, `landrank.py`): wallet 4's exit, the standard,
+  the trail and the 1.2x / 1.5x / 2x quick exits, cap 1.15 / 1.5x, all / token / SOL coins, at the landing price: NONE positive in
+  all eight cells (the slots' own line the least bad; wallet 4's exit on other wallets' token coins -4 to -10): no wallet list and
+  no exit pays a slot late. The test's entry (the end of its slot) is a price the bot gets only when its buy lands in the wallet's
+  slot: 3 of 9 in `sss exec` (it SEES the buy in its slot every time and sends in 4-10 ms; the path to the leader is what is late).
+  **New code (not yet on the box): a buy goes through several senders as ONE transaction** (docs/20 section 3; `buy_senders` may
+  name several), to land more buys in its slot; judged by `sss exec`'s "landed in its slot" and the refused count. The slots are
+  left as they are until then (a refusal costs 0.0007 SOL). Not done: qqq to 1.0 SOL (proposed and reverted, `6e90696`).
   **Dec 4 evening, the checklist on the 20 (`sss recent 24`):** p13 (4EsYuWFZ, 50% sold within 10 s) and p17 (3XeFcZKS, 38%) failed, p15
   (EgYa22bN) is a twin of p14 (5Y5nsbGf: the same coins at the same minute): replaced by the reserves that passed, H7CtzZ2s, 8274EUKE,
   9EyPAMyQ. p01 / p03 / p04 (BRVfmx2r, 2aawnyky, 5q72uEZW) are one trader too (kept: the slots skip each other's coins, so only one buys).

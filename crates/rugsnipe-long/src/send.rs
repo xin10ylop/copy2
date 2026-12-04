@@ -1,8 +1,10 @@
 //! Sending: the hot unit's configured HTTP senders (Nozomi, Helius, Jito
 //! ...) built from its `[senders]` tables, plus `sendTransaction` on our
-//! RPC. Each sender wants its own tip account, so each gets its own signed
-//! copy; a buy goes to one sender only (config), a sell to several (a
-//! second copy finds no tokens and fails for its fee).
+//! RPC. Each sender wants its own tip account. A sell gets one signed copy
+//! per sender (a second copy finds no tokens and fails for its fee). A buy
+//! is ONE transaction carrying every sender's tip, the same bytes to each
+//! (2026-12-05; one sender only before): two copies landing would double
+//! the position, one signature cannot.
 
 use pump_codec::Pubkey;
 use rugsnipe_core::config::Config;
@@ -87,6 +89,24 @@ impl Out {
             .iter()
             .map(|(_, s)| s.tip_accounts().first().map(|a| (*a, tip.max(s.min_tip()))))
             .collect()
+    }
+
+    /// The tips of ONE transaction sent through every sender (a buy):
+    /// `primary` (by name; the first sender if absent) gets `tip`, raised
+    /// to its minimum; every other sender its own minimum only.
+    pub fn tips_one_tx(&self, tip: u64, primary: &str) -> (usize, Vec<Option<(Pubkey, u64)>>) {
+        let p = self.senders.iter().position(|(n, _)| n == primary).unwrap_or(0);
+        let tips = self
+            .senders
+            .iter()
+            .enumerate()
+            .map(|(i, (_, s))| {
+                s.tip_accounts()
+                    .first()
+                    .map(|a| (*a, if i == p { tip.max(s.min_tip()) } else { s.min_tip() }))
+            })
+            .collect();
+        (p, tips)
     }
 
     /// Send `txs[i]` (bytes, signature) through sender `i`, in parallel.
