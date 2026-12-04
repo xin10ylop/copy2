@@ -32,7 +32,7 @@ max_hold_s = 120
 max_open = 1
 # our buy refused when the price before our fill is more than this over the price its buy left (the
 # backtest's limit; our own impact is not part of it)
-max_premium = 0.5
+max_premium = 0.15
 # no new buys once today's (UTC) realized result is at or below -daily_stop_sol
 daily_stop_sol = 0.5
 
