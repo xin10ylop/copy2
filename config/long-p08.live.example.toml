@@ -14,27 +14,27 @@
 # log = paper (live curve, nothing sent); on = real buys from the long wallet; off = nothing.
 mode = "on"
 
-copy_wallet = "FzVQSzj8JJr6WMGqbUHzx2XH1KkrfxRrRPv6WcbbZmND"
+copy_wallet = "EBkuFqMy5i6vQCp7hra7DBbL6akCotyiRP7Qgyr4nfSb"
 
 # its buy valued in SOL (the tested buy size)
-min_sol = 0.5
+min_sol = 0.1
 # our buy, valued in SOL (1.0 tested: at 0.5 the fixed costs eat the edge)
 stake_sol = 0.25
 # the curve price against the price its buy left, without our own tokens
-take_profit = 1.2
-tp_from_fill = true
+take_profit = 4.0
+tp_from_fill = false
 # 0 = no stop (the trip ends at the take profit or the hold). Since Nov 2026 wallet 4 sells most coins early and
 # the 0.8 stop sold into its sale: Oct 29 - Nov 4, 1 SOL x 3, +1.79 with 0.8, +6.26 with none; neutral on Oct 19-28
 # (analysis/research/2026-10-31/since_stop)
 stop = 0.0
 # it sells at 1800 s after its buy
-max_hold_s = 120
+max_hold_s = 600
 # positions open at once: each takes stake_sol (grid.py cap, P1 Oct 19-22 / P2 Oct 23-27: 1 open +2.6 / +3.5,
 # 2 +6.5 / +8.1, 3 +5.0 / +9.6, 4 +6.7 / +11.1, 5 +6.7 / +10.9 SOL; the wallet itself: a median 2 of these open, max 11)
 max_open = 1
 # our buy refused when the price before our fill is more than this over the price its buy left (the
 # backtest's limit; our own impact is not part of it)
-max_premium = 0.15
+max_premium = 0.5
 # no new buys once today's (UTC) realized result is at or below -daily_stop_sol
 daily_stop_sol = 0.5
 
@@ -77,7 +77,7 @@ follow_its_sell = false
 # with follow_its_sell = false: still sell behind its sale when it comes [from, to) seconds after its buy while the price
 # is under follow_early_below x the price its buy left (an early sale of a coin that has not taken off); [] = off.
 # Oct 29 - Nov 12: [30, 180] and 1.5 better in both weeks (analysis/research/2026-10-31/since_stop/follow_when.py)
-follow_early_s = []
+follow_early_s = [30, 290]
 follow_early_below = 1.5
 # our buy when the route starts from a float (WBTC); 0 = stake_sol. WBTC-routed copies made about +0.12 SOL a copy
 # against +0.02 from wrapped SOL (2 SOL on WBTC / 1 on wSOL: P1 +8.13, P2 +25.07 against +5.44 / +12.79)
@@ -92,9 +92,9 @@ min_fee_bps = 0
 # over w seconds, from `from` s after its buy ([n, w, from]; [] = off; live from Nov 15: [5, 60, 30]); and when the
 # price has made no new high for stall_s seconds once back at our fill price (0 = off; live from Nov 15: 180).
 sell_pressure = [5, 60, 30]
-stall_s = 0
+stall_s = 180
 # a trailing stop: out once the price is drop under its high since our fill, after that high reached arm x its price ([arm, drop])
-trail = []
+trail = [1.5, 0.4]
 
 # other units trading from this same wallet (their state dirs): a coin one of them holds is not bought, and a sale
 # never closes a coin account one of them still uses (Nov 18: rugsnipe-long and rugsnipe-long-tab on one wallet)
@@ -105,7 +105,7 @@ join_others = false
 # its coins priced in SOL (the tested coin kind)
 copy_sol_coins = true
 # its coins priced in another token (the tested coin kind; only those our routes reach)
-copy_token_coins = true
+copy_token_coins = false
 # its SOL coins with their own exits (Nov 22: on its blind blocks, SOL coins tp 2x / 120 s +11.06 SOL on 124, positive in
 # all three, against tp 3x / 420 s / stall 240 +10.90 with one losing; its token coins keep tp 3x / 420 s / stall 240)
 sol_exits = false
@@ -128,3 +128,4 @@ dip_max_hold_s = 900
 dip_float_only = false
 state_dir = "/var/lib/rugsnipe-long-p08"
 price_api = "https://lite-api.jup.ag/price/v3"
+total_stop_sol = 1.29

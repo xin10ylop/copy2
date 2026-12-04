@@ -107,6 +107,22 @@ trade against the raw tape), read by this session and three independent agents, 
   of 14 days up), uuYE8SSe (74%), the ABEGScSA group (64-77%, 5 of 12). The one wallet that passes all three looks (a slot late, its
   unseen buys, its days): 3SiQo8MJ's token coins.
 
+**Dec 5 ~01:30 box time (Dec 4 23:30 UTC; the owner: "no paper, all at 0.25, stop loss at drawdown ... one best [exit] for each and
+pass on unseen"): SIX UNITS LIVE in the pick slots, qqq still off.** `sss qqq exit` (`qqqexit.py`: 192 exits a wallet, bought a full
+slot late; its qqq column equals the loop replay copy for copy): the best exit of each half scored on the other against qqq's exit:
+-0.7 points a copy over 12 picks, 4 of 12 better: a wallet's best exit is its luckiest; on all 988 buys together every setting of
+qqq's exit is at least as good as its alternatives in both halves (tp 4x over 2x / 3x; stall, sell pressure, trail, its early sale
+on). Only 3SiQo8MJ's picks held on both unseen halves (+1.4 / +0.8 points): its own exit by the rule fixed before the run. **New
+code: `total_stop_sol`** (docs/20 section 3; no new buys once the unit's closed.jsonl total is that far under zero, exits continue)
+and `deploy/bin/rugsnipe-slot` (a wallet into a stopped slot: settings rewritten, the old file kept, closed.jsonl moved aside so the
+stop counts from zero). Each 0.25 SOL, one open, its buys of 0.1+ SOL, max_premium 0.5, daily stop 0.5, the total stop = its drawdown
+on the tape (every copy counted, a full slot late): **p02 CNQQuavw** all coins, qqq's exit, stop 0.54 (tape +3.05 SOL, 9 of 13 days);
+**p03 HYEMVaWY** all, qqq's, 0.98 (+3.63, 9 of 14); **p05 FkCXpYrp** all, qqq's, 0.82 (+2.61, 9 of 11); **p06 3SiQo8MJ** token coins,
+no take profit / 300 s / its early sale, 1.23 (+7.00, 10 of 14); **p07 Ca1AgiyP** all, qqq's, 1.17 (+2.79, 6 of 10); **p08 EBkuFqMy**
+SOL coins, qqq's, 1.29 (+2.91, 8 of 13). All six stops hit = about -6.0 SOL. Candidates picked on the tape's own days, proven only by
+what they now do live. (`pnl`'s "today" on a re-used slot still counts the old wallet's closes of that UTC day; "since" and the total
+stop start from zero.)
+
 ## What this repo is
 
 Two copied wallets, kept apart, and the bots that copy them:
