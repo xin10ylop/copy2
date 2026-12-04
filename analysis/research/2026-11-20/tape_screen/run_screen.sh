@@ -284,7 +284,9 @@ if [ "$1" = recent ]; then
 fi
 if [ "$1" = own ]; then
   sudo test -s $O/prices.json || { echo "no saved prices yet: run sss first"; exit 1; }
-  sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I analysis/research/2026-12-01/sss/own.py $O /var/lib/rugsnipe-tape /etc/rugsnipe
+  # (Dec 5: `sss own day [unit ...]` = by day too, e.g. `sss own day qqq`)
+  BD=""; [ "$2" = day ] && { BD=1; shift; }; shift; OL=$(echo "$@" | tr ' ' ',')
+  sudo BYDAY=$BD ONLY="$OL" nice -n 19 /opt/rugsnipe/rvenv/bin/python -I analysis/research/2026-12-01/sss/own.py $O /var/lib/rugsnipe-tape /etc/rugsnipe
   exit 0
 fi
 if [ "$1" = proof ]; then
