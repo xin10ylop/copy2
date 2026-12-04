@@ -189,6 +189,7 @@ for h in range(24):
 # THE HALVES (Dec 4, the owner: "on the tape how much they made first and second half"): each slot's SOL at 0.25 on the first half of
 # the saved days and on the second, and the days each was up. In-sample: the list was picked on all these days.
 hd = days[len(days) // 2]; d1 = [d for d in days if d < hd]; d2 = [d for d in days if d >= hd]
+if not d1: sys.exit(0)   # (one saved day: no halves)
 print(f"\n   THE HALVES at 0.25 SOL: first half {day(d1[0])}-{day(d1[-1])} ({len(d1)} days) | second half {day(d2[0])}-{day(d2[-1])} ({len(d2)} days); "
       f"days up in each (days with a copy)")
 T1 = T2 = 0.0
