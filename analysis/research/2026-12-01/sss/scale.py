@@ -115,8 +115,8 @@ for rank, lab in (("dup", "days up, then SOL without the best 5"), ("wo5", "SOL 
             if n_ == 0: print(f"   {f'{lo}-{hi}':>9s} | no wallet"); continue
             tot = sum(S); cum += tot
             print(f"   {f'{lo}-{hi}':>9s} | {tot / n_:+18.4f} | {tot:+16.2f} | {sum(x > 0 for x in S):3d} of {nT} | {c_ / n_:21.1f} | {cum:+15.2f}")
-# random: the average eligible wallet a day (the same for every band)
-a = []; c = []
+# random: the average eligible wallet a day (the same for every band; every eligible wallet, not the DEDUP list's first 400)
+a = []; c = []; DEDUP = False; FC.clear()
 for D in test:
     ws = ranked(D, "wo5")
     if ws:

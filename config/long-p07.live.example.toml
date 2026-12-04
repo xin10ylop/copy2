@@ -1,3 +1,4 @@
+# Dec 5: wallet FczAVrSD, #15 of `sss pick 20 't1.2/120+p|cap1.15fill' clean`, one of the first 10 DIFFERENT traders that pass the checklist (sss find clean dedup: the top 10 traders, each counted once, +12.69 to +30.47 SOL on 10 unseen days at 0.25). The lines below describe the first pick.
 # Pick slot p07 (Dec 4, check command `p07`): wallet 5ZuV8eqk, #7 of `sss pick 20` (the owner: "lets remove everyone and only
 # keep qqq ... and add live the top 20"). THE ROLLING TEST (`sss find rolling`, analysis/research/2026-12-01/sss/rolling.py,
 # rollrank.py): no setup fitted to any wallet; one fixed exit for all; each day the wallets ranked on the days before only (days up,
@@ -13,7 +14,7 @@
 # log = paper (live curve, nothing sent); on = real buys from the long wallet; off = nothing.
 mode = "on"
 
-copy_wallet = "5ZuV8eqkvzYFVEKbLvGBdexL2tFv7E5BCd2HZpjqbdg"
+copy_wallet = "FczAVrSD8WPAymBhWrcFy8QsRjgDqmFkuqWa1KkAbzuD"
 
 # its buy valued in SOL (the tested buy size)
 min_sol = 0.5

@@ -422,6 +422,14 @@ Wallet 4's strategies:
   traders: EgYa22bN / 5Y5nsbGf twins, CeeGmyyo, HLcCr92d / C5NxRo1W / Gp6opo73 (one trader), 3GzBLpxT (= BNnN2Mqf, 2pLugeBD), the
   trio BRVfmx2r / 2aawnyky / 5q72uEZW (5q72uEZW 38% sold within 10 s: fails). **Slots now: p14 5Y5nsbGf, p08 CeeGmyyo, p09
   3GzBLpxT, p02 HLcCr92d, p03 2McpFbHb (#11); p05, p06, p07, p10 stopped** (outside the clean top 20 or, p06, #16 with 25% fast).
+  **Then (the owner: "we don't even have 10 wallets and you're saying these are the ones that make money"): the bands had counted
+  twins and trios as separate wallets.** `sss find clean dedup` (`DEDUP=1` scale.py: each day a likely twin of a wallet above it
+  dropped, on the days before only): the top 10 DIFFERENT traders +12.69 (10 of 10 days up) / +18.69 (10 of 10) by days up, re-ranked
+  daily / kept 3 days; +30.47 / +26.93 (9 of 10) by SOL without the best 5; 11-20 about 0 (+0.69 / -2.60) or +7.08 / +3.62 (8 of 10);
+  51+ negative: the twins added 10-20%, the edge holds for 10 traders. **So 10 slots, the first 10 different traders that pass the
+  checklist:** p14 5Y5nsbGf, p08 CeeGmyyo, p02 HLcCr92d, p09 3GzBLpxT, p03 2McpFbHb, **p05 ApRnQN2H, p07 FczAVrSD, p06 CH2iH2W9 (back),
+  p10 HqBs3RVM, p11 CyaE1Vxv** (EXyRocWQ quiet, 7q5MVnzD 36% and the trio 38% sold within 10 s: left out). `sss pick` marks likely twins
+  and counts DISTINCT TRADERS; `RANK=wo5` ranks by SOL without the best 5.
   **Dec 4 evening, the checklist on the 20 (`sss recent 24`):** p13 (4EsYuWFZ, 50% sold within 10 s) and p17 (3XeFcZKS, 38%) failed, p15
   (EgYa22bN) is a twin of p14 (5Y5nsbGf: the same coins at the same minute): replaced by the reserves that passed, H7CtzZ2s, 8274EUKE,
   9EyPAMyQ. p01 / p03 / p04 (BRVfmx2r, 2aawnyky, 5q72uEZW) are one trader too (kept: the slots skip each other's coins, so only one buys).
