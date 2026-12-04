@@ -343,6 +343,10 @@ if [ "$1" = qqq ]; then   # (Dec 5, the owner: "are you sure the live trades of 
       sudo cat $FC/qqqreal.txt 2>/dev/null || echo "not run yet: sss qqq real"; sudo test -s $FC/qqqreal.txt || sudo tail -n 3 $FC/qqqreal.err 2>/dev/null; exit 0
     fi
     sudo test -s $FC/qqqshort.txt || { echo "no short list yet: sss qqq short"; exit 1; }
+    if [ "$3" = report ]; then   # (the report again on the copies the last run saved: a new column, no tape read, seconds)
+      sudo test -s $FC/qqqreal_copies.json || { echo "no saved copies yet: sss qqq real (once), then sss qqq real report"; exit 1; }
+      sudo REPORT_ONLY=1 nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/qqqreal.py /var/lib/rugsnipe-tape $FC 2>/dev/null | sudo tee $FC/qqqreal.txt; exit 0
+    fi
     for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find rugsnipe-signals rugsnipe-qqq; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss qqq real"; exit 1; fi; done
     sudo systemd-run --unit=rugsnipe-qqq --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c '/opt/rugsnipe/rvenv/bin/python -I $2/qqqreal.py /var/lib/rugsnipe-tape $1 > $1/qqqreal.txt 2> $1/qqqreal.err' _ $FC $S || exit 1
     echo "sss qqq real: in the background, about 10 minutes; Ctrl+C stops watching only, then: sss qqq real show"

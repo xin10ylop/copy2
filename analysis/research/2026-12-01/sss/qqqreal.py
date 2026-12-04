@@ -51,6 +51,10 @@ def lines():
         except (EOFError, OSError): continue
 
 
+# (REPORT_ONLY=1: no tape read, the report again on the copies the last run saved, qqqreal_copies.json: a new column is a new line
+# here, not a new read)
+SAVE = os.path.join(FC, "qqqreal_copies.json"); REPORT_ONLY = os.environ.get("REPORT_ONLY") == "1" and os.path.exists(SAVE)
+if REPORT_ONLY: files = []
 # ---- pass 1: those wallets' buys (which coins, when)
 PAT = re.compile(r'"user": ?"(' + "|".join(WANT) + ")"); FULL = {}; WIN = collections.defaultdict(list); n = 0
 for l in lines():
@@ -154,6 +158,10 @@ for mi, (m, R) in enumerate(RAW.items()):
             B[w].append((float(c.ts[iw]), bool(c.tokc), float(sol), e, nx))
     if mi % 5000 == 0: prog(f"replay: {mi:,} of {len(RAW):,} coins")
 
+if REPORT_ONLY: B = collections.defaultdict(list, {w: [tuple(x) for x in v] for w, v in json.load(open(SAVE)).items()})
+else:
+    try: json.dump(B, open(SAVE, "w"))
+    except OSError: pass
 ts = sorted(x[0] for v in B.values() for x in v); days = sorted({int(t // 86400) for t in ts}); TM = days[len(days) // 2] * 86400.0
 rng = np.random.default_rng(7)
 
@@ -188,6 +196,38 @@ for w, v in B.items():
                     f"   {w[:8]:9s} {kind:3s} | {se} | {sn} | {ue} | {un_s} | {u1} | {u2} | {al} | {'n/a' if ch is None else f'{ch * 100:4.0f}%':>6s} | {verdict}"
                     + ("   <- wallet 4 (seen = 1.3+ SOL, unseen = 0.1-1.3)" if w == W4 else "")))
 for _, _, s in sorted(OUT): print(s)
+
+# ---- by day (Dec 5, the owner: "why not also check by max drawdown and positive days?")
+ST = 0.25
+print(f"\nTHE SAME WALLETS BY DAY: every buy of 0.1+ SOL, a full slot late, {ST:g} SOL a copy, every copy counted (SOL = the sum of its copies). days up = days "
+      f"with a positive sum of the days it bought; drawdown = the deepest fall of its running total from a high; best day % = the share of its total made on "
+      f"its single best day; SOL / drawdown = how many times its total covers its worst fall. Ranked by SOL / drawdown; wallet 4 is the ruler (qqq, real money: "
+      f"+9.12 SOL, 9 of 14 days up, worst day -2.81).")
+print(f"\n   {'wallet':9s} {'':3s} | {'copies':>6s} {'SOL':>7s} | {'days up':>8s} {'worst day':>9s} {'best day':>8s} {'best day %':>10s} | {'drawdown':>8s} {'SOL / dd':>8s} | "
+      f"{'h1 SOL':>7s} {'h2 SOL':>7s} | verdict above")
+DAY = []
+for w, v in B.items():
+    for kind in sorted(WANT.get(w[:8], {"all"})):
+        L = sorted((x for x in v if (kind == "all" or x[1] == (kind == "tok")) and isinstance(x[4], float)), key=lambda x: x[0])
+        if len(L) < 20: continue
+        a = np.array([x[4] for x in L]) * ST; t = np.array([x[0] for x in L]); cum = np.cumsum(a); dd = float(np.max(np.maximum.accumulate(np.maximum(cum, 0)) - cum))
+        D = collections.defaultdict(float)
+        for tt, av in zip(t, a): D[int(tt // 86400)] += av
+        dv = np.array(list(D.values())); tot = float(a.sum()); best = float(dv.max())
+        ver = next((o[2].rsplit("| ", 1)[1].split("   <-")[0] for o in OUT if o[2].startswith(f"   {w[:8]:9s} {kind:3s}")), "")
+        DAY.append((-(tot / dd) if dd > 0 else -99, f"   {w[:8]:9s} {kind:3s} | {len(L):6d} {tot:+7.2f} | {int((dv > 0).sum()):3d} of {len(dv):2d} {dv.min():+9.2f} {best:+8.2f} "
+                    f"{(best / tot * 100 if tot > 0 else float('nan')):9.0f}% | {-dd:+8.2f} {(tot / dd if dd > 0 else float('nan')):8.2f} | "
+                    f"{float(a[t < TM].sum()):+7.2f} {float(a[t >= TM].sum()):+7.2f} | {ver}" + ("   <- wallet 4, every token buy of 0.1+ SOL" if w == W4 else "")))
+for _, s in sorted(DAY): print(s)
+L4 = sorted((x for x in B.get(W4, []) if x[1] and x[2] >= 1.3 - 1e-9 and isinstance(x[4], float)), key=lambda x: x[0])
+if L4:
+    a = np.array([x[4] for x in L4]) * ST; cum = np.cumsum(a); dd = float(np.max(np.maximum.accumulate(np.maximum(cum, 0)) - cum)); D = collections.defaultdict(float)
+    for x, av in zip(L4, a): D[int(x[0] // 86400)] += av
+    dv = np.array(list(D.values()))
+    print(f"   wallet 4 as qqq copies it (token coins, 1.3+ SOL), the same way: {len(L4)} copies {a.sum():+.2f} SOL, days up {int((dv > 0).sum())} of {len(dv)}, worst day "
+          f"{dv.min():+.2f}, best day {dv.max():+.2f}, drawdown {-dd:+.2f}, SOL / drawdown {(a.sum() / dd if dd > 0 else float('nan')):.2f}")
+print("   READ IT: a wallet whose SOL is one day's (best day % near or over 100) or whose drawdown is as big as its total has shown nothing steady. These are the "
+      "same copies as above (the buys of 0.5+ SOL were what the list was picked on): the days are a second look at them, not new evidence.")
 nun = sum(1 for o in OUT if o[0] < 2)
 print(f"\n   READ IT: SEEN must read like sss qqq short's END and NEXT columns (the same wallets, the same buys, replayed from the raw tape here): if it does not, "
       f"stop. UNSEEN is the test: buys no pick looked at. CONFIRMED = positive on them a full slot late, and its whole book unlikely to be luck. A wallet that sizes "
