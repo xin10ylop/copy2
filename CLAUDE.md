@@ -394,6 +394,13 @@ Wallet 4's strategies:
   as +4% for us before fees. Now the target is 1.2x our own fill whatever we paid. The tests had put the from-fill take profit behind
   (`ab7d0cc`, -4.35 at 1.3x) on the same kind valuation of instant sales; `rolling.py` now has the fair pair, both capped at 1.15x
   (`t1.2/120+p|cap1.15` its price, `|cap1.15fill` our fill), for the next `sss find rolling`.
+  **That run (Dec 4, 11:20 box time), top 10 by days up, 9 unseen days, 0.25 SOL:** the old setting +14.84 SOL re-ranked daily (9 of 9
+  days up) / +19.86 kept 3 days (9 of 9) / +7.89 kept 7 (5 of 9); cap 1.15x with the target over its price +18.63 (8 of 9) / +25.05
+  (8 of 9) / +16.33 (8 of 9); **as the slots run, cap 1.15x and +20% over our fill: +13.30 (9 of 9) / +19.63 (9 of 9) / +13.71 (8 of 9)**;
+  10 at random -27.83. Kept as it runs: the row over its price sells a copy bought at 1.14x within a second or two, the near-instant
+  sale the tests value too kindly. On the box the journal showed the bug as found: p14's #19 / #23 / #26 filled +55.0% / +48.3% / +50.9%
+  over its price and were sold at 1.48x / 1.41x / 1.45x in the same second, -6.5% / -4.2% / -3.3%; about 50 such sales cost about
+  -0.25 SOL over Dec 3 evening and Dec 4 morning. Engine tests in docs/20 §3 (`fd9ae62`). Frozen: judged on its live trades.
   **Dec 4 evening, the checklist on the 20 (`sss recent 24`):** p13 (4EsYuWFZ, 50% sold within 10 s) and p17 (3XeFcZKS, 38%) failed, p15
   (EgYa22bN) is a twin of p14 (5Y5nsbGf: the same coins at the same minute): replaced by the reserves that passed, H7CtzZ2s, 8274EUKE,
   9EyPAMyQ. p01 / p03 / p04 (BRVfmx2r, 2aawnyky, 5q72uEZW) are one trader too (kept: the slots skip each other's coins, so only one buys).
