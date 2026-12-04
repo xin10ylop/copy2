@@ -336,6 +336,11 @@ if [ "$1" = qqq ]; then   # (Dec 5, the owner: "are you sure the live trades of 
     sleep 5; while systemctl is-active --quiet rugsnipe-qqqexport; do echo "$(date '+%H:%M') $(sudo tail -n 1 $QE/export.log 2>/dev/null | cut -c1-110)"; sleep 30; done
     sudo tail -n 4 $QE/export.log; ls -l ~ops/qqq_export.tar && sha256sum ~ops/qqq_export.tar; exit 0
   fi
+  if [ "$2" = floats ]; then   # (Dec 5, the owner: "they all trade tokens? to remove any unnecessary tokens we have": the token each
+    # deployed wallet's coins are priced in, from sss find clean's copies; qqqfloats.py, a few minutes)
+    shift 2; W="$*"; [ -n "$W" ] || W="CNQQuavw:all HYEMVaWY:all FkCXpYrp:all 3SiQo8MJ:tok Ca1AgiyP:all EBkuFqMy:sol"
+    sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/qqqfloats.py $FC $W 2>/dev/null | sudo tee $FC/qqqfloats.txt; exit 0
+  fi
   if [ "$2" = exit ]; then   # (Dec 5, the owner: "what about the exit? ... one best for each no and pass on unseen": 192 exits for each
     # candidate from the raw tape, the best of each half scored on the other against qqq's exit, then the exit each wallet gets with
     # its days and its drawdown (the unit's stop); qqqexit.py, two passes in the background, about 10 minutes.
