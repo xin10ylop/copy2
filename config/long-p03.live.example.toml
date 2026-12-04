@@ -18,7 +18,7 @@ mode = "on"
 copy_wallet = "HYEMVaWYhbmwHooV4VsNa6Sw9GrtkNynH6pKwKPhLftg"
 
 # its buy valued in SOL (the tested buy size)
-min_sol = 1.0
+min_sol = 0.1
 # our buy, valued in SOL (1.0 tested: at 0.5 the fixed costs eat the edge)
 stake_sol = 0.25
 # the curve price against the price its buy left, without our own tokens

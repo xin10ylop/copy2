@@ -131,6 +131,13 @@ copies (the owner: "just give me the best ... safest decision"): **p03 HYEMVaWY 
 with either in the last 3 days; out of the six slots' `floats` and the timer's file, `config/float-levels.live`). qqq's own config still
 lists hSOL and TTWO: put them back (the file and the float) before qqq ever runs again. The owner on qqq: off ("these are the top,
 better than qqq").
+**Dec 5 ~02:00 box time: p03 and p07 back to min_sol 0.1** (the two size cuts above broke the DROP rule, 10+ copies in each half
+negative in both: neither band met it; at 0.5 SOL on the tape they cut HYEMVaWY +7.26 -> +5.05 and Ca1AgiyP +5.58 -> +5.11). All six
+now copy their wallet's buys of 0.1+ SOL at 0.25 SOL a copy. **The first live trade checked** (`sss exec 12`): p03 #5 6XguLykD, seen
+in its slot, sent in 12 ms, landed one slot later at 1.000x the test's entry (the end of its slot), sold on the stall rule at 181 s,
+-0.0634 SOL: landing as measured. **The six at 0.5 SOL on the tape as they run** (`STAKE=0.5 sss qqq exit report ...`, before the
+size revert): 3SiQo8MJ +14.00 (drawdown -2.46), CNQQuavw +6.10 (-1.08), EBkuFqMy +5.83 (-2.57), FkCXpYrp +5.22 (-1.63), Ca1AgiyP
++5.11 (-2.03), HYEMVaWY +5.05 (-1.74); all six +41.31 SOL in 14 days; wallet 4 the same way +3.55 (-3.01).
 
 ## What this repo is
 
