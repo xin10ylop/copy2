@@ -111,6 +111,9 @@ if [ "$1" = find ]; then
       if systemctl is-active --quiet rugsnipe-find; then echo "STILL RUNNING: $(sudo head -n 1 $FC/find.txt 2>/dev/null | cut -c1-90)"; fi
       sudo cat $RC/rich.txt 2>/dev/null | grep "FOR SSS FIND"; sudo cat $FC/scale.txt $FC/scale_own.txt 2>/dev/null || echo "not finished: sss find clean"; exit 0
     fi
+    if [ "$3" = dedup ]; then   # (Dec 5, the owner: "we don't even have 10 wallets": the bands with each trader counted once)
+      sudo DEDUP=1 /opt/rugsnipe/rvenv/bin/python -I $S/scale.py $FC "$EX" | sudo tee $FC/scale_dedup.txt; exit 0
+    fi
     if [ "$3" = scale ]; then
       sudo OWNMINS=0,1,5,20,50 /opt/rugsnipe/rvenv/bin/python -I $S/scale.py $FC "$EX" | sudo tee $FC/scale.txt
       sudo OWNPOS=1 /opt/rugsnipe/rvenv/bin/python -I $S/scale.py $FC "$EX" | sudo tee $FC/scale_own.txt; exit 0

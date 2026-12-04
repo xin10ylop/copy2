@@ -24,6 +24,33 @@ OWNPOS = os.environ.get("OWNPOS") == "1"
 OWNMINS = [float(x) for x in os.environ.get("OWNMINS", "").split(",") if x.strip()]
 
 
+# (Dec 5, the owner: "something is wrong, we don't even have 10 wallets and you're saying these are the ones that make money": the
+# bands counted twins and trios (one trader, several wallets, the same coins at the same second) as separate wallets, and our slots
+# skip each other's coins, so a trader is copied once. DEDUP=1: each day's ranking with every likely twin of a wallet already above it
+# dropped, so a band is N DIFFERENT traders. Likely one trader = on the days before the test day, coins a day within 20% on every day
+# either bought (4+ days) and copy SOL a day correlated 0.9+ (pick.py's rule, here without looking past the day))
+DEDUP = os.environ.get("DEDUP") == "1"
+import math
+TW = {}
+
+
+def twin(a, b, D):
+    k = (min(a, b), max(a, b), D)
+    if k in TW: return TW[k]
+    ra, rb = W[a], W[b]
+    da = {int(d): n for d, n in (ra.get("coins") or {}).items() if n and int(d) < D}
+    db = {int(d): n for d, n in (rb.get("coins") or {}).items() if n and int(d) < D}
+    ok = False
+    if set(da) == set(db) and len(da) >= 4 and all(abs(da[d] - db[d]) <= 0.2 * max(da[d], db[d]) for d in da):
+        ea, eb = ra["ex"].get(EXK) or {}, rb["ex"].get(EXK) or {}
+        ks = sorted(d for d in da if ea.get(str(d)) and eb.get(str(d)))
+        if len(ks) >= 4:
+            xa = [sum(ea[str(d)]) for d in ks]; xb = [sum(eb[str(d)]) for d in ks]; ma = sum(xa) / len(xa); mb = sum(xb) / len(xb)
+            va = math.sqrt(sum((v - ma) ** 2 for v in xa)); vb = math.sqrt(sum((v - mb) ** 2 for v in xb))
+            ok = va > 0 and vb > 0 and sum((p - ma) * (q - mb) for p, q in zip(xa, xb)) / (va * vb) >= 0.9
+    TW[k] = ok; return ok
+
+
 def own_before(r, D):
     return sum(x[0] for d, x in (r.get("own") or {}).items() if int(d) < D)
 
@@ -54,14 +81,21 @@ def ranked(D, rank, omin=None, cons=False):
         wo5 = sum(s[:-5]); dup = sum(x > 0 for x in per) / len(per) if len(per) >= 3 else None
         if rank == "dup" and dup is None: continue
         o.append((w, (dup, wo5) if rank == "dup" else wo5))
-    o.sort(key=lambda x: x[1], reverse=True); FC[(D, rank, omin, cons)] = [w for w, _ in o]; return FC[(D, rank, omin, cons)]
+    o.sort(key=lambda x: x[1], reverse=True); L = [w for w, _ in o]
+    if DEDUP:   # (the first 400 different traders: the bands go no deeper)
+        out = []
+        for w in L:
+            if len(out) >= 400: break
+            if not any(twin(w, v, D) for v in out): out.append(w)
+        L = out
+    FC[(D, rank, omin, cons)] = L; return L
 
 
 def day_of(w, D):
     L = (W[w]["ex"].get(EXK) or {}).get(str(D), []); return sum(L), len(L)
 
 
-print(f"HOW FAR DOWN THE RANKING THE EDGE REACHES: exit {EXK}, {len(W)} wallets" + (", ranked only if up themselves on the days before" if OWNPOS else "") + f", {nT} test days, {STAKE:g} SOL a copy, one copy at a time each, "
+print(f"HOW FAR DOWN THE RANKING THE EDGE REACHES: exit {EXK}, {len(W)} wallets" + (", EACH TRADER ONCE (DEDUP: a likely twin of a wallet above it dropped)" if DEDUP else "") + (", ranked only if up themselves on the days before" if OWNPOS else "") + f", {nT} test days, {STAKE:g} SOL a copy, one copy at a time each, "
       f"the full round trip charged. Each test day the wallets ranked on the days BEFORE it only. Per band of the ranking: SOL a wallet a day, "
       f"days up (the band's total that day), copies a wallet a day. A band carries an edge while its SOL a wallet a day stays clearly over random's.")
 for rank, lab in (("dup", "days up, then SOL without the best 5"), ("wo5", "SOL without the best 5")):
