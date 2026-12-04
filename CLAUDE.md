@@ -74,6 +74,18 @@ trade against the raw tape), read by this session and three independent agents, 
   started a day early: #108, a live +255% take profit, replayed as a trail).
 - **`sss qqq find`** (`qqqfind.py`): the search with that replay on sss find clean's copies, wallet 4 as the ruler, the RUNNER RATE
   (copies of +100% or more) and what the rest cost, in both halves. Its result decides nothing alone: a candidate, then the checklist.
+  **Its first run (Dec 4 night, 3,180 wallets, 848,953 copies):** wallet 4 on the search's own lines reads as qqq (its token coins of
+  1.3+ SOL: 252 copies, +6.3% a copy, runners 6.0%). A wallet's first half says little about its second: token coins, the top 10 by
+  half-1 mean made +2.1% a copy in half 2 (6 of 10 up) against -7.1% for all 645 wallets, the top 20 +0.3%, wallet 4 itself +1.1%;
+  the highest runner rates alone lose (the rest about -50%). 41 wallets (about 25 traders) pass the list, picked on BOTH halves: no
+  unseen data left for them. **`sss qqq short`** (`qqqshort.py`: the listed wallets bought at the end of its slot, after the next
+  slot's first trade, and a full slot late): wallet 4 itself does NOT hold a full slot late (+5.8% | -3.1%), as live (+0.80 SOL);
+  5Y5nsbGf / EgYa22bN die there (as p14 live: filled 1.28-1.59x its price); 6DQAGJT7's +31% | +38% falls to +15% | +5% on a third of
+  the copies (93% of its buys are over 1.15x at the end of its slot). Positive a full slot late in both halves, hardly raced (the next
+  slot's price 1.000-1.005x) and buying in the last 3 days: Ca1AgiyP (+14.6% | +8.9%), EBkuFqMy SOL coins (+6.8 | +15.8), AVrJaE5U /
+  HYEMVaWY (one trader), 3SiQo8MJ token coins (+7.8 | +5.7; it lost live as ppp on another exit), FkCXpYrp, HPeAopEF / EXVPVALU,
+  J6fbQs8r / B4WqMjat / 2gcszEin / 8V4HuWkt (one trader), 2trzRtVD; CNQQuavw (kkk; +8.9 | +11.1) made 3 buys in 3 days. CANDIDATES
+  ONLY: about 1.5% of the wallets pass, near what luck alone gives; nothing is deployed, the owner decides (paper first, or 0.25 SOL).
 
 ## What this repo is
 
