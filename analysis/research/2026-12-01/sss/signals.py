@@ -104,7 +104,7 @@ def finish(c):
 
 
 # ---- one pass over the tape
-COINS = {}; n = 0; last_sweep = 0
+COINS = {}; n = 0; last_sweep = 0; tmax = 0.0
 files = sorted((f for f in glob.glob(f"{TAPE}/tape_*.jsonl*") if "broken" not in f), key=lambda f: (os.path.basename(f).split("_")[1], f))
 for f in files:
     op = gzip.open if f.endswith(".gz") else open
@@ -115,7 +115,7 @@ for f in files:
                     try: r = json.loads(l)
                     except Exception: continue
                     q_ = r.get("quote_mint") or SOLQ
-                    if q_ in REACH and r.get("mint") and r.get("ts"):
+                    if q_ in REACH and r.get("mint") and 1.7e9 < float(r.get("ts") or 0) < 1.9e9:
                         COINS[r["mint"]] = dict(t0=float(r["ts"]), rows=[], q=q_, rate=RATE[q_], tokcoin=q_ not in (SOLQ, WSOL))
                     continue
                 if '"k": "t"' not in l and '"k":"t"' not in l: continue
@@ -124,14 +124,19 @@ for f in files:
                 c = COINS.get(r.get("mint"))
                 n += 1
                 t = float(r.get("ts") or 0)
+                # (Dec 4 night, the first box run: coins done stopped at 56,715 while the open ones grew to 128,000: a line with a
+                # timestamp out of range (as units.py skips) pushed the sweep's clock past every later trade; skip it, and sweep on
+                # the newest good time seen)
+                if not 1.7e9 < t < 1.9e9: continue
+                tmax = max(tmax, t)
                 if c is not None and t - c["t0"] <= AGE and len(c["rows"]) < MAXN and (r.get("quote_mint") or SOLQ) == c["q"]:
                     rt = c["rate"]
                     c["rows"].append((int(r.get("slot") or 0), t, bool(r.get("is_buy")), (r.get("quote_amount") or 0) * rt / 1e9, r.get("user"),
                                       float(r.get("vtok") or 0), float(r.get("vquote") or r.get("vsol") or 0),
                                       float(r.get("rquote") or r.get("rsol") or 0) * rt))
-                if t - last_sweep > 60:
-                    last_sweep = t
-                    for m in [m for m, c_ in COINS.items() if t - c_["t0"] > AGE + 5]:
+                if tmax - last_sweep > 60:
+                    last_sweep = tmax
+                    for m in [m for m, c_ in COINS.items() if tmax - c_["t0"] > AGE + 5]:
                         try: finish(COINS.pop(m))
                         except Exception as ex: COINS.pop(m, None); print(f"(a coin skipped: {ex!r})", flush=True)
                 if n % 5_000_000 == 0: prog(f"{n:,} trades, {sum(NCOIN.values()):,} coins done, {len(COINS):,} open")
