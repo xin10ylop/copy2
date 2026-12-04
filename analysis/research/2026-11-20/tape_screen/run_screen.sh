@@ -66,7 +66,7 @@ if [ "$1" = pick ]; then   # (Dec 4, the owner: "only keep qqq ... and add live 
   # the last `sss find rolling`; `sss pick 20`)
   # (Dec 5: `sss pick 10 EXIT clean` = from `sss find clean`'s list, every copyable wallet with the buys, losers too)
   PD=$D/find; [ "$4" = clean ] && PD=$D/findclean
-  sudo /opt/rugsnipe/rvenv/bin/python -I analysis/research/2026-12-01/sss/pick.py $PD "${2:-20}" "${3:-t1.5/120+p}"; exit 0   # (Dec 3: `sss pick 20 t1.3/120+p` = ranked on the exit the slots now trade)
+  sudo RANK="${RANK:-dup}" /opt/rugsnipe/rvenv/bin/python -I analysis/research/2026-12-01/sss/pick.py $PD "${2:-20}" "${3:-t1.5/120+p}"; exit 0   # (Dec 3: `sss pick 20 t1.3/120+p` = ranked on the exit the slots now trade)
 fi
 if [ "$1" = find ]; then
   # (Dec 3, the fixed setup's step 2; the owner: "build it, and lets make sure it is accurate, test it on qqq live trades"): the top N

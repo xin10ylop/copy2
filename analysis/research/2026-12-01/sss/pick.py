@@ -32,18 +32,40 @@ for w, r in W.items():
     R.append(dict(why={k: wy.get(k, 0) / nw for k in ("take profit", "timer", "sell pressure", "end")} if wy else None, kd=kd, wallet=w, dup=sum(x > 0 for x in per.values()) / len(per), ndays=len(per), up=sum(x > 0 for x in per.values()),
                   sol=sum(vals), wo5=sum(s[:-5]), n=len(vals), last=last, recent=sum(per.get(d, 0) for d in days[-3:]),
                   quiet=last < days[-2]))
-R.sort(key=lambda x: (x["dup"], x["wo5"]), reverse=True)
+# (Dec 5, RANK=wo5: ranked by copy SOL without the best 5 alone; on sss find clean its 11-20 band made +7.08 / +4.37 SOL, 8 of 10 days
+# up, where the days-up ranking's made about 0)
+RANK = os.environ.get("RANK", "dup")
+R.sort(key=(lambda x: x["wo5"]) if RANK == "wo5" else (lambda x: (x["dup"], x["wo5"])), reverse=True)
+for x in R: x["per"] = {int(d): sum(L) for d, L in W[x["wallet"]]["ex"][EXK].items() if L}; x["cn"] = W[x["wallet"]].get("coins") or {}
 act = [x for x in R if not x["quiet"]]
-print(f"SSS PICK: the exit {EXK} (tX/T = take profit X, out at T s; +p = sell pressure 5 in 60 s from 30 s); ranked by days up, then copy SOL "
-      f"without the best 5 coins; {len(R)} wallets with 20+ copies on 3+ days, {len(R) - len(act)} quiet (no copy on {day(days[-2])} or "
+# (Dec 5, the owner: "we were supposed to have a lot of wallets": the top 10 was ~5 traders, twins and trios counted apart. LIKELY ONE
+# TRADER: two wallets whose coins a day match within 20% on every day either bought, on the same days, and whose copy SOL a day
+# correlates 0.9+ over 4+ days; the later one in the list is marked with the first one's number and not counted as a trader)
+import math
+def same(a, b):
+    da = {int(d): n for d, n in a["cn"].items() if n}; db = {int(d): n for d, n in b["cn"].items() if n}
+    if set(da) != set(db) or len(da) < 4 or any(abs(da[d] - db[d]) > 0.2 * max(da[d], db[d]) for d in da): return False
+    ks = sorted(set(a["per"]) & set(b["per"]))
+    if len(ks) < 4: return False
+    xa = [a["per"][d] for d in ks]; xb = [b["per"][d] for d in ks]; ma = sum(xa) / len(xa); mb = sum(xb) / len(xb)
+    va = math.sqrt(sum((v - ma) ** 2 for v in xa)); vb = math.sqrt(sum((v - mb) ** 2 for v in xb))
+    return va > 0 and vb > 0 and sum((p - ma) * (q - mb) for p, q in zip(xa, xb)) / (va * vb) >= 0.9
+print(f"SSS PICK: the exit {EXK} (tX/T = take profit X, out at T s; +p = sell pressure 5 in 60 s from 30 s); ranked by "
+      f"{'copy SOL without the best 5 coins (RANK=wo5)' if RANK == 'wo5' else 'days up, then copy SOL without the best 5 coins'}; {len(R)} wallets with 20+ copies on 3+ days, {len(R) - len(act)} quiet (no copy on {day(days[-2])} or "
       f"{day(days[-1])}) left out. The saved days: {day(days[0])} to {day(days[-1])}. SOL at 0.25 a copy, one copy at a time.")
 print(f"\n   {'#':>3s} {'wallet':44s} {'days up':>8s} {'copies':>6s} {'SOL':>7s} {'w/o best 5':>10s} {'last 3 days':>11s} {'last copy':>9s} | "
       f"{'SOL coins: copies, SOL':>22s} | {'token coins: copies, SOL':>24s} | {'sold by: tp  120s  press  end':>30s}")
+tw = {}
+for i, x in enumerate(act[:N + 10]):
+    for j in range(i):
+        if j not in tw and same(act[j], x): tw[i] = j; break
 for i, x in enumerate(act[:N + 10]):
     if i == N: print("   --- reserves (if one of the top fails the checklist) ---")
+    if i in tw: print(f"         (#{i + 1} below: likely ONE TRADER with #{tw[i] + 1}: the same coins a day, copy SOL a day correlated 0.9+)")
     print(f"   {i + 1:3d} {x['wallet']:44s} {x['up']:3d} of {x['ndays']:<2d} {x['n']:6d} {x['sol']:+7.2f} {x['wo5']:+10.2f} {x['recent']:+11.2f} {day(x['last']):>9s} | "
           + "".join((f"{x['kd'][k][0]:{w}d} {x['kd'][k][1]:+9.2f} | " if x['kd'][k] else f"{'-':>{w + 10}s} | ") for k, w in (("sol", 12), ("tok", 14)))
           + ("         " + "  ".join(f"{x['why'][k]:4.0%}" for k in ("take profit", "timer", "sell pressure", "end")) if x["why"] else ""))
+print(f"\n   DISTINCT TRADERS: {N - sum(1 for i in tw if i < N)} in the top {N}, {N + 10 - len(tw)} in the {N + 10} shown (likely twins counted once)")
 S_ = [x for x in act[:N]]
 if all(x["kd"]["sol"] for x in S_): print(f"\n   THE TOP {N} TOGETHER, each kind copied alone (one copy at a time): SOL coins {sum(x['kd']['sol'][0] for x in S_)} copies "
       f"{sum(x['kd']['sol'][1] for x in S_):+.2f} SOL; token coins {sum(x['kd']['tok'][0] for x in S_)} copies {sum(x['kd']['tok'][1] for x in S_):+.2f} SOL "
