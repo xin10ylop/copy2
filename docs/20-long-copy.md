@@ -262,6 +262,19 @@ within a slot** (`exits_pess.py`):
   1.15x its price is refused on chain. Tests `a_fill_over_a_take_profit_measured_from_its_price_sells_at_once_at_a_loss`
   (the bug as it ran), `a_take_profit_from_our_fill_waits_for_20_percent_over_what_we_paid`,
   `a_buy_over_the_price_cap_is_refused`.
+- **`total_stop_sol`: no new buys once the unit has lost that much in all** (Dec 5; 0 = off, the default). The lifetime
+  twin of `daily_stop_sol`: once the realized result of ALL the unit's closed trades is at or below `-total_stop_sol`
+  SOL, every new buy is skipped (`long skip ...: total stop (-1.0500 SOL in all)`), checked right after the daily stop,
+  for the copy and the ladder; the exits of open positions run as before. The total is counted from `closed.jsonl`: read
+  once at the start (real and paper records apart, as the daily stop counts them: paper trades never stop a live unit; a
+  line that does not parse is left out), then each close is added as it is written there. So it holds across a restart
+  and the book's 3-day prune, and it is the sum `status` prints as `all closed`. Not in it, unlike the daily stop: a
+  refused buy's fee (never written to `closed.jsonl`) and the failed-sell fees of a coin still open. A unit whose
+  `closed.jsonl` was moved aside (a pick slot given a new wallet) counts from 0 at its next start. With the key on, a
+  `closed.jsonl` that cannot be read stops the start, as `positions.json` does; a negative value is refused. Tests
+  `the_total_stop_counts_every_closed_trade_in_closed_jsonl`,
+  `a_loss_past_the_total_stop_ends_the_buys_and_a_restart_keeps_it`, `the_total_stop_leaves_the_exits_running`,
+  `a_real_close_joins_the_real_total_only`.
 - **A buy through a router other than Jupiter is valued at the SOL it spent in the same transaction** (Nov 25 late).
   Trading-bot routers (FLASHX8D, 6Vo3245e, term9YPb ...) swap SOL into the coin's quote token and buy with it in one
   transaction; the quote token was unpriced unless a float, and the buy skipped (`its buy has no SOL value`): since Nov 23,

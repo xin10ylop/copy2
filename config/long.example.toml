@@ -27,6 +27,8 @@ max_open = 4
 max_premium = 0.25
 # no new buys once today's (UTC) realized result is at or below -daily_stop_sol
 daily_stop_sol = 3.0
+# no new buys once the result of ALL the unit's closed trades (closed.jsonl) is at or below -total_stop_sol; 0 = off
+# total_stop_sol = 1.0
 
 # held as floats besides wrapped SOL: routes may start and end in them (WBTC carried Oct 23-27).
 # Buy one with: rugsnipe-long float buy 3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh 3.0

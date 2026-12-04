@@ -47,6 +47,13 @@ pub struct LongCfg {
     /// No new buys once the UTC day's realized result is at or below
     /// `-daily_stop_sol` (exits continue).
     pub daily_stop_sol: f64,
+    /// No new buys once the realized result of ALL the unit's closed trades
+    /// is at or below `-total_stop_sol` (exits continue); 0 = off. The trial
+    /// rule ("stopped at -1.0 SOL in all") as a setting. Counted from
+    /// `closed.jsonl` in the state dir, real and paper trades apart as the
+    /// daily stop counts them: it holds across a restart and the book's
+    /// 3-day prune.
+    pub total_stop_sol: f64,
     /// Mints held as floats besides wrapped SOL (WBTC ...): routes may start
     /// and end in them.
     pub floats: Vec<String>,
@@ -206,6 +213,7 @@ impl Default for LongCfg {
             max_open: 4,
             max_premium: 0.25,
             daily_stop_sol: 3.0,
+            total_stop_sol: 0.0,
             floats: vec!["3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh".into()],
             rpc_url: String::new(),
             hot_config: "/etc/rugsnipe/rugsnipe.toml".into(),
@@ -297,6 +305,10 @@ impl LongCfg {
         }
         if self.max_hold_s == 0 {
             return bad("max_hold_s must be positive");
+        }
+        // a stop written as its level (-1.0) would read as off: refused
+        if !(self.total_stop_sol >= 0.0) {
+            return bad("total_stop_sol must be 0 (off) or above");
         }
         if !(0.0..0.9).contains(&self.dip_drop) {
             return bad("dip_drop must be in [0, 0.9)");
@@ -423,6 +435,10 @@ mod tests {
         assert!(LongCfg::from_toml_str("stop = 1.2").is_err());
         assert!(LongCfg::from_toml_str("stop = 0.0").is_ok());
         assert!(LongCfg::from_toml_str("stop = -0.1").is_err());
+        // the total stop: off by default, a positive size, never its level
+        assert_eq!(c.total_stop_sol, 0.0);
+        assert_eq!(LongCfg::from_toml_str("total_stop_sol = 1.0").unwrap().total_stop_sol, 1.0);
+        assert!(LongCfg::from_toml_str("total_stop_sol = -1.0").is_err());
         // several senders: one transaction for all of them (send_signed)
         assert!(LongCfg::from_toml_str("mode = \"on\"\nbuy_senders = [\"a\", \"b\"]").is_ok());
         // an empty list would mean every enabled sender

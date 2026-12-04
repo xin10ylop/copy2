@@ -59,6 +59,12 @@ pub struct Engine {
     pub book: Book,
     book_path: PathBuf,
     closed_path: PathBuf,
+    /// The result of every closed trade in `closed.jsonl` (lamports), real
+    /// and paper apart: read once at the start, then each close added as it
+    /// is written there. The total stop's count (`total_stop_sol`): the book
+    /// forgets a closed position after 3 days.
+    total_real: i64,
+    total_paper: i64,
     anchors: Vec<Pubkey>,
     copy: Pubkey,
     slot: u64,
@@ -115,6 +121,30 @@ fn sol(l: i128) -> String {
     format!("{:+.4}", l as f64 / 1e9)
 }
 
+/// The results in `closed.jsonl` summed (lamports): `(real, paper)`. A line
+/// that does not parse is left out; no file is no closed trade yet.
+fn closed_totals(path: &std::path::Path) -> Result<(i64, i64), String> {
+    #[derive(serde::Deserialize)]
+    struct Rec {
+        paper: bool,
+        net_lamports: i64,
+    }
+    let bytes = match std::fs::read(path) {
+        Ok(b) => b,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok((0, 0)),
+        Err(e) => return Err(format!("{}: {e}", path.display())),
+    };
+    let (mut real, mut paper) = (0i64, 0i64);
+    for r in String::from_utf8_lossy(&bytes)
+        .lines()
+        .filter_map(|l| serde_json::from_str::<Rec>(l).ok())
+    {
+        let side = if r.paper { &mut paper } else { &mut real };
+        *side = side.saturating_add(r.net_lamports);
+    }
+    Ok((real, paper))
+}
+
 impl Engine {
     pub fn new(
         cfg: LongCfg,
@@ -129,6 +159,14 @@ impl Engine {
         std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         let book_path = dir.join("positions.json");
         let book = Book::load(&book_path)?;
+        let closed_path = dir.join("closed.jsonl");
+        // the total stop counts from closed.jsonl: with it on, a file that
+        // cannot be read stops the start, as the book's does (off: as before)
+        let (total_real, total_paper) = match closed_totals(&closed_path) {
+            Ok(t) => t,
+            Err(e) if cfg.total_stop_sol > 0.0 => return Err(e),
+            Err(_) => (0, 0),
+        };
         // float_only: no route from wrapped SOL, only from the floats
         let mut anchors = if cfg.float_only { vec![] } else { vec![c::WSOL_MINT] };
         anchors.extend(cfg.float_pks());
@@ -145,7 +183,9 @@ impl Engine {
             feed: None,
             book,
             book_path,
-            closed_path: dir.join("closed.jsonl"),
+            closed_path,
+            total_real,
+            total_paper,
             anchors,
             slot: 0,
             blockhash: None,
@@ -263,6 +303,32 @@ impl Engine {
         std::path::Path::new(&self.cfg.state_dir)
             .join("KILL")
             .exists()
+    }
+
+    /// The result of all the unit's closed trades (lamports), paper or real:
+    /// `closed.jsonl`'s total.
+    pub fn closed_total(&self, paper: bool) -> i64 {
+        if paper {
+            self.total_paper
+        } else {
+            self.total_real
+        }
+    }
+
+    /// A position just written to `closed.jsonl`: its result joins the total.
+    fn count_closed(&mut self, paper: bool, net: i64) {
+        let side = if paper { &mut self.total_paper } else { &mut self.total_real };
+        *side = side.saturating_add(net);
+    }
+
+    /// The total stop (`total_stop_sol`; 0 = off): why no buy is made, once
+    /// the result of all the closed trades is at or below `-total_stop_sol`.
+    /// Paper and real apart, as the daily stop: paper trades never stop a
+    /// live unit.
+    fn total_stopped(&self, paper: bool) -> Option<String> {
+        let all = self.closed_total(paper);
+        (self.cfg.total_stop_sol > 0.0 && (all as f64) <= -self.cfg.total_stop_sol * 1e9)
+            .then(|| format!("total stop ({} SOL in all)", sol(all as i128)))
     }
 
     /// Write the book (pruning is `on_tick`'s, once per tick, so that
@@ -580,6 +646,9 @@ impl Engine {
                 &format!("daily stop ({} SOL today)", sol(today as i128)),
             );
         }
+        if let Some(why) = self.total_stopped(paper) {
+            return self.skip(&t, &why);
+        }
         // a SOL-priced coin (copy_sol_coins): SOL on its curve, as the ladder buys
         let plan = if t.sol_coin {
             match pump_codec::multihop::Route::new(
@@ -822,6 +891,9 @@ impl Engine {
         let today = self.book.realized_today(now, paper);
         if (today as f64) <= -self.cfg.daily_stop_sol * 1e9 {
             return skip(&format!("daily stop ({} SOL today)", sol(today as i128)));
+        }
+        if let Some(why) = self.total_stopped(paper) {
+            return skip(&why);
         }
         let stake = self.cfg.stake_for(false);
         // the curve's SOL our buy moves (its fee off the input), and the
@@ -1396,6 +1468,7 @@ impl Engine {
                     p.peak
                 );
                 let rec = serde_json::to_string(&*p).unwrap_or_default();
+                let (paper, net) = (p.paper, p.net_lamports);
                 if let Ok(mut f) = std::fs::OpenOptions::new()
                     .create(true)
                     .append(true)
@@ -1403,6 +1476,8 @@ impl Engine {
                 {
                     let _ = writeln!(f, "{rec}");
                 }
+                // the total stop's count, as closed.jsonl has it
+                self.count_closed(paper, net);
             }
         }
         self.rewatch();
@@ -1705,6 +1780,7 @@ impl Engine {
             p.peak
         );
         let rec = serde_json::to_string(&*p).unwrap_or_default();
+        let (paper, net) = (p.paper, p.net_lamports);
         if let Ok(mut f) = std::fs::OpenOptions::new()
             .create(true)
             .append(true)
@@ -1712,6 +1788,8 @@ impl Engine {
         {
             let _ = writeln!(f, "{rec}");
         }
+        // the total stop's count, as closed.jsonl has it
+        self.count_closed(paper, net);
     }
 
     /// A buy or sell not seen landed in time: ask the chain. Only the

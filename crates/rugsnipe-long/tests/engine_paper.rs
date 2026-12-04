@@ -1340,3 +1340,137 @@ fn a_sell_file_from_the_hybrid_helper_sells_the_open_copy() {
     assert_eq!(e.book.positions[0].state, State::Closed);
     assert_eq!(e.book.positions[0].reason, Some(Reason::Hybrid));
 }
+
+/// An engine in paper mode with `total_stop_sol` on a state dir that already holds `closed` (the lines of its
+/// `closed.jsonl`; none = no file) and a PUMP float priced by hand, so that a second coin (`w4_buy_float_direct`,
+/// paid in PUMP) can be copied after `w4_buy_wsol_multihop`. `fresh` empties the dir first.
+fn total_stop_engine(tag: &str, total_stop_sol: f64, closed: &[&str], fresh: bool) -> Engine {
+    const PUMP: &str = "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn";
+    let dir = std::env::temp_dir().join(format!("long-engine-totalstop-{tag}-{}", std::process::id()));
+    if fresh {
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    std::fs::create_dir_all(&dir).unwrap();
+    if !closed.is_empty() {
+        std::fs::write(dir.join("closed.jsonl"), closed.join("\n") + "\n").unwrap();
+    }
+    let cfg = LongCfg {
+        mode: Mode::Log,
+        state_dir: dir.to_string_lossy().into(),
+        floats: vec![PUMP.into()],
+        total_stop_sol,
+        ..Default::default()
+    };
+    assert!(cfg.validate().is_ok());
+    let oracle = Oracle::default();
+    oracle.set(PUMP.parse().unwrap(), 1.0);
+    Engine::new(cfg, Default::default(), None, Rpc::new("http://127.0.0.1:9"), oracle, None, None).unwrap()
+}
+
+/// Dec 5, `total_stop_sol`: no new buys once the result of ALL the unit's closed trades is at or below minus it. The
+/// total is `closed.jsonl`'s (the book forgets a closed position after 3 days), paper and real apart as the daily stop
+/// counts them; 0 = off, as before.
+#[test]
+fn the_total_stop_counts_every_closed_trade_in_closed_jsonl() {
+    // three paper trades of -1.05 SOL in all, a real one of -9, and a line that is no record
+    let closed = [
+        r#"{"paper":true,"net_lamports":-600000000}"#,
+        r#"{"paper":true,"net_lamports":-500000000,"mint":"x"}"#,
+        r#"{"paper":false,"net_lamports":-9000000000}"#,
+        "not a record",
+        r#"{"paper":true,"net_lamports":50000000}"#,
+    ];
+    let buys = |tag: &str, stop: f64, closed: &[&str]| {
+        let mut e = total_stop_engine(tag, stop, closed, true);
+        e.on_tx(Src::Copied, &fx("w4_buy_wsol_multihop"));
+        e.book.positions.len()
+    };
+    let e = total_stop_engine("read", 1.0, &closed, true);
+    assert_eq!((e.closed_total(true), e.closed_total(false)), (-1_050_000_000, -9_000_000_000));
+    assert_eq!(buys("on", 1.0, &closed), 0, "-1.05 SOL in all, the stop at -1.0: skipped");
+    assert_eq!(buys("exact", 1.05, &closed), 0, "at the stop: skipped");
+    assert_eq!(buys("above", 1.1, &closed), 1, "not at -1.1 yet: bought");
+    assert_eq!(buys("off", 0.0, &closed), 1, "0 = off: bought, as before");
+    assert_eq!(buys("real", 1.0, &closed[2..3]), 1, "real losses never stop a paper unit");
+    assert_eq!(buys("nofile", 1.0, &[]), 1, "no closed trade yet: bought");
+}
+
+/// A copy that closes at a loss takes the total past the stop: the next buy is skipped, in this run and after a
+/// restart (the total is read back from `closed.jsonl`). With the stop off the same buy is copied.
+#[test]
+fn a_loss_past_the_total_stop_ends_the_buys_and_a_restart_keeps_it() {
+    for stop in [0.0, 0.2] {
+        let tag = format!("loss-{stop}");
+        let mut e = total_stop_engine(&tag, stop, &[], true);
+        let tx = fx("w4_buy_wsol_multihop");
+        e.on_tx(Src::Copied, &tx);
+        e.on_slot(tx.slot + 2);
+        e.on_tick(now_ms());
+        assert_eq!(e.book.positions[0].state, State::Open, "nothing closed yet: bought");
+        // the 0.8x stop: about -0.3 SOL on the 1 SOL stake
+        price_to(&mut e, 0.75);
+        e.on_tick(now_ms());
+        land_sell(&mut e);
+        let net = e.book.positions[0].net_lamports;
+        assert!(e.book.positions[0].state == State::Closed && net < -200_000_000, "{net}");
+        assert_eq!((e.closed_total(true), e.closed_total(false)), (net, 0), "the close joins the paper total");
+        e.on_tx(Src::Copied, &fx("w4_buy_float_direct"));
+        if stop == 0.0 {
+            assert_eq!(e.book.positions.len(), 2, "no total stop: its next buy is copied");
+            continue;
+        }
+        assert_eq!(e.book.positions.len(), 1, "at or below -0.2 SOL in all: its next buy is skipped");
+        drop(e);
+        let mut e = total_stop_engine(&tag, stop, &[], false);
+        assert_eq!(e.closed_total(true), net, "read back from closed.jsonl");
+        e.on_tx(Src::Copied, &fx("w4_buy_float_direct"));
+        assert_eq!(e.book.positions.len(), 1, "still stopped after the restart");
+    }
+}
+
+/// The total stop holds back buys only: a copy open when it is reached (here a restart with the key set, the
+/// journal at -2 SOL) is still sold by its exits, and its result joins the total.
+#[test]
+fn the_total_stop_leaves_the_exits_running() {
+    let mut e = total_stop_engine("exits", 0.0, &[], true);
+    let tx = fx("w4_buy_wsol_multihop");
+    e.on_tx(Src::Copied, &tx);
+    e.on_slot(tx.slot + 2);
+    e.on_tick(now_ms());
+    assert_eq!(e.book.positions[0].state, State::Open);
+    drop(e);
+    let mut e = total_stop_engine("exits", 1.0, &[r#"{"paper":true,"net_lamports":-2000000000}"#], false);
+    assert_eq!(e.book.positions[0].state, State::Open, "the open copy is back");
+    e.on_tx(Src::Copied, &fx("w4_buy_float_direct"));
+    assert_eq!(e.book.positions.len(), 1, "-2 SOL in all: no new buy");
+    e.on_slot(tx.slot + 2);
+    price_to(&mut e, 2.1);
+    e.on_tick(now_ms());
+    assert_eq!(e.book.positions[0].reason, Some(Reason::Tp), "its take profit still fires");
+    land_sell(&mut e);
+    let p = &e.book.positions[0];
+    assert!(p.state == State::Closed && p.net_lamports > 0, "{}", p.net_lamports);
+    assert_eq!(e.closed_total(true), -2_000_000_000 + p.net_lamports);
+}
+
+/// A real close counts on the real side only (the engine in mode on, our sell landing): paper trades never stop a
+/// live unit, and the other way round.
+#[test]
+fn a_real_close_joins_the_real_total_only() {
+    let mut e = opened("totalreal");
+    e.cfg.mode = Mode::On;
+    {
+        let p = &mut e.book.positions[0];
+        p.paper = false;
+        p.tokens = 5_000;
+        p.net_lamports = -300_000_000;
+        p.state = State::Selling;
+        p.sell_sigs.push(b58(7));
+    }
+    // our sell lands: every token out, its fee paid
+    let tx = ours(&e, 7, false, 5_000, 5_000, 0);
+    e.on_tx(Src::Ours, &tx);
+    let p = &e.book.positions[0];
+    assert_eq!((p.state, p.net_lamports), (State::Closed, -300_005_000));
+    assert_eq!((e.closed_total(false), e.closed_total(true)), (-300_005_000, 0));
+}
