@@ -49,7 +49,7 @@ for A in (120, 600):
 EXITS = {f"tp{tp:g}/{tm}" + ("/sl0.7" if sl else ""): (tp, tm, sl) for tp in (1.3, 1.5, 2.0) for tm in (60, 300) for sl in (None, 0.7)}
 LAND = ("land1", "landslot")
 REC = collections.defaultdict(list)   # (entry, exit, land) -> [(t_entry, t_exit, SOL)]
-NCOIN = collections.Counter()
+NCOIN = collections.Counter(); NKIND = collections.Counter()
 
 
 def prog(s): print(f"progress {(time.time() - T0) / 60:5.1f} min: {s}", flush=True)
@@ -73,7 +73,7 @@ def finish(c):
     for i, (b, u) in enumerate(zip(buy, us)):
         if b: seen.add(u)
         nb[i] = len(seen)
-    day = int(c["t0"] // 86400); NCOIN[day] += 1
+    day = int(c["t0"] // 86400); NCOIN[day] += 1; NKIND["token" if c["tokcoin"] else "SOL"] += 1
     for en, rule in ENTRY.items():
         if rule[0] == "flow": e = first((flow >= rule[1]) & (age <= rule[2]))
         elif rule[0] == "buyers": e = first((nb >= rule[1]) & (age <= rule[2]))
@@ -110,7 +110,7 @@ COINS = {}; n = 0; last_sweep = 0; tmax = 0.0
 REPORT_ONLY = E_("REPORT_ONLY") == "1"
 if REPORT_ONLY:
     with open(os.path.join(OUT, "signals.pkl"), "rb") as fh: S_ = pickle.load(fh)
-    REC = S_["rec"]; NCOIN = collections.Counter({int(k): v for k, v in S_["ncoin"].items()})
+    REC = S_["rec"]; NCOIN = collections.Counter({int(k): v for k, v in S_["ncoin"].items()}); NKIND = collections.Counter(S_.get("nkind") or {})
 files = [] if REPORT_ONLY else sorted((f for f in glob.glob(f"{TAPE}/tape_*.jsonl*") if "broken" not in f), key=lambda f: (os.path.basename(f).split("_")[1], f))
 for f in files:
     op = gzip.open if f.endswith(".gz") else open
@@ -120,15 +120,21 @@ for f in files:
                 if '"k": "c"' in l or '"k":"c"' in l:
                     try: r = json.loads(l)
                     except Exception: continue
-                    q_ = r.get("quote_mint") or SOLQ
-                    if q_ in REACH and r.get("mint") and 1.7e9 < float(r.get("ts") or 0) < 1.9e9:
-                        COINS[r["mint"]] = dict(t0=float(r["ts"]), rows=[], q=q_, rate=RATE[q_], tokcoin=q_ not in (SOLQ, WSOL))
+                    # (Dec 4 night, the first box run: 0 token coins: the create lines carry no quote token, so every coin was
+                    # taken as SOL-priced and a token coin's trades never matched; the quote now comes from the coin's first trade)
+                    q_ = r.get("quote_mint")
+                    if (q_ is None or q_ in REACH) and r.get("mint") and 1.7e9 < float(r.get("ts") or 0) < 1.9e9:
+                        COINS[r["mint"]] = dict(t0=float(r["ts"]), rows=[], q=q_, rate=RATE.get(q_), tokcoin=None if q_ is None else q_ not in (SOLQ, WSOL))
                     continue
                 if '"k": "t"' not in l and '"k":"t"' not in l: continue
                 try: r = json.loads(l)
                 except Exception: continue
                 c = COINS.get(r.get("mint"))
                 n += 1
+                if c is not None and c["q"] is None:
+                    tq = r.get("quote_mint") or SOLQ
+                    if tq not in REACH: COINS.pop(r.get("mint"), None); c = None
+                    else: c["q"] = tq; c["rate"] = RATE[tq]; c["tokcoin"] = tq not in (SOLQ, WSOL)
                 t = float(r.get("ts") or 0)
                 # (Dec 4 night, the first box run: coins done stopped at 56,715 while the open ones grew to 128,000: a line with a
                 # timestamp out of range (as units.py skips) pushed the sweep's clock past every later trade; skip it, and sweep on
@@ -150,10 +156,10 @@ for f in files:
 for m in list(COINS):
     try: finish(COINS.pop(m))
     except Exception: pass
-prog(f"done reading: {n:,} trades, {sum(NCOIN.values()):,} coins")
+prog(f"done reading: {n:,} trades, {sum(NCOIN.values()):,} coins (SOL-priced {NKIND['SOL']:,}, priced in a float {NKIND['token']:,})")
 REC = {k: np.array(v, np.float64).reshape(-1, 4) for k, v in REC.items()}
 with open(os.path.join(OUT, "signals.pkl"), "wb") as fh:
-    pickle.dump(dict(rec=REC, ncoin=dict(NCOIN), stake=STAKE), fh)
+    pickle.dump(dict(rec=REC, ncoin=dict(NCOIN), nkind=dict(NKIND), stake=STAKE), fh)
 
 # ---- the report
 days = sorted(d for d in NCOIN if NCOIN[d] > 100)
@@ -191,7 +197,7 @@ def stats(a, D):
 
 
 print(f"\nTHE SIGNAL SEARCH: no wallet copied; {sum(NCOIN[d] for d in days):,} coins created (priced in SOL or in a float: "
-      f"{', '.join(sorted(x[:8] for x in REACH - {SOLQ, WSOL})) or 'no float priced'}) on {len(days)} full days "
+      f"{', '.join(sorted(x[:8] for x in REACH - {SOLQ, WSOL})) or 'no float priced'}; SOL-priced {NKIND['SOL']:,}, priced in a float {NKIND['token']:,} over the whole tape) on {len(days)} full days "
       f"({dname(days[0])} to {dname(days[-1])}), {len(ENTRY)} entry rules x {len(EXITS)} exits x 2 landings; {STAKE:g} SOL a copy, the "
       f"curve's 1.25% each way and 0.0064 SOL a round trip charged. Half 1: {dname(days[0])}-{dname(days[mid - 1])}, half 2 (unseen by "
       f"the pick): {dname(days[mid])}-{dname(days[-1])}. SOL a day = the half's SOL / its days.")
