@@ -157,6 +157,14 @@ for w, rows in BY.items():
                                   ("t2/300+p", ("fillx", 2.0, EXITS["t2/300+p"]))):
                         if LANDEXITS and nm not in LANDEXITS: continue
                         sets.append((f"{nm}|cap{cap:g}|{kd}|{md}", x, Lk))
+                    # (Dec 5, the owner: "depending on what we paid above, adjust tp, with a maximum": the target over OUR fill
+                    # grows with what we paid over its price: 1.2 + k x (our price / its price - 1), at most M; e.g. k 1, M 1.3:
+                    # paid 1.00x -> +20%, 1.05x -> +25%, 1.10x -> +30%)
+                    for k_ in (1, 2):
+                        for m_ in (1.3, 1.5):
+                            nm = f"adj{k_}m{m_:g}"
+                            if LANDEXITS and nm not in LANDEXITS: continue
+                            sets.append((f"{nm}|cap{cap:g}|{kd}|{md}", ("adj", k_, m_, EXITS["t1.2/120+p"]), Lk))
     if w == W4:   # (wallet 4 as qqq copies it: its token coins of 1.3+ SOL, qqq's exit)
         sets.append(("qqq live", EXITS["qqq"], [c for c in rows if not c["solcoin"] and c["sol"] >= 1.3 - 1e-9]))
     for k, x, rr in sets:
@@ -167,6 +175,8 @@ for w, rows in BY.items():
             if WHY is not None: i, wy = sale(c, x, True); WHY[wy] += 1; WD.setdefault(str(c["day"]), collections.Counter())[wy] += 1
             elif x == "fill":   # (take profit 1.3x OUR price: its price x the premium we paid)
                 t_ = EXITS["t1.3/120+p"]; i = sale(c, (1.3 * float(c.get("prem") or 1.0),) + t_[1:])
+            elif isinstance(x, tuple) and x[0] == "adj":   # (take profit over OUR fill, 1.2 + k x what we paid over its price, at most M)
+                pm = float(c.get("prem") or 1.0); i = sale(c, (pm * min(x[2], 1.2 + x[1] * max(0.0, pm - 1.0)),) + x[3][1:])
             elif isinstance(x, tuple) and x[0] == "fillx":   # (take profit x[1] over OUR fill)
                 i = sale(c, (x[1] * float(c.get("prem") or 1.0),) + x[2][1:])
             elif x == "fill1.2":
