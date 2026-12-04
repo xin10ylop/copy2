@@ -327,7 +327,7 @@ if [ "$1" = signals ]; then   # (Dec 4 night, the owner: "lets move on to anothe
   for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss signals"; exit 1; fi; done
   sudo install -d -m 755 $SO
   sudo systemd-run --unit=rugsnipe-signals --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c '
-    /opt/rugsnipe/rvenv/bin/python -I $1/signals.py /var/lib/rugsnipe-tape $2 > $2/signals.log 2>&1; grep -v "^progress" $2/signals.log > $2/signals.txt' _ ~ops/rugsnipe/analysis/research/2026-12-01/sss $SO || exit 1
+    /opt/rugsnipe/rvenv/bin/python -I $1/signals.py /var/lib/rugsnipe-tape $2 /etc/rugsnipe /var/lib/rugsnipe-screen/sss/prices.json > $2/signals.log 2>&1; grep -v "^progress" $2/signals.log > $2/signals.txt' _ ~ops/rugsnipe/analysis/research/2026-12-01/sss $SO || exit 1
   echo "sss signals: in the background, an hour or two; a closed window loses nothing. Ctrl+C stops watching only: sss signals show"
   sleep 5; while systemctl is-active --quiet rugsnipe-signals; do echo "$(date '+%H:%M') $(sudo tail -n 1 $SO/signals.log 2>/dev/null | cut -c1-100)"; sleep 60; done
   sudo cat $SO/signals.txt; exit 0

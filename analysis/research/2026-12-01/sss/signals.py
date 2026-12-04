@@ -15,16 +15,29 @@
 # THE REPORT: every rule x exit x landing on the FIRST half of the days and the SECOND, SOL a day, % a copy, copies a day, days up,
 # without the best 5; then the same with at most K copies open at once (the capital we have); the pick made on half 1 judged on
 # half 2; and what each would need to make 5 SOL a day.
-#   sudo /opt/rugsnipe/rvenv/bin/python -I signals.py /var/lib/rugsnipe-tape OUT_DIR
-import collections, datetime as dt, glob, gzip, json, os, pickle, sys, time
+# (and the owner: "it catches token buys too yh?": the coins priced in a token one of our floats is (the bot pays those from the
+# float), valued in SOL at the last sss's prices; the report for all coins, then SOL coins and token coins apart)
+#   sudo /opt/rugsnipe/rvenv/bin/python -I signals.py /var/lib/rugsnipe-tape OUT_DIR [/etc/rugsnipe] [PRICES_JSON]
+import collections, datetime as dt, glob, gzip, json, os, pickle, sys, time, tomllib
 import numpy as np
 
 TAPE, OUT = sys.argv[1], sys.argv[2]; os.makedirs(OUT, exist_ok=True)
+ETC = sys.argv[3] if len(sys.argv) > 3 else "/etc/rugsnipe"; PJ = sys.argv[4] if len(sys.argv) > 4 else "/var/lib/rugsnipe-screen/sss/prices.json"
 E_ = os.environ.get
 STAKE, COST, FEE = float(E_("STAKE", 0.25)), 0.0064, 0.0125
 AGE, MAXN, KOPEN = 1800, 4000, [int(x) for x in E_("KOPEN", "1,3,5").split(",")]
 SOLQ, WSOL = "11111111111111111111111111111111", "So11111111111111111111111111111111111111112"
 T0 = time.time()
+RATE = {SOLQ: 1e9 / 1e9, WSOL: 1.0}   # a quote unit's value in lamports, / 1e9 = SOL a raw unit x 1e9
+try:
+    pr = json.load(open(PJ)); su = (pr.get(WSOL) or {}).get("usdPrice")
+    for q_, v in pr.items():
+        if su and v and v.get("usdPrice") and v.get("decimals") is not None: RATE[q_] = v["usdPrice"] / su * 1e9 / 10 ** v["decimals"]
+except Exception: pass
+RATE[SOLQ] = RATE[WSOL] = 1.0
+try: FLOATS = set(tomllib.load(open(os.path.join(ETC, "long.toml"), "rb")).get("floats") or [])
+except Exception: FLOATS = set()
+REACH = {SOLQ, WSOL} | {f for f in FLOATS if f in RATE}
 ENTRY = {}
 for X in (5, 10, 20):
     for T in (15, 60): ENTRY[f"flow{X}in{T}"] = ("flow", X, T)
@@ -49,6 +62,7 @@ def first(m):
 def finish(c):
     R = c["rows"]
     if len(R) < 5: return
+    rate = c["rate"]; kind = 1.0 if c["tokcoin"] else 0.0
     sl = np.array([r[0] for r in R], np.int64); ts = np.array([r[1] for r in R], float)
     buy = np.array([r[2] for r in R], bool); q = np.array([r[3] for r in R], float); us = [r[4] for r in R]
     vt = np.array([r[5] for r in R], float); vq = np.array([r[6] for r in R], float); rs = np.array([r[7] for r in R], float) / 1e9
@@ -71,12 +85,12 @@ def finish(c):
         for ld in LAND:
             j = nx if ld == "land1" else int(np.searchsorted(sl, sl[nx], "right")) - 1
             if j + 1 >= len(R) or not ok[j]: continue
-            net = STAKE * 1e9 / (1 + FEE); tok = vt[j] - vt[j] * vq[j] / (vq[j] + net)
+            net = STAKE * 1e9 / rate / (1 + FEE); tok = vt[j] - vt[j] * vq[j] / (vq[j] + net)
             if tok <= 0: continue
             fill = net / tok; A = np.arange(j + 1, len(R)); A = A[ok[A]]
             if not len(A): continue
             vqr = vq[A] + net; vtr = vt[A] * vq[A] / vqr
-            val = (vqr - vtr * vqr / (vtr + tok)) * (1 - FEE) / 1e9 - STAKE - COST
+            val = (vqr - vtr * vqr / (vtr + tok)) * (1 - FEE) * rate / 1e9 - STAKE - COST
             pA = px[A]; tA = ts[A]; sA = sl[A]
 
             def fill_at(k):   # the first trade a slot after trade A[k]
@@ -86,7 +100,7 @@ def finish(c):
                 cands = [fill_at(first(pA >= tp * fill)), fill_at(first(tA - ts[j] >= tm)), len(A) - 1]
                 if st: cands.append(fill_at(first(pA <= st * fill)))
                 k = min(x for x in cands if x is not None)
-                REC[(en, xn, ld)].append((ts[j], tA[k], float(val[k])))
+                REC[(en, xn, ld)].append((ts[j], tA[k], float(val[k]), kind))
 
 
 # ---- one pass over the tape
@@ -100,8 +114,9 @@ for f in files:
                 if '"k": "c"' in l or '"k":"c"' in l:
                     try: r = json.loads(l)
                     except Exception: continue
-                    if r.get("quote_mint") in (SOLQ, WSOL, None) and r.get("mint") and r.get("ts"):
-                        COINS[r["mint"]] = dict(t0=float(r["ts"]), rows=[])
+                    q_ = r.get("quote_mint") or SOLQ
+                    if q_ in REACH and r.get("mint") and r.get("ts"):
+                        COINS[r["mint"]] = dict(t0=float(r["ts"]), rows=[], q=q_, rate=RATE[q_], tokcoin=q_ not in (SOLQ, WSOL))
                     continue
                 if '"k": "t"' not in l and '"k":"t"' not in l: continue
                 try: r = json.loads(l)
@@ -109,9 +124,11 @@ for f in files:
                 c = COINS.get(r.get("mint"))
                 n += 1
                 t = float(r.get("ts") or 0)
-                if c is not None and t - c["t0"] <= AGE and len(c["rows"]) < MAXN and r.get("quote_mint") in (SOLQ, WSOL):
-                    c["rows"].append((int(r.get("slot") or 0), t, bool(r.get("is_buy")), (r.get("quote_amount") or 0) / 1e9, r.get("user"),
-                                      float(r.get("vtok") or 0), float(r.get("vquote") or r.get("vsol") or 0), float(r.get("rsol") or 0)))
+                if c is not None and t - c["t0"] <= AGE and len(c["rows"]) < MAXN and (r.get("quote_mint") or SOLQ) == c["q"]:
+                    rt = c["rate"]
+                    c["rows"].append((int(r.get("slot") or 0), t, bool(r.get("is_buy")), (r.get("quote_amount") or 0) * rt / 1e9, r.get("user"),
+                                      float(r.get("vtok") or 0), float(r.get("vquote") or r.get("vsol") or 0),
+                                      float(r.get("rquote") or r.get("rsol") or 0) * rt))
                 if t - last_sweep > 60:
                     last_sweep = t
                     for m in [m for m, c_ in COINS.items() if t - c_["t0"] > AGE + 5]:
@@ -123,7 +140,7 @@ for m in list(COINS):
     try: finish(COINS.pop(m))
     except Exception: pass
 prog(f"done reading: {n:,} trades, {sum(NCOIN.values()):,} coins")
-REC = {k: np.array(v, np.float64).reshape(-1, 3) for k, v in REC.items()}
+REC = {k: np.array(v, np.float64).reshape(-1, 4) for k, v in REC.items()}
 with open(os.path.join(OUT, "signals.pkl"), "wb") as fh:
     pickle.dump(dict(rec=REC, ncoin=dict(NCOIN), stake=STAKE), fh)
 
@@ -139,7 +156,7 @@ def limit(a, K):
     """at most K copies open at once, in time order (a copy whose moment comes while K are held is missed)"""
     if K is None or not len(a): return a
     a = a[np.argsort(a[:, 0])]; keep = []; ends = []
-    for i, (t0, t1, v) in enumerate(a):
+    for i, (t0, t1, v, _) in enumerate(a):
         ends = [e for e in ends if e > t0]
         if len(ends) < K: keep.append(i); ends.append(max(t1, t0 + 1))
     return a[keep]
@@ -154,14 +171,16 @@ def stats(a, D):
                                        wo5=float(s[:-5].sum()) if len(s) > 5 else 0.0, pc=float(a[:, 2].mean() / STAKE * 100))
 
 
-print(f"\nTHE SIGNAL SEARCH: no wallet copied; {sum(NCOIN[d] for d in days):,} SOL-priced coins created on {len(days)} full days "
+print(f"\nTHE SIGNAL SEARCH: no wallet copied; {sum(NCOIN[d] for d in days):,} coins created (priced in SOL or in a float: "
+      f"{', '.join(sorted(x[:8] for x in REACH - {SOLQ, WSOL})) or 'no float priced'}) on {len(days)} full days "
       f"({dname(days[0])} to {dname(days[-1])}), {len(ENTRY)} entry rules x {len(EXITS)} exits x 2 landings; {STAKE:g} SOL a copy, the "
       f"curve's 1.25% each way and 0.0064 SOL a round trip charged. Half 1: {dname(days[0])}-{dname(days[mid - 1])}, half 2 (unseen by "
       f"the pick): {dname(days[mid])}-{dname(days[-1])}. SOL a day = the half's SOL / its days.")
-for K in [None] + KOPEN:
-    lab = "no limit on copies open at once" if K is None else f"at most {K} open at once"
+for kd, K in [("all", K_) for K_ in [None] + KOPEN] + [(k_, K_) for k_ in ("SOL coins", "token coins") for K_ in (None, 3)]:
+    lab = ("no limit on copies open at once" if K is None else f"at most {K} open at once") + ("" if kd == "all" else f", {kd} only")
     rows = []
     for key, v in REC.items():
+        if kd != "all": v = v[v[:, 3] == (1.0 if kd == "token coins" else 0.0)]
         a = limit(v, K); s1 = stats(a, H1); s2 = stats(a, H2)
         rows.append((key, s1, s2))
     good = [r for r in rows if r[1]["wo5"] > 0 and r[2]["wo5"] > 0 and r[1]["n"] >= 20 and r[2]["n"] >= 20]
