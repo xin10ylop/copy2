@@ -372,6 +372,14 @@ Wallet 4's strategies:
   (swapped in: the trio's highest on 1.2x, signs 11 of 12), p06 CH2iH2W9, p07 5ZuV8eqk, p08 CeeGmyyo, p09 BNnN2Mqf, p14 5Y5nsbGf** (EgYa22bN,
   #1, is its twin and its signer could not be read). **Stopped:** p05 (invisible), p10, p11, p12, p13, p16, p17, p19 (outside the top 20 on
   1.2x: ranks 21+ lose). p15 stopped before (invisible). Running: qqq and 7 slots.
+  **Dec 4 (box time ~03:00): relayed buys copied (`a5111e8`), and p05 (CE44oKS3) and p15 (G2oZrd1k) back** (the owner: "do it now",
+  on "unlock the invisible top wallets"). The bot now reads any transaction in which the copied wallet is a key and keeps the curve's
+  trade events naming it as the user (pump.fun needs that user's signature): a wallet trading through a service that signs first is
+  copied like one that signs its own (docs/20 §3; engine test `a_buy_a_trading_service_signs_for_the_wallet_is_copied`). Back in their
+  slots: CE44oKS3 (#5 on 1.2x) and G2oZrd1k (#12, +4.08 on 395 copies, +3.67 without its best 5, 11 of 13 days up: the 10th distinct
+  trader once twins and the trio count once). Not added: EgYa22bN (#1, 5Y5nsbGf's twin), 4EsYuWFZ (#7, 50% sold within 10 s on Dec 3),
+  9bmZBYi4 / 7Dv2Lpxm / yMBRVpuV (#14-16). Running: qqq and 9 slots (p02, p03, p05, p06, p07, p08, p09, p14, p15). To check they are
+  seen live: `sss exec 3 p15 p05` (no NOT SEEN in the funnel).
   **Dec 4 evening, the checklist on the 20 (`sss recent 24`):** p13 (4EsYuWFZ, 50% sold within 10 s) and p17 (3XeFcZKS, 38%) failed, p15
   (EgYa22bN) is a twin of p14 (5Y5nsbGf: the same coins at the same minute): replaced by the reserves that passed, H7CtzZ2s, 8274EUKE,
   9EyPAMyQ. p01 / p03 / p04 (BRVfmx2r, 2aawnyky, 5q72uEZW) are one trader too (kept: the slots skip each other's coins, so only one buys).
