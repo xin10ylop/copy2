@@ -319,6 +319,23 @@ if [ "$1" = qqq ]; then   # (Dec 5, the owner: "are you sure the live trades of 
   # be able to find similar wallets": wallet 4 as the ruler, its style, the wallets that trade or score like it (qqqlike.py on sss find
   # clean's saved copies), then qqq's every real trade against the tape (land.py on the part holding wallet 4); in the background)
   FC=$D/findclean; S=~ops/rugsnipe/analysis/research/2026-12-01/sss
+  if [ "$2" = export ]; then   # (Dec 5, the owner: "analyze every single QQQ trade. If you need them from the box, I can give them to
+    # you": qqq's book, its journal, and the raw tape of every coin it traded and every token coin wallet 4 bought, in ONE file,
+    # ~/qqq_export.tar, nothing secret in it (qqqexport.py); two passes over the tape in the background, 20-30 minutes)
+    QE=$D/qqqexport
+    if [ "$3" = show ]; then
+      if systemctl is-active --quiet rugsnipe-qqqexport; then echo "STILL RUNNING: $(sudo tail -n 1 $QE/export.log 2>/dev/null | cut -c1-110)"; exit 0; fi
+      sudo tail -n 4 $QE/export.log 2>/dev/null; ls -l ~ops/qqq_export.tar 2>/dev/null && sha256sum ~ops/qqq_export.tar || echo "no file yet: sss qqq export"; exit 0
+    fi
+    if systemctl is-active --quiet rugsnipe-qqqexport; then echo "already running: sss qqq export show"; exit 1; fi
+    sudo rm -rf $QE; sudo mkdir -p $QE
+    sudo systemd-run --unit=rugsnipe-qqqexport --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c '
+      QE=$1; S=$2; /opt/rugsnipe/rvenv/bin/python -I $S/qqqexport.py /var/lib/rugsnipe-tape $QE/out /etc/rugsnipe /var/lib/rugsnipe-long > $QE/export.log 2>&1
+      tar -cf /home/ops/qqq_export.tar -C $QE/out . && chown ops:ops /home/ops/qqq_export.tar && echo "FILE READY: /home/ops/qqq_export.tar" >> $QE/export.log' _ $QE $S || exit 1
+    echo "sss qqq export: in the background, 20-30 minutes; Ctrl+C stops watching only, then: sss qqq export show"
+    sleep 5; while systemctl is-active --quiet rugsnipe-qqqexport; do echo "$(date '+%H:%M') $(sudo tail -n 1 $QE/export.log 2>/dev/null | cut -c1-110)"; sleep 30; done
+    sudo tail -n 4 $QE/export.log; ls -l ~ops/qqq_export.tar && sha256sum ~ops/qqq_export.tar; exit 0
+  fi
   if [ "$2" = show ]; then
     if systemctl is-active --quiet rugsnipe-qqq; then echo "STILL RUNNING: $(sudo tail -n 1 $FC/qqq.err 2>/dev/null | cut -c1-80)"; exit 0; fi
     sudo cat $FC/qqq.txt $FC/qqq_land.txt 2>/dev/null || echo "not run yet: sss qqq"; exit 0
