@@ -28,8 +28,18 @@ WANT = collections.OrderedDict((a.split(":")[0], (a.split(":") + ["all"])[1]) fo
 MINS = {a.split(":")[0]: float(a.split(":")[2]) for a in sys.argv[3:] if len(a.split(":")) > 2 and a.split(":")[2]}
 FIXX = {a.split(":")[0]: a.split(":")[3] for a in sys.argv[3:] if len(a.split(":")) > 3 and a.split(":")[3]}
 EARLY, EARLY_PX, PMAX, FEES, ST, INF = (30, 290), 1.5, 1.5, 0.013, float(os.environ.get("STAKE", 0.25)), float("inf")
-TPS, TMS, STS, PRS, TRS, ITS = [2.0, 3.0, 4.0, None], [300, 600, 1200], [None, 180], [None, (5, 60, 30)], [None, (1.5, 0.4)], [False, True]
-GRID = list(itertools.product(range(4), range(3), range(2), range(2), range(2), range(2))); QQQ = GRID.index((2, 1, 1, 1, 1, 1))
+# (TPS=2,2.5,...,none: the take profits tried, Dec 5, the owner: "if a safer take profit is ... very close to 4, isnt it better? ... lets test")
+TPS = [None if x.strip() == "none" else float(x) for x in os.environ.get("TPS", "2,3,4,none").split(",")]
+if 4.0 not in TPS or None not in TPS: sys.exit("TPS must hold 4 (qqq's take profit) and none")
+TMS, STS, PRS, TRS, ITS = [300, 600, 1200], [None, 180], [None, (5, 60, 30)], [None, (1.5, 0.4)], [False, True]
+GRID = list(itertools.product(range(len(TPS)), range(3), range(2), range(2), range(2), range(2))); QQQ = GRID.index((TPS.index(4.0), 1, 1, 1, 1, 1))
+def spec(fx):
+    """an exit given as 'qqq', as the grid's six indexes 'a,b,c,d,e,f', or by value 'tp/timer/stall/pressure/trail/its' (e.g. none/300/0/0/0/1)"""
+    if fx == "qqq": return QQQ
+    if "/" in fx:
+        t, m, a, b, c, d = fx.split("/")
+        return GRID.index((TPS.index(None if t == "none" else float(t)), TMS.index(int(m)), int(a), int(b), int(c), int(d)))
+    return GRID.index(tuple(int(z) for z in fx.split(",")))
 def name(g):
     a, b, c_, d, e, f = g
     return (f"tp {TPS[a]:g}x" if TPS[a] else "no tp") + f" / {TMS[b]} s" + (" / stall 180" if STS[c_] else "") + (" / pressure" if PRS[d] else "") + (" / trail" if TRS[e] else "") + (" / its sale" if ITS[f] else "")
@@ -77,6 +87,10 @@ def exits(c, isW, iw):
 
 
 SAVE = os.path.join(OUT, "qqqexit.pkl"); os.makedirs(OUT, exist_ok=True)
+if os.environ.get("REPORT_ONLY") == "1" and os.path.exists(SAVE):   # (copies saved with another take-profit list cannot be read with this one)
+    with open(SAVE, "rb") as fh: _B = pickle.load(fh)
+    _n = next((len(x[3]) for v in _B.values() for x in v), len(GRID))
+    if _n != len(GRID): sys.exit(f"the saved copies have {_n} exits, this TPS list makes {len(GRID)}: run without 'report' (a new tape read) or with the TPS it was saved with")
 if os.environ.get("REPORT_ONLY") == "1" and os.path.exists(SAVE):
     with open(SAVE, "rb") as fh: B = pickle.load(fh)
 else:
@@ -172,7 +186,7 @@ for w, v in B.items():
     if w != W4: GAIN += [g1, g2]
     pick = int(np.argmax(np.minimum(m1, m2))) if own else QQQ
     fx = FIXX.get(w[:8])
-    if fx: pick = QQQ if fx == "qqq" else GRID.index(tuple(int(z) for z in fx.split(",")))
+    if fx: pick = spec(fx)
     RES[w] = (kind, L, M, t, pick, own)
     print(f"   {w[:8]:9s} {kind:3s} {len(L):5d} | {m1[QQQ] * 100:+10.1f}% {m2[QQQ] * 100:+6.1f}% | {name(GRID[b1]):38s} {m2[b1] * 100:+8.1f}% {g1 * 100:+6.1f} | "
           f"{name(GRID[b2]):38s} {m1[b2] * 100:+8.1f}% {g2 * 100:+6.1f} | " + (f"OWN EXIT: {name(GRID[pick])}" if own else "QQQ'S EXIT") + ("   <- wallet 4 as qqq copies it" if w == W4 else ""))
@@ -207,6 +221,28 @@ for w, (kind, L, M, t, pick, own) in RES.items():
     dv = np.array(list(D.values())); tot = float(a.sum())
     print(f"   {w[:8]:9s} {kind:3s} | {name(GRID[pick]):44s} | {len(L):6d} {tot:+7.2f} {a[t < TM].sum():+6.2f} {a[t >= TM].sum():+6.2f} | {int((dv > 0).sum()):3d} of {len(dv):2d} {dv.min():+9.2f} "
           f"{(dv.max() / tot * 100 if tot > 0 else float('nan')):9.0f}% | {-dd:+8.2f} {(tot / dd if dd > 0 else float('nan')):8.2f} {len(L) / max(1, len(dv)):5.1f}" + ("   <- wallet 4" if w == W4 else ""))
+# ---- the take profit alone, each wallet on the exit it runs (Dec 5, the owner: "lets test")
+if len(TPS) > 4 or os.environ.get("TPS"):
+    print(f"\n   THE TAKE PROFIT ALONE, each wallet on the exit it runs with only the take profit changed, {ST:g} SOL a copy, every copy, a full slot late: "
+          f"SOL half 1 | half 2, and the max drawdown, for each take profit (x = over the price its buy left; * = what it runs):")
+    print(f"   {'wallet':9s} {'':3s} | " + " | ".join(f"{('none' if x is None else f'{x:g}x'):^22s}" for x in TPS))
+    POOL = collections.defaultdict(list)
+    for w, (kind, L, M, t, pick, own) in RES.items():
+        g = list(GRID[pick]); cells = []
+        for k in range(len(TPS)):
+            g[0] = k; j = GRID.index(tuple(g)); a = M[:, j] * ST; cum = np.cumsum(a); dd = float(np.max(np.maximum.accumulate(np.maximum(cum, 0)) - cum))
+            cells.append(f"{a[t < TM].sum():+5.2f} {a[t >= TM].sum():+5.2f} {-dd:+5.2f}{'*' if j == pick else ' '}")
+            if w != W4: POOL[k].append((t, a))
+        print(f"   {w[:8]:9s} {kind:3s} | " + " | ".join(cells) + ("   <- wallet 4" if w == W4 else ""))
+    cells = []
+    for k in range(len(TPS)):
+        t = np.concatenate([x[0] for x in POOL[k]]); a = np.concatenate([x[1] for x in POOL[k]]); o = np.argsort(t); a2 = a[o]; cum = np.cumsum(a2)
+        dd = float(np.max(np.maximum.accumulate(np.maximum(cum, 0)) - cum)); D = collections.defaultdict(float)
+        for tt, av in zip(t[o], a2): D[int(tt // 86400)] += av
+        cells.append(f"{a[t < TM].sum():+5.2f} {a[t >= TM].sum():+5.2f} {-dd:+5.2f} ")
+    print(f"   {'THE SIX':13s} | " + " | ".join(cells) + "   (all six together, one running total: its drawdown)")
+    print("   READ IT: a take profit is better only if it makes more in BOTH halves; it is safer only if the drawdown is smaller for about the same SOL.")
+
 # ---- what to copy: coin kind x buy size (Dec 5, the owner: "for qqq we didnt trade its sol coins and buy size less than 1.3 sol because
 # it lost on our copies, you made these tests?"): every buy of each wallet, both coin kinds, by the size of ITS buy, on the exit it runs
 BANDS = ((0.1, 0.25), (0.25, 0.5), (0.5, 1.0), (1.0, 1e9))
