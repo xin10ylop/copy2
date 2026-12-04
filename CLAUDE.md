@@ -430,6 +430,15 @@ Wallet 4's strategies:
   checklist:** p14 5Y5nsbGf, p08 CeeGmyyo, p02 HLcCr92d, p09 3GzBLpxT, p03 2McpFbHb, **p05 ApRnQN2H, p07 FczAVrSD, p06 CH2iH2W9 (back),
   p10 HqBs3RVM, p11 CyaE1Vxv** (EXyRocWQ quiet, 7q5MVnzD 36% and the trio 38% sold within 10 s: left out). `sss pick` marks likely twins
   and counts DISTINCT TRADERS; `RANK=wo5` ranks by SOL without the best 5.
+  **Dec 4 evening: the slots do not get their fills, and qqq proposed back at 1.0 SOL** (the owner: "find the solution i am tired").
+  In the 10 slots' first 3 hours their wallets sent 17 copies and 15 were refused by the 1.15x cap (p08 9 of 9, p09 2 of 2, p07 4 of
+  6): the test enters at the END of its slot, our buy lands a slot later behind the snipers, and the ranking picked exactly the wallets
+  where that gap is widest. `sss find clean land` (`8130df4`, rolling.py `landed()`): our buy priced where it lands (land1 / landslot),
+  each trader once: it decides whether the slots stay. `sss own day qqq` (`169b0f9`) and `rugsnipe-history paper`: wallet 4 itself is
+  up on qqq's slice every day since Nov 29 (+10.67, +8.94, +5.63, +3.76, +7.16, +2.11 so far Dec 4); qqq real 176 trades +9.1209 SOL,
+  of which 11 runners (take profit 4x or the curve completed) +16.73 and the other 165 -7.61; every day scaled to a 1.0 SOL stake
+  (0.5 SOL days x2): about +14.2 SOL in 14 days, 10 days up, the worst -2.52 (Nov 30). The one thing proven with real trades.
+  `config/long.live.example.toml` stake 1.0, floats PUMP / SPCX / TTWO 1.0, hSOL 1.25, WBTC 0.5 (`config/float-levels.live`).
   **Dec 4 evening, the checklist on the 20 (`sss recent 24`):** p13 (4EsYuWFZ, 50% sold within 10 s) and p17 (3XeFcZKS, 38%) failed, p15
   (EgYa22bN) is a twin of p14 (5Y5nsbGf: the same coins at the same minute): replaced by the reserves that passed, H7CtzZ2s, 8274EUKE,
   9EyPAMyQ. p01 / p03 / p04 (BRVfmx2r, 2aawnyky, 5q72uEZW) are one trader too (kept: the slots skip each other's coins, so only one buys).
