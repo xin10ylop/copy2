@@ -105,7 +105,13 @@ def finish(c):
 
 # ---- one pass over the tape
 COINS = {}; n = 0; last_sweep = 0; tmax = 0.0
-files = sorted((f for f in glob.glob(f"{TAPE}/tape_*.jsonl*") if "broken" not in f), key=lambda f: (os.path.basename(f).split("_")[1], f))
+# (REPORT_ONLY=1: no tape read, the report again on the saved signals.pkl: the first box run read the tape in 17 minutes and its
+# report, a Python loop over every copy, ran far longer; the report is now vectorized)
+REPORT_ONLY = E_("REPORT_ONLY") == "1"
+if REPORT_ONLY:
+    with open(os.path.join(OUT, "signals.pkl"), "rb") as fh: S_ = pickle.load(fh)
+    REC = S_["rec"]; NCOIN = collections.Counter({int(k): v for k, v in S_["ncoin"].items()})
+files = [] if REPORT_ONLY else sorted((f for f in glob.glob(f"{TAPE}/tape_*.jsonl*") if "broken" not in f), key=lambda f: (os.path.basename(f).split("_")[1], f))
 for f in files:
     op = gzip.open if f.endswith(".gz") else open
     try:
@@ -157,23 +163,31 @@ mid = len(days) // 2; H1, H2 = set(days[:mid]), set(days[mid:])
 dname = lambda d: dt.datetime.fromtimestamp(d * 86400, dt.timezone.utc).strftime("%b %d")
 
 
+import heapq
+
+
 def limit(a, K):
     """at most K copies open at once, in time order (a copy whose moment comes while K are held is missed)"""
     if K is None or not len(a): return a
-    a = a[np.argsort(a[:, 0])]; keep = []; ends = []
-    for i, (t0, t1, v, _) in enumerate(a):
-        ends = [e for e in ends if e > t0]
-        if len(ends) < K: keep.append(i); ends.append(max(t1, t0 + 1))
+    a = a[np.argsort(a[:, 0], kind="stable")]; keep = np.zeros(len(a), bool); h = []
+    t0s = a[:, 0].tolist(); t1s = a[:, 1].tolist()
+    for i in range(len(a)):
+        t0 = t0s[i]
+        while h and h[0] <= t0: heapq.heappop(h)
+        if len(h) < K: heapq.heappush(h, max(t1s[i], t0 + 1)); keep[i] = True
     return a[keep]
+
+
+DAYS_ALL = None
 
 
 def stats(a, D):
     if not len(a): return dict(sol=0.0, n=0, up=0, nd=len(D), wo5=0.0, pc=0.0)
-    d = (a[:, 0] // 86400).astype(int); m = np.isin(d, list(D)); a = a[m]; d = d[m]
-    per = collections.Counter()
-    for di, v in zip(d, a[:, 2]): per[di] += v
-    s = np.sort(a[:, 2]); return dict(sol=float(a[:, 2].sum()), n=len(a), up=sum(per[x] > 0 for x in D), nd=len(D),
-                                       wo5=float(s[:-5].sum()) if len(s) > 5 else 0.0, pc=float(a[:, 2].mean() / STAKE * 100))
+    d = (a[:, 0] // 86400).astype(np.int64); Dl = np.array(sorted(D)); m = np.isin(d, Dl); v = a[m, 2]; d = d[m]
+    if not len(v): return dict(sol=0.0, n=0, up=0, nd=len(D), wo5=0.0, pc=0.0)
+    per = np.bincount(np.searchsorted(Dl, d), weights=v, minlength=len(Dl))
+    s = np.sort(v); return dict(sol=float(v.sum()), n=len(v), up=int((per > 0).sum()), nd=len(D),
+                                wo5=float(s[:-5].sum()) if len(s) > 5 else 0.0, pc=float(v.mean() / STAKE * 100))
 
 
 print(f"\nTHE SIGNAL SEARCH: no wallet copied; {sum(NCOIN[d] for d in days):,} coins created (priced in SOL or in a float: "

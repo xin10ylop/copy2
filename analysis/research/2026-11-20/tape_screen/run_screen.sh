@@ -323,6 +323,11 @@ if [ "$1" = signals ]; then   # (Dec 4 night, the owner: "lets move on to anothe
     if systemctl is-active --quiet rugsnipe-signals; then echo "STILL RUNNING: $(sudo tail -n 1 $SO/signals.log 2>/dev/null | cut -c1-100)"; exit 0; fi
     sudo cat $SO/signals.txt 2>/dev/null || echo "not run yet: sss signals"; exit 0
   fi
+  if [ "$2" = report ]; then   # (the report again on the saved signals.pkl, no tape read: minutes)
+    sudo systemctl stop rugsnipe-signals 2>/dev/null
+    sudo test -s $SO/signals.pkl || { echo "no saved signals.pkl: sss signals first"; exit 1; }
+    sudo REPORT_ONLY=1 nice -n 19 /opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-12-01/sss/signals.py /var/lib/rugsnipe-tape $SO /etc/rugsnipe /var/lib/rugsnipe-screen/sss/prices.json 2>&1 | grep -v '^progress' | sudo tee $SO/signals.txt; exit 0
+  fi
   if systemctl is-active --quiet rugsnipe-signals; then echo "already running: sss signals show"; exit 0; fi
   for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss signals"; exit 1; fi; done
   sudo install -d -m 755 $SO
