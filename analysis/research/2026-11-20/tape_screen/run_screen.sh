@@ -336,6 +336,11 @@ if [ "$1" = qqq ]; then   # (Dec 5, the owner: "are you sure the live trades of 
     sleep 5; while systemctl is-active --quiet rugsnipe-qqqexport; do echo "$(date '+%H:%M') $(sudo tail -n 1 $QE/export.log 2>/dev/null | cut -c1-110)"; sleep 30; done
     sudo tail -n 4 $QE/export.log; ls -l ~ops/qqq_export.tar && sha256sum ~ops/qqq_export.tar; exit 0
   fi
+  if [ "$2" = short ]; then   # (Dec 5: the wallets of sss qqq find's list, bought at the end of its slot, after the next slot's first
+    # trade and a full slot late: can we get the price the list assumed? qqqshort.py, those wallets' copies only, a few minutes)
+    sudo test -s $FC/qqqfind.txt || { echo "no list yet: sss qqq find"; exit 1; }
+    sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/qqqshort.py $FC 2>/dev/null | sudo tee $FC/qqqshort.txt; exit 0
+  fi
   if [ "$2" = find ]; then   # (Dec 5, the owner: "when the tape produces exactly what the live trades on QQQ produce, then we are ready
     # to search": the replay that matched qqq's 176 real trades, on sss find clean's saved copies, wallet 4 as the ruler and the runner
     # rate as the measure; qqqfind.py, no tape read, 4 parts at a time in the background, 15-30 minutes)
