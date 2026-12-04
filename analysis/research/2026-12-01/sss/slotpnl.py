@@ -28,6 +28,7 @@ for f in sorted(glob.glob(os.path.join(ETC, "long-p[0-9][0-9].toml"))):
     if cf.get("stall_s") or cf.get("stop") or cf.get("follow_its_sell"): sys.exit(f"{n}: stall / stop / its sale set; not replayed here")
     SLOTS[cf["copy_wallet"]] = dict(name=n, min_sol=float(cf.get("min_sol", 0.5)), stake=float(cf.get("stake_sol", 0.25)),
                                     tp=float(cf.get("take_profit") or 0) or None, tm=int(cf.get("max_hold_s") or 0) or None,
+                                    fill=bool(cf.get("tp_from_fill", False)),
                                     ps=tuple(cf.get("sell_pressure") or ()) or None, cap=1 + float(cf.get("max_premium", 0.5)),
                                     dstop=float(cf.get("daily_stop_sol", 0.5)), sol=cf.get("copy_sol_coins", True),
                                     tok=cf.get("copy_token_coins", True))
@@ -89,7 +90,9 @@ for d in sorted(glob.glob(os.path.join(F, "part_*"))):
         if not (c["solcoin"] or QUOTE.get(c["mint"]) in REACHED): continue
         if float(c.get("prem") or 1.0) > s["cap"] + 1e-9: continue
         row = dict(w=c["wallet"], mint=c["mint"], t=float(c["t"]), day=int(c["day"]), q=SOLQ if c["solcoin"] else QUOTE.get(c["mint"]))
-        for lab, tp in (("live", s["tp"]), ("1.5x", 1.5)):
+        # (Dec 4: tp_from_fill = the take profit over OUR fill: its price x the premium we paid, as the bot's entry_px)
+        tpl = s["tp"] * float(c.get("prem") or 1.0) if (s["fill"] and s["tp"]) else s["tp"]
+        for lab, tp in (("live", tpl), ("1.5x", 1.5)):
             i, why = sale(c, tp, s["tm"], s["ps"])
             row[lab] = (float(c["vr"][i]), max(float(c["ar"][i]), 1.0), why)
         B.append(row)
@@ -102,6 +105,7 @@ days = sorted({r["day"] for r in B})
 
 
 SD = collections.defaultdict(float)   # (Dec 4: slot x day, the live setting at 0.25, for the halves)
+SH = collections.defaultdict(list)    # (Dec 4: each slot's copies at 0.25, (SOL, the rule that sold it), for the shape)
 
 
 def run(lab, stake):
@@ -121,6 +125,7 @@ def run(lab, stake):
         if (lab, stake) == ("live", 0.25): SD[(w, r["day"])] += v
         per_slot[w][0] += v; per_slot[w][1] += 1; why[wy] += 1; n += 1
         taken.append((r["q"], r["t"], r["t"] + hold, v))
+        if (lab, stake) == ("live", 0.25): SH[w].append((v, wy))
     return per_day, per_slot, why, n, taken
 
 
@@ -200,3 +205,18 @@ for w, s_ in sorted(SLOTS.items(), key=lambda x: x[1]["name"]):
     print(f"   {s_['name']}  {w[:8]}  {sum(a):+7.2f} ({u1} of {n1} up) | {sum(b):+7.2f} ({u2} of {n2} up)")
 print(f"   ALL       {T1:+7.2f} ({sum(sum(SD.get((w, d), 0.0) for w in SLOTS) > 0 for d in d1)} of {len(d1)} days up) | "
       f"{T2:+7.2f} ({sum(sum(SD.get((w, d), 0.0) for w in SLOTS) > 0 for d in d2)} of {len(d2)} days up)")
+
+# THE SHAPE (Dec 4, the owner on p15: "you're sure he's profitable? his wins are so tiny and his losses are far bigger"): each slot's
+# copies at 0.25 as the live setting takes them: how often it wins, the average win and loss, how often a loss is -30% or worse, and
+# what sold them. A slot whose average win is small and whose -30% losses are not rare lives on a thin margin.
+print(f"\n   THE SHAPE at 0.25 SOL (the live setting: take profit {'over our fill' if any(x['fill'] for x in SLOTS.values()) else 'over its price'}, "
+      f"cap {min(x['cap'] for x in SLOTS.values()):g}x): copies, won, average win | average loss, losses of -30% or worse, SOL a copy, total; "
+      f"sold by take profit / timer / pressure / end")
+for w, s_ in sorted(SLOTS.items(), key=lambda x: x[1]["name"]):
+    L = SH.get(w, [])
+    if not L: print(f"   {s_['name']}  {w[:8]}  no copy"); continue
+    v = [x for x, _ in L]; wn = [x for x in v if x > 0]; ls = [x for x in v if x <= 0]; big = sum(x <= -0.3 * 0.25 for x in v)
+    wy = collections.Counter(y for _, y in L); n = len(L)
+    print(f"   {s_['name']}  {w[:8]}  {n:4d} copies  {len(wn) / n:4.0%} won  avg win {(sum(wn) / len(wn) if wn else 0):+.4f} | avg loss "
+          f"{(sum(ls) / len(ls) if ls else 0):+.4f}  -30%+ losses {big:3d} ({big / n:4.0%})  {sum(v) / n:+.4f} a copy  {sum(v):+7.2f}  | "
+          + " / ".join(f"{wy.get(k, 0) / n:.0%}" for k in ("take profit", "timer", "sell pressure", "end")))
