@@ -122,6 +122,15 @@ no take profit / 300 s / its early sale, 1.23 (+7.00, 10 of 14); **p07 Ca1AgiyP*
 SOL coins, qqq's, 1.29 (+2.91, 8 of 13). All six stops hit = about -6.0 SOL. Candidates picked on the tape's own days, proven only by
 what they now do live. (`pnl`'s "today" on a re-used slot still counts the old wallet's closes of that UTC day; "since" and the total
 stop start from zero.)
+**Dec 5 ~01:50 box time: what to copy, and the floats** (`sss qqq exit report`'s WHAT TO COPY: each wallet's buys by coin kind and by
+the size of its buy, half 1 | half 2; `sss qqq floats`). Nothing copied is negative in both halves on 10+ copies a half; EBkuFqMy's
+token coins are (-4.8% | -11.9% on 62: not copied, as deployed); wallet 4's SOL coins too (-5.2% | -7.1% on 5,741). Two cuts on few
+copies (the owner: "just give me the best ... safest decision"): **p03 HYEMVaWY its buys of 1+ SOL only** (its 0.5-1 SOL buys -11.0% |
+-22.8% on 10 SOL coins, -0.2% | -18.2% on 5 token), **p07 Ca1AgiyP its buys of 0.5+ SOL only** (its SOL coins of 0.25-0.5: -13.2% |
++4.0% on 21). **Floats now WBTC 0.5, PUMP 0.5, SPCX 0.5; hSOL and TTWO removed and sold** (0.972 + 0.746 SOL back; none of the six paid
+with either in the last 3 days; out of the six slots' `floats` and the timer's file, `config/float-levels.live`). qqq's own config still
+lists hSOL and TTWO: put them back (the file and the float) before qqq ever runs again. The owner on qqq: off ("these are the top,
+better than qqq").
 
 ## What this repo is
 
