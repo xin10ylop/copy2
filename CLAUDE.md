@@ -407,6 +407,21 @@ Wallet 4's strategies:
   average loss -0.072 (-29%), 59 losses of -30% or worse (15%), +0.0098 SOL a copy = +3.9% of the stake, under THE FIXED SETUP's +5% a
   copy. The other 9: wins larger than losses, -30% losses 0-2 each; but few copies under the cap (p09 2, p02 14, p05 16 in 13 days) and
   win rates of 95-100% that live will not match. Running: qqq and 9 slots (p02, p03, p05, p06, p07, p08, p09, p10, p14).
+  **Dec 4 night: `sss find clean` and the slots re-picked on it** (the owner: "you sure you are searching correctly?"). The rolling
+  list had come from sss rich's "made money itself" over the WHOLE tape, the test days included; the clean list keeps every copyable
+  wallet with 20+ buys of 0.5+ SOL in each half (3,190, of which 1,876 lost money themselves). On it, the slots' exit (cap 1.15x,
+  +20% over our fill), 10 unseen days, 0.25 SOL: top 10 by days up +16.04 (10 of 10 days up) re-ranked daily / +21.69 (10 of 10)
+  kept 3 days; by SOL without the best 5 +31.72 / +29.82 (9 of 10); 11-20 about 0, 51+ negative every way, at random -0.26 a wallet
+  a day: the edge is real and in the top 10 only. Ranking only wallets that made money themselves on the days before LOWERS it
+  (+12.52 / +16.78 / +23.99 / +22.26), and the higher the line the worse (>= 50 SOL: top 10 -5.84, top 20 -75.60; up itself on 60%+
+  of its days: lower too; `OWNMINS`, `OWNUP` in scale.py): rank on our copies only. `sss exec` on the refused buys (`85e8745`):
+  since the cap (Dec 4 11:00 box time) 9 of the slots' 10 buys were refused on chain; of 30 refused buys in 24 h the test refused
+  28 too (its entry, the end of its slot, already over 1.15x): the test is honest, the slots picked on the old exit simply have few
+  copies under the cap (p09's BNnN2Mqf: 22 of its 28 buys over it). The 2 the test bought were CeeGmyyo's first buys of new coins
+  (snipers in the next slot). The fix held on the 4 trades closed since (0 instant, 0 take-profit losses). The clean top 10 is ~5
+  traders: EgYa22bN / 5Y5nsbGf twins, CeeGmyyo, HLcCr92d / C5NxRo1W / Gp6opo73 (one trader), 3GzBLpxT (= BNnN2Mqf, 2pLugeBD), the
+  trio BRVfmx2r / 2aawnyky / 5q72uEZW (5q72uEZW 38% sold within 10 s: fails). **Slots now: p14 5Y5nsbGf, p08 CeeGmyyo, p09
+  3GzBLpxT, p02 HLcCr92d, p03 2McpFbHb (#11); p05, p06, p07, p10 stopped** (outside the clean top 20 or, p06, #16 with 25% fast).
   **Dec 4 evening, the checklist on the 20 (`sss recent 24`):** p13 (4EsYuWFZ, 50% sold within 10 s) and p17 (3XeFcZKS, 38%) failed, p15
   (EgYa22bN) is a twin of p14 (5Y5nsbGf: the same coins at the same minute): replaced by the reserves that passed, H7CtzZ2s, 8274EUKE,
   9EyPAMyQ. p01 / p03 / p04 (BRVfmx2r, 2aawnyky, 5q72uEZW) are one trader too (kept: the slots skip each other's coins, so only one buys).

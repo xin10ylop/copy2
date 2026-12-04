@@ -1,3 +1,4 @@
+# Dec 5: wallet 2McpFbHb, #11 (the trio at #8-#10, 5q72uEZW, sold 38% within 10 s) of `sss pick 10 't1.2/120+p|cap1.15fill' clean` (sss find clean: every copyable wallet, ranked on the exit the slots trade). The lines below describe the first pick.
 # Pick slot p03 (Dec 4, check command `p03`): wallet 2aawnyky, #3 of `sss pick 20` (the owner: "lets remove everyone and only
 # keep qqq ... and add live the top 20"). THE ROLLING TEST (`sss find rolling`, analysis/research/2026-12-01/sss/rolling.py,
 # rollrank.py): no setup fitted to any wallet; one fixed exit for all; each day the wallets ranked on the days before only (days up,
@@ -13,7 +14,7 @@
 # log = paper (live curve, nothing sent); on = real buys from the long wallet; off = nothing.
 mode = "on"
 
-copy_wallet = "5q72uEZWopwAAKX3RWgT6HhexqToXNRPC66zDc8PpojT"
+copy_wallet = "2McpFbHbw8vpRWWnYx9sn15YkxWL88gT7p9Sn5D4fqHz"
 
 # its buy valued in SOL (the tested buy size)
 min_sol = 0.5
