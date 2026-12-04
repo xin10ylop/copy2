@@ -100,6 +100,8 @@ if [ "$1" = find ]; then
   fi
   if [ "$2" = slots ]; then   # (Dec 3, the owner: "give me the total pnl of the live setting after the 1.3x, at 0.25 sol stakes and 0.5
     # and 1 sol over the whole tape": the pick slots as their configs run them, on the saved raw coins; a few minutes, no tape read)
+    # (Dec 5: `sss find slots clean` = on sss find clean's raw coins, where the slots' wallets now come from; a few minutes, 128 parts)
+    [ "$3" = clean ] && FD=$D/findclean
     sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/slotpnl.py $FD /etc/rugsnipe | sudo tee $FD/slots.txt; exit 0
   fi
   if [ "$2" = clean ]; then   # (Dec 5, the owner: "you sure you are searching correctly?": the rolling list came from sss rich's "made
