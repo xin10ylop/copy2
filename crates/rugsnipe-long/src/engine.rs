@@ -1263,7 +1263,15 @@ impl Engine {
                 p.state = State::Failed;
                 p.dropped = false;
                 p.closed_ms = now;
-                println!("long buy-failed #{} {} cost {}", p.id, m8(&mint), sol(lam));
+                // (2026-12-05: where the refused buy landed, against its buy's slot: the
+                // measure of a second sender, since a buy a slot late is the one refused)
+                println!(
+                    "long buy-failed #{} {} cost {} landed at its slot +{}",
+                    p.id,
+                    m8(&mint),
+                    sol(lam),
+                    tx.slot.saturating_sub(p.its_slot)
+                );
             } else if p.state == State::Selling {
                 p.state = State::Open;
                 p.sell_tries += 1;
@@ -1347,7 +1355,7 @@ impl Engine {
                 }
             }
             println!(
-                "long fill #{} {} tokens {} paid {} (vs its price {:+.1}%){}",
+                "long fill #{} {} tokens {} paid {} (vs its price {:+.1}%) landed at its slot +{}{}",
                 p.id,
                 m8(&mint),
                 p.tokens,
@@ -1357,6 +1365,7 @@ impl Engine {
                     / (p.tokens as f64 / (p.stake_lamports.max(1) as f64))
                     - 1.0)
                     * 100.0,
+                tx.slot.saturating_sub(p.its_slot),
                 match p.reason {
                     Some(Reason::Complete) =>
                         "; the curve completed meanwhile: selling on the pool",
