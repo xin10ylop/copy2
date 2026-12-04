@@ -9,7 +9,7 @@ import datetime as dt, glob, json, os, sys
 
 F = sys.argv[1]; N = int(sys.argv[2]) if len(sys.argv) > 2 else 20; EXK = sys.argv[3] if len(sys.argv) > 3 else "t1.5/120+p"
 W = {}
-for f in sorted(glob.glob(os.path.join(F, "part_*", "rolling.json"))):
+for f in sorted(glob.glob(os.path.join(F, "part_*", os.environ.get("RJ", "rolling.json")))):
     try: W.update(json.load(open(f))["wallets"])
     except Exception: pass
 if not W: sys.exit("no rolling.json: run sss find rolling first")

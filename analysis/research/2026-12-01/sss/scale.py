@@ -10,7 +10,7 @@
 import glob, json, os, sys
 
 F = sys.argv[1]; EXK = sys.argv[2] if len(sys.argv) > 2 else "t1.2/120+p"; W = {}; STAKE = 0.25
-for f in sorted(glob.glob(os.path.join(F, "part_*", "rolling.json"))):
+for f in sorted(glob.glob(os.path.join(F, "part_*", os.environ.get("RJ", "rolling.json")))):
     try: d = json.load(open(f)); W.update(d["wallets"]); STAKE = d.get("stake", STAKE)
     except Exception: pass
 if not W: sys.exit("no part has rolling.json yet: sss find rolling")

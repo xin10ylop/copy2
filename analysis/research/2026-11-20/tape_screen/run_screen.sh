@@ -66,7 +66,7 @@ if [ "$1" = pick ]; then   # (Dec 4, the owner: "only keep qqq ... and add live 
   # the last `sss find rolling`; `sss pick 20`)
   # (Dec 5: `sss pick 10 EXIT clean` = from `sss find clean`'s list, every copyable wallet with the buys, losers too)
   PD=$D/find; [ "$4" = clean ] && PD=$D/findclean
-  sudo RANK="${RANK:-dup}" /opt/rugsnipe/rvenv/bin/python -I analysis/research/2026-12-01/sss/pick.py $PD "${2:-20}" "${3:-t1.5/120+p}"; exit 0   # (Dec 3: `sss pick 20 t1.3/120+p` = ranked on the exit the slots now trade)
+  sudo RANK="${RANK:-dup}" RJ="${RJ:-rolling.json}" /opt/rugsnipe/rvenv/bin/python -I analysis/research/2026-12-01/sss/pick.py $PD "${2:-20}" "${3:-t1.5/120+p}"; exit 0   # (Dec 3: `sss pick 20 t1.3/120+p` = ranked on the exit the slots now trade)
 fi
 if [ "$1" = find ]; then
   # (Dec 3, the fixed setup's step 2; the owner: "build it, and lets make sure it is accurate, test it on qqq live trades"): the top N
@@ -112,6 +112,22 @@ if [ "$1" = find ]; then
     if [ "$3" = show ]; then
       if systemctl is-active --quiet rugsnipe-find; then echo "STILL RUNNING: $(sudo head -n 1 $FC/find.txt 2>/dev/null | cut -c1-90)"; fi
       sudo cat $RC/rich.txt 2>/dev/null | grep "FOR SSS FIND"; sudo cat $FC/scale.txt $FC/scale_own.txt 2>/dev/null || echo "not finished: sss find clean"; exit 0
+    fi
+    if [ "$3" = landall ]; then   # (Dec 5: at the landing price the 1.2x scalp keeps little of its edge: the exit families there,
+      # rolling.py LANDALL=1 -> rolling_land.json in each part, 4 parts at a time, then landrank.py; in the background, 1-2 hours)
+      if [ "$4" = show ]; then
+        if systemctl is-active --quiet rugsnipe-find; then echo "STILL RUNNING: $(ls $FC/part_*/rolling_land.json 2>/dev/null | wc -l) of $(ls -d $FC/part_* | wc -l) parts done"; fi
+        sudo cat $FC/landall.txt 2>/dev/null || echo "not finished: sss find clean landall"; exit 0
+      fi
+      for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss find clean landall"; exit 1; fi; done
+      sudo sh -c "rm -f $FC/part_*/rolling_land.json $FC/landall.txt"
+      sudo systemd-run --unit=rugsnipe-find --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c '
+        FC=$1; S=$2; P="/opt/rugsnipe/rvenv/bin/python -I"
+        ls -d $FC/part_* | xargs -P 4 -I{} sh -c "[ -s {}/copies.pkl ] && LANDALL=1 $P $S/rolling.py {} /etc/rugsnipe > {}/rolling_landall.txt 2>&1; true"
+        $P $S/landrank.py $FC > $FC/landall.txt 2> $FC/landall.err' _ $FC $S || exit 1
+      echo "sss find clean landall: in the background, 1-2 hours; a closed window loses nothing. Ctrl+C stops watching only: sss find clean landall show"
+      sleep 5; while systemctl is-active --quiet rugsnipe-find; do echo "$(date '+%H:%M') $(ls $FC/part_*/rolling_land.json 2>/dev/null | wc -l) of $(ls -d $FC/part_* | wc -l) parts done"; sleep 60; done
+      sudo cat $FC/landall.txt; exit 0
     fi
     if [ "$3" = land ]; then   # (Dec 5: 15 of the slots' 17 buys refused live: the test again with our buy priced where it LANDS,
       # the next slot that trades (rolling.py landed(): land1 = after its first trade, landslot = after its last), each trader once;

@@ -84,6 +84,7 @@ def landed(c, mode):
 # (and ONLY_EXITS=key,key: only those exits computed, merged into the rolling.json already there, the others kept: a new variant on
 # 128 parts in minutes instead of hours)
 ONLY_EXITS = [x for x in os.environ.get("ONLY_EXITS", "").split(",") if x]
+LANDALL = os.environ.get("LANDALL") == "1"
 REACHED = {SOLQ, WSOL}
 try: ANCHORS = {WSOL, *(tomllib.load(open(os.path.join(ETC, "long.toml"), "rb")).get("floats") or [])}   # (the floats the bots hold now)
 except Exception: ANCHORS = None
@@ -131,6 +132,23 @@ for w, rows in BY.items():
         L_ = [x for x in (landed(c, md) for c in rows) if x is not None and float(x["prem"]) <= 1.15 + 1e-9]
         sets.append((f"t1.2/120+p|cap1.15fill|{md}", "fill1.2", L_))
     if ONLY_EXITS: sets = [x for x in sets if x[0] in ONLY_EXITS]
+    # (Dec 5, `sss find clean landall`: at the landing price the 1.2x / 120 s scalp keeps +0.3 to +12 SOL of its +13 to +30 (top 10
+    # traders, 10 days): that exit was chosen for an entry we do not get. LANDALL=1: the exit FAMILIES at the landing price, nothing
+    # else computed, written to rolling_land.json: wallet 4's live exit, the old standard, the 2x / 40% trail (take profit over ITS
+    # price, as qqq runs), and the quick take profits 1.2x / 120 s, 1.5x / 120 s, 2x / 300 s over OUR fill (as the slots run), each
+    # with our price capped at 1.15x or 1.5x its, on all coins, token coins only, SOL coins only; landed first or last in the slot.)
+    if LANDALL:
+        sets = []
+        for md in ("land1", "landslot"):
+            Lm = [x for x in (landed(c, md) for c in rows) if x is not None]
+            for cap in (1.15, 1.5):
+                Lc = [x for x in Lm if float(x["prem"]) <= cap + 1e-9]
+                for kd in ("all", "tok", "sol"):
+                    Lk = Lc if kd == "all" else [x for x in Lc if bool(x["solcoin"]) == (kd == "sol")]
+                    for nm, x in (("qqq", EXITS["qqq"]), ("std", EXITS["std"]), ("run", EXITS["run"]),
+                                  ("t1.2/120+p", ("fillx", 1.2, EXITS["t1.2/120+p"])), ("t1.5/120+p", ("fillx", 1.5, EXITS["t1.5/120+p"])),
+                                  ("t2/300+p", ("fillx", 2.0, EXITS["t2/300+p"]))):
+                        sets.append((f"{nm}|cap{cap:g}|{kd}|{md}", x, Lk))
     if w == W4:   # (wallet 4 as qqq copies it: its token coins of 1.3+ SOL, qqq's exit)
         sets.append(("qqq live", EXITS["qqq"], [c for c in rows if not c["solcoin"] and c["sol"] >= 1.3 - 1e-9]))
     for k, x, rr in sets:
@@ -141,6 +159,8 @@ for w, rows in BY.items():
             if WHY is not None: i, wy = sale(c, x, True); WHY[wy] += 1; WD.setdefault(str(c["day"]), collections.Counter())[wy] += 1
             elif x == "fill":   # (take profit 1.3x OUR price: its price x the premium we paid)
                 t_ = EXITS["t1.3/120+p"]; i = sale(c, (1.3 * float(c.get("prem") or 1.0),) + t_[1:])
+            elif isinstance(x, tuple) and x[0] == "fillx":   # (take profit x[1] over OUR fill)
+                i = sale(c, (x[1] * float(c.get("prem") or 1.0),) + x[2][1:])
             elif x == "fill1.2":
                 t_ = EXITS["t1.2/120+p"]; i = sale(c, (1.2 * float(c.get("prem") or 1.0),) + t_[1:])
             else: i = sale(c, x)
@@ -160,7 +180,9 @@ for w, rows in BY.items():
         sp = c["sol"] + float(rw["sol"][m1 & bb].sum()); bk = float(rw["sol"][m1 & ~bb].sum())
         if bk > 0: o = r["own"].setdefault(d, [0.0, 0.0]); o[0] += bk - sp; o[1] += sp
     R[w] = r
-if ONLY_EXITS:   # merge: the chosen exits into the rolling.json already there
+if LANDALL:
+    json.dump(dict(stake=STAKE_C, wallets={w: dict(ex=r["ex"], coins=r["coins"]) for w, r in R.items()}), open(os.path.join(OUT, "rolling_land.json"), "w"))
+elif ONLY_EXITS:   # merge: the chosen exits into the rolling.json already there
     try: old = json.load(open(os.path.join(OUT, "rolling.json")))
     except Exception: old = dict(stake=STAKE_C, exits={}, wallets={})
     for w, r in R.items():
