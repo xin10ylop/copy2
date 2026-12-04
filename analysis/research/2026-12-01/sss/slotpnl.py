@@ -101,10 +101,14 @@ day = lambda d: dt.datetime.fromtimestamp(d * 86400, dt.timezone.utc).strftime("
 days = sorted({r["day"] for r in B})
 
 
+SD = collections.defaultdict(float)   # (Dec 4: slot x day, the live setting at 0.25, for the halves)
+
+
 def run(lab, stake):
     """the 20 slots together, as the units trade: SOL by day and by slot, copies, sold by"""
     held = {}; busy = {}; dsum = collections.defaultdict(float); per_day = collections.defaultdict(float)
     per_slot = collections.defaultdict(lambda: [0.0, 0]); why = collections.Counter(); n = 0; taken = []
+    global SD; SD = collections.defaultdict(float) if (lab, stake) == ("live", 0.25) else SD
     for r in B:
         w = r["w"]; s = SLOTS[w]
         if busy.get(w, 0) > r["t"]: continue                                   # (one coin at a time)
@@ -113,7 +117,9 @@ def run(lab, stake):
         vr, hold, wy = r[lab]
         v = (vr + COST) / STK * stake - COST                                    # (valued at STK with the round trip in it)
         busy[w] = held[r["mint"]] = r["t"] + hold
-        dsum[(w, r["day"])] += v; per_day[r["day"]] += v; per_slot[w][0] += v; per_slot[w][1] += 1; why[wy] += 1; n += 1
+        dsum[(w, r["day"])] += v; per_day[r["day"]] += v
+        if (lab, stake) == ("live", 0.25): SD[(w, r["day"])] += v
+        per_slot[w][0] += v; per_slot[w][1] += 1; why[wy] += 1; n += 1
         taken.append((r["q"], r["t"], r["t"] + hold, v))
     return per_day, per_slot, why, n, taken
 
@@ -179,3 +185,17 @@ mx = max(x[0] for x in HB.values()) if HB else 1
 for h in range(24):
     k, v = HB.get(h, [0, 0.0])
     print(f"   {h:02d}:00-{h:02d}:59  {k / nd:5.1f} a day  {v:+6.2f} SOL  " + "#" * round(30 * k / mx))
+
+# THE HALVES (Dec 4, the owner: "on the tape how much they made first and second half"): each slot's SOL at 0.25 on the first half of
+# the saved days and on the second, and the days each was up. In-sample: the list was picked on all these days.
+hd = days[len(days) // 2]; d1 = [d for d in days if d < hd]; d2 = [d for d in days if d >= hd]
+print(f"\n   THE HALVES at 0.25 SOL: first half {day(d1[0])}-{day(d1[-1])} ({len(d1)} days) | second half {day(d2[0])}-{day(d2[-1])} ({len(d2)} days); "
+      f"days up in each (days with a copy)")
+T1 = T2 = 0.0
+for w, s_ in sorted(SLOTS.items(), key=lambda x: x[1]["name"]):
+    a = [SD.get((w, d), 0.0) for d in d1]; b = [SD.get((w, d), 0.0) for d in d2]
+    u1 = sum(x > 0 for x in a); n1 = sum((w, d) in SD for d in d1); u2 = sum(x > 0 for x in b); n2 = sum((w, d) in SD for d in d2)
+    T1 += sum(a); T2 += sum(b)
+    print(f"   {s_['name']}  {w[:8]}  {sum(a):+7.2f} ({u1} of {n1} up) | {sum(b):+7.2f} ({u2} of {n2} up)")
+print(f"   ALL       {T1:+7.2f} ({sum(sum(SD.get((w, d), 0.0) for w in SLOTS) > 0 for d in d1)} of {len(d1)} days up) | "
+      f"{T2:+7.2f} ({sum(sum(SD.get((w, d), 0.0) for w in SLOTS) > 0 for d in d2)} of {len(d2)} days up)")
