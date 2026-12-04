@@ -401,6 +401,12 @@ Wallet 4's strategies:
   sale the tests value too kindly. On the box the journal showed the bug as found: p14's #19 / #23 / #26 filled +55.0% / +48.3% / +50.9%
   over its price and were sold at 1.48x / 1.41x / 1.45x in the same second, -6.5% / -4.2% / -3.3%; about 50 such sales cost about
   -0.25 SOL over Dec 3 evening and Dec 4 morning. Engine tests in docs/20 §3 (`fd9ae62`). Frozen: judged on its live trades.
+  **Dec 4 afternoon: p15 (G2oZrd1k) stopped** (the owner: "you're sure he's profitable? his wins are so tiny and his losses are far
+  bigger"; live 7 trades -0.15 SOL, all out on the 120 s timer, two at -39% / -41%). `sss find slots` THE SHAPE (`a7df352`, the setup as
+  it runs: cap 1.15x, take profit over our fill), 13 saved days, in-sample: p15 394 copies, 79% won, average win +0.031 SOL (+12.6%),
+  average loss -0.072 (-29%), 59 losses of -30% or worse (15%), +0.0098 SOL a copy = +3.9% of the stake, under THE FIXED SETUP's +5% a
+  copy. The other 9: wins larger than losses, -30% losses 0-2 each; but few copies under the cap (p09 2, p02 14, p05 16 in 13 days) and
+  win rates of 95-100% that live will not match. Running: qqq and 9 slots (p02, p03, p05, p06, p07, p08, p09, p10, p14).
   **Dec 4 evening, the checklist on the 20 (`sss recent 24`):** p13 (4EsYuWFZ, 50% sold within 10 s) and p17 (3XeFcZKS, 38%) failed, p15
   (EgYa22bN) is a twin of p14 (5Y5nsbGf: the same coins at the same minute): replaced by the reserves that passed, H7CtzZ2s, 8274EUKE,
   9EyPAMyQ. p01 / p03 / p04 (BRVfmx2r, 2aawnyky, 5q72uEZW) are one trader too (kept: the slots skip each other's coins, so only one buys).
