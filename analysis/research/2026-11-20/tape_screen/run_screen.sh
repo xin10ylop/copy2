@@ -315,6 +315,23 @@ json.dump(M, open(os.path.join(sys.argv[3], \"parts.json\"), \"w\"))" $RD/rich_t
   sudo cat $FD/find.txt
   exit 0
 fi
+if [ "$1" = signals ]; then   # (Dec 4 night, the owner: "lets move on to another strategy, that makes at least 5 sol a day ... we have
+  # the tape": copy nobody; rules on what each coin itself does, our buy landing a slot after the moment; ../../2026-12-01/sss/signals.py,
+  # one pass over the tape in the background, an hour or two)
+  SO=$D/signals
+  if [ "$2" = show ]; then
+    if systemctl is-active --quiet rugsnipe-signals; then echo "STILL RUNNING: $(sudo tail -n 1 $SO/signals.log 2>/dev/null | cut -c1-100)"; exit 0; fi
+    sudo cat $SO/signals.txt 2>/dev/null || echo "not run yet: sss signals"; exit 0
+  fi
+  if systemctl is-active --quiet rugsnipe-signals; then echo "already running: sss signals show"; exit 0; fi
+  for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss signals"; exit 1; fi; done
+  sudo install -d -m 755 $SO
+  sudo systemd-run --unit=rugsnipe-signals --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c '
+    /opt/rugsnipe/rvenv/bin/python -I $1/signals.py /var/lib/rugsnipe-tape $2 > $2/signals.log 2>&1; grep -v "^progress" $2/signals.log > $2/signals.txt' _ ~ops/rugsnipe/analysis/research/2026-12-01/sss $SO || exit 1
+  echo "sss signals: in the background, an hour or two; a closed window loses nothing. Ctrl+C stops watching only: sss signals show"
+  sleep 5; while systemctl is-active --quiet rugsnipe-signals; do echo "$(date '+%H:%M') $(sudo tail -n 1 $SO/signals.log 2>/dev/null | cut -c1-100)"; sleep 60; done
+  sudo cat $SO/signals.txt; exit 0
+fi
 if [ "$1" = rich ]; then
   # every wallet ranked by its OWN realized SOL (../../2026-12-01/sss/rich.py, about 20-30 minutes); in the background, after any
   # running sss (the two would not fit the memory together); `sss rich` again prints it once done
