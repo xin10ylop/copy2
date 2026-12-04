@@ -336,6 +336,19 @@ if [ "$1" = qqq ]; then   # (Dec 5, the owner: "are you sure the live trades of 
     sleep 5; while systemctl is-active --quiet rugsnipe-qqqexport; do echo "$(date '+%H:%M') $(sudo tail -n 1 $QE/export.log 2>/dev/null | cut -c1-110)"; sleep 30; done
     sudo tail -n 4 $QE/export.log; ls -l ~ops/qqq_export.tar && sha256sum ~ops/qqq_export.tar; exit 0
   fi
+  if [ "$2" = real ]; then   # (Dec 5, the owner: "ok know which are real": the wallets that hold a slot late, on their buys of 0.1-0.5
+    # SOL, which no pick ever looked at, from the raw tape; qqqreal.py, two passes in the background, about 10 minutes)
+    if [ "$3" = show ]; then
+      if systemctl is-active --quiet rugsnipe-qqq; then echo "STILL RUNNING: $(sudo tail -n 1 $FC/qqqreal.err 2>/dev/null | cut -c1-90)"; exit 0; fi
+      sudo cat $FC/qqqreal.txt 2>/dev/null || echo "not run yet: sss qqq real"; sudo test -s $FC/qqqreal.txt || sudo tail -n 3 $FC/qqqreal.err 2>/dev/null; exit 0
+    fi
+    sudo test -s $FC/qqqshort.txt || { echo "no short list yet: sss qqq short"; exit 1; }
+    for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find rugsnipe-signals rugsnipe-qqq; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss qqq real"; exit 1; fi; done
+    sudo systemd-run --unit=rugsnipe-qqq --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c '/opt/rugsnipe/rvenv/bin/python -I $2/qqqreal.py /var/lib/rugsnipe-tape $1 > $1/qqqreal.txt 2> $1/qqqreal.err' _ $FC $S || exit 1
+    echo "sss qqq real: in the background, about 10 minutes; Ctrl+C stops watching only, then: sss qqq real show"
+    sleep 5; while systemctl is-active --quiet rugsnipe-qqq; do echo "$(date '+%H:%M') $(sudo tail -n 1 $FC/qqqreal.err 2>/dev/null | cut -c1-90)"; sleep 30; done
+    sudo cat $FC/qqqreal.txt; sudo test -s $FC/qqqreal.txt || sudo tail -n 3 $FC/qqqreal.err; exit 0
+  fi
   if [ "$2" = short ]; then   # (Dec 5: the wallets of sss qqq find's list, bought at the end of its slot, after the next slot's first
     # trade and a full slot late: can we get the price the list assumed? qqqshort.py, those wallets' copies only, a few minutes)
     sudo test -s $FC/qqqfind.txt || { echo "no list yet: sss qqq find"; exit 1; }
