@@ -447,6 +447,10 @@ Wallet 4's strategies:
   was enabled. **The slots' `buy_senders = ["nozomi", "helius_swqos"]`** (Helius Sender's staked path, 5,000 lamports, the box's
   `/etc/rugsnipe/rugsnipe.toml` `helius_swqos` enabled; jito needs the TLS relay, astralane / blockrazor keys). qqq's 44 NOT SEEN
   in that audit are buys the audit could not value ("its ? SOL": a quote token without a price), not misses of the slots.
+  **Live since Dec 4 ~19:00 box time on the 10 slots** (the new binary; start line `buy senders ["helius_swqos", "nozomi"]`; qqq
+  still on the old binary and nozomi alone until the slots show it works). The box has no Helius key: the hot config's `helius`
+  key name was blanked (`key = ""`), so `helius_swqos` goes keyless, one send a second (the first start failed on `api key
+  "HELIUS_KEY" not in the api-keys credential`; `/etc/rugsnipe/rugsnipe.toml.bak-*` is the file before).
   **Dec 4 evening, the checklist on the 20 (`sss recent 24`):** p13 (4EsYuWFZ, 50% sold within 10 s) and p17 (3XeFcZKS, 38%) failed, p15
   (EgYa22bN) is a twin of p14 (5Y5nsbGf: the same coins at the same minute): replaced by the reserves that passed, H7CtzZ2s, 8274EUKE,
   9EyPAMyQ. p01 / p03 / p04 (BRVfmx2r, 2aawnyky, 5q72uEZW) are one trader too (kept: the slots skip each other's coins, so only one buys).
