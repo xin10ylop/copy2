@@ -113,8 +113,8 @@ if [ "$1" = find ]; then
       if systemctl is-active --quiet rugsnipe-find; then echo "STILL RUNNING: $(sudo head -n 1 $FC/find.txt 2>/dev/null | cut -c1-90)"; fi
       sudo cat $RC/rich.txt 2>/dev/null | grep "FOR SSS FIND"; sudo cat $FC/scale.txt $FC/scale_own.txt 2>/dev/null || echo "not finished: sss find clean"; exit 0
     fi
-    if [ "$3" = landcap ]; then   # (Dec 5, the owner: "have you tried to raise the cap ... 1.25?": the slots' exit, all coins, at
-      # the landing price, caps 1.15 / 1.2 / 1.25 / 1.3 / 1.4; its own file per part (rolling_landcap.json), 4 parts at a time; minutes)
+    if [ "$3" = landcap ]; then   # (Dec 5, the owner: "have you tried to raise the cap ... 1.25?" / "increase tp to 1.25, and
+      # increase cap a bit": take profit 1.2 / 1.25 / 1.3 / 1.5x over our fill x cap 1.15 / 1.2 / 1.25 / 1.3x, all coins, at the landing price; its own file per part (rolling_landcap.json), 4 parts at a time; minutes)
       if [ "$4" = show ]; then
         if systemctl is-active --quiet rugsnipe-find; then echo "STILL RUNNING: $(ls $FC/part_*/rolling_landcap.json 2>/dev/null | wc -l) of $(ls -d $FC/part_* | wc -l) parts done"; fi
         sudo cat $FC/landcap.txt 2>/dev/null || echo "not finished: sss find clean landcap"; exit 0
@@ -123,7 +123,7 @@ if [ "$1" = find ]; then
       sudo sh -c "rm -f $FC/part_*/rolling_landcap.json $FC/landcap.txt"
       sudo systemd-run --unit=rugsnipe-find --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c '
         FC=$1; S=$2; P="/opt/rugsnipe/rvenv/bin/python -I"
-        ls -d $FC/part_* | xargs -P 4 -I{} sh -c "[ -s {}/copies.pkl ] && LANDALL=1 LANDCAPS=1.15,1.2,1.25,1.3,1.4 LANDKINDS=all LANDEXITS=t1.2/120+p LANDOUT=rolling_landcap.json $P $S/rolling.py {} /etc/rugsnipe > {}/rolling_landcap.txt 2>&1; true"
+        ls -d $FC/part_* | xargs -P 4 -I{} sh -c "[ -s {}/copies.pkl ] && LANDALL=1 LANDCAPS=1.15,1.2,1.25,1.3 LANDKINDS=all LANDEXITS=t1.2/120+p,t1.25/120+p,t1.3/120+p,t1.5/120+p LANDOUT=rolling_landcap.json $P $S/rolling.py {} /etc/rugsnipe > {}/rolling_landcap.txt 2>&1; true"
         RJ=rolling_landcap.json $P $S/landrank.py $FC > $FC/landcap.txt 2> $FC/landcap.err' _ $FC $S || exit 1
       echo "sss find clean landcap: in the background, minutes; Ctrl+C stops watching only: sss find clean landcap show"
       sleep 5; while systemctl is-active --quiet rugsnipe-find; do echo "$(date '+%H:%M') $(ls $FC/part_*/rolling_landcap.json 2>/dev/null | wc -l) of $(ls -d $FC/part_* | wc -l) parts done"; sleep 30; done

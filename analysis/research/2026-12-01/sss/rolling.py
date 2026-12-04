@@ -152,7 +152,8 @@ for w, rows in BY.items():
                 for kd in LANDKINDS:
                     Lk = Lc if kd == "all" else [x for x in Lc if bool(x["solcoin"]) == (kd == "sol")]
                     for nm, x in (("qqq", EXITS["qqq"]), ("std", EXITS["std"]), ("run", EXITS["run"]),
-                                  ("t1.2/120+p", ("fillx", 1.2, EXITS["t1.2/120+p"])), ("t1.5/120+p", ("fillx", 1.5, EXITS["t1.5/120+p"])),
+                                  ("t1.2/120+p", ("fillx", 1.2, EXITS["t1.2/120+p"])), ("t1.25/120+p", ("fillx", 1.25, EXITS["t1.25/120+p"])),
+                                  ("t1.3/120+p", ("fillx", 1.3, EXITS["t1.3/120+p"])), ("t1.5/120+p", ("fillx", 1.5, EXITS["t1.5/120+p"])),
                                   ("t2/300+p", ("fillx", 2.0, EXITS["t2/300+p"]))):
                         if LANDEXITS and nm not in LANDEXITS: continue
                         sets.append((f"{nm}|cap{cap:g}|{kd}|{md}", x, Lk))
