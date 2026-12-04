@@ -336,6 +336,19 @@ if [ "$1" = qqq ]; then   # (Dec 5, the owner: "are you sure the live trades of 
     sleep 5; while systemctl is-active --quiet rugsnipe-qqqexport; do echo "$(date '+%H:%M') $(sudo tail -n 1 $QE/export.log 2>/dev/null | cut -c1-110)"; sleep 30; done
     sudo tail -n 4 $QE/export.log; ls -l ~ops/qqq_export.tar && sha256sum ~ops/qqq_export.tar; exit 0
   fi
+  if [ "$2" = find ]; then   # (Dec 5, the owner: "when the tape produces exactly what the live trades on QQQ produce, then we are ready
+    # to search": the replay that matched qqq's 176 real trades, on sss find clean's saved copies, wallet 4 as the ruler and the runner
+    # rate as the measure; qqqfind.py, no tape read, 4 parts at a time in the background, 15-30 minutes)
+    if [ "$3" = show ]; then
+      if systemctl is-active --quiet rugsnipe-qqq; then echo "STILL RUNNING: $(sudo tail -n 1 $FC/qqqfind.err 2>/dev/null | cut -c1-80)"; exit 0; fi
+      sudo cat $FC/qqqfind.txt 2>/dev/null || echo "not run yet: sss qqq find"; exit 0
+    fi
+    for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find rugsnipe-signals rugsnipe-qqq; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss qqq find"; exit 1; fi; done
+    sudo systemd-run --unit=rugsnipe-qqq --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c '/opt/rugsnipe/rvenv/bin/python -I $2/qqqfind.py $1 > $1/qqqfind.txt 2> $1/qqqfind.err' _ $FC $S || exit 1
+    echo "sss qqq find: in the background, 15-30 minutes; Ctrl+C stops watching only, then: sss qqq find show"
+    sleep 5; while systemctl is-active --quiet rugsnipe-qqq; do echo "$(date '+%H:%M') $(sudo tail -n 1 $FC/qqqfind.err 2>/dev/null | cut -c1-60)"; sleep 30; done
+    sudo cat $FC/qqqfind.txt; exit 0
+  fi
   if [ "$2" = trades ]; then   # (Dec 5: every real qqq trade against the raw tape, one line each, the bot's own rules replayed and the
     # tests' copy beside it, the totals, the buys not taken, how wallet 4 trades; qqqtrades.py on sss qqq export's folder, a minute)
     sudo test -s $D/qqqexport/out/tape_trades.csv.gz || { echo "no export yet: sss qqq export"; exit 1; }

@@ -51,6 +51,30 @@ decision); `sss rich` no longer joins the model-based wide screen's copies.
 one shared exit for every wallet; every copy counted when the bot holds one or two; a model judged on the days it was taught on
 or replayed without it; a rebuild for each new idea (the raw trades are saved: a new filter is a new script on them).
 
+**Dec 4 night (box time; the owner: "lets stop the bots"): EVERY BOT IS STOPPED AND DISABLED, qqq included** (KILL files, `pnl` lists
+no unit); only `rugsnipe-tape` records. The floats are still held. Nothing restarts without the owner's word.
+
+**THE QQQ STUDY (Dec 4 night; the owner: "analyze every single QQQ trade ... fix the tape ... then find other wallets like QQQ"):**
+`sss qqq export` (qqq's book, journal and the raw tape of its coins, `qqqexport.py`), `sss qqq trades` (`qqqtrades.py`: every real
+trade against the raw tape), read by this session and three independent agents, all agreeing:
+- **How qqq makes money:** 176 real trades Nov 21 - Dec 4, net +9.12 SOL, 39% won, the median trade -10%. 7 take profits (4x) +14.22
+  and 4 graduations +2.51; the other 165 trades -7.61. Without its best 5 trades -2.30, without its best 10 -8.71: **the edge IS its few
+  runners; "positive without its best 2% / 5", the bar of every search and of THE FIXED SETUP, fails qqq itself.** qqq adds nothing by
+  what it takes: wallet 4's 69 qualifying buys it did not take replay like the 175 it took.
+- **How wallet 4 trades:** a launch sniper of token-priced pump coins: ~107 coins a day, one buy a coin, in the create's slot or the
+  next (98%), 1-3 buys before its own on 53%; sells on timers (peaks at ~45 s, ~180 s, ~300 s; 7% within 10 s); its own result +78 SOL
+  in 14 days, 36% won; 6.8% of its coins reach 4x within 30 min; 1,373 creators for 1,499 coins (it follows no creator). Its SOL-priced
+  coins are a worse book (sold faster, negative without its best 5).
+- **The tape, fixed (v2):** the bot's own rules (engine.rs / pos.rs) replayed from our real fill, our own rows out of the tape, the
+  sale at the END OF THE DECISION'S SLOT (a clock decision: the state it saw): +6.61 SOL against live's +6.75 on the 172 trades that did
+  not graduate, the live exit rule on 171 of 176, 85% of trades within 2 points. With nothing of ours known (bought at the end of its
+  slot, where qqq really fills on average: 1.044 live against 1.048): +6.06. Bought one slot LATER: +2.30 (the landing decides, for qqq
+  too). The old tests on the same trades: +4.76 (stall and timer checked only at trades, the sale a slot late). Graduations cannot be
+  valued (the tape ends at completion; live got 15-35% more than the last curve state). A v1 bug had shown a far bigger gap (the trail
+  started a day early: #108, a live +255% take profit, replayed as a trail).
+- **`sss qqq find`** (`qqqfind.py`): the search with that replay on sss find clean's copies, wallet 4 as the ruler, the RUNNER RATE
+  (copies of +100% or more) and what the rest cost, in both halves. Its result decides nothing alone: a candidate, then the checklist.
+
 ## What this repo is
 
 Two copied wallets, kept apart, and the bots that copy them:
