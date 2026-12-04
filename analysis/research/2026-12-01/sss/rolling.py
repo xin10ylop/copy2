@@ -85,6 +85,12 @@ def landed(c, mode):
 # 128 parts in minutes instead of hours)
 ONLY_EXITS = [x for x in os.environ.get("ONLY_EXITS", "").split(",") if x]
 LANDALL = os.environ.get("LANDALL") == "1"
+# (Dec 5, the owner: "have you tried to raise the cap ... 1.25 and raise from 1.15?": LANDCAPS / LANDKINDS / LANDEXITS narrow or
+# widen the LANDALL grid, LANDOUT names its file, so a cap run does not overwrite the exit run)
+LANDCAPS = [float(x) for x in os.environ.get("LANDCAPS", "1.15,1.5").split(",") if x]
+LANDKINDS = [x for x in os.environ.get("LANDKINDS", "all,tok,sol").split(",") if x]
+LANDEXITS = [x for x in os.environ.get("LANDEXITS", "").split(",") if x]
+LANDOUT = os.environ.get("LANDOUT", "rolling_land.json")
 REACHED = {SOLQ, WSOL}
 try: ANCHORS = {WSOL, *(tomllib.load(open(os.path.join(ETC, "long.toml"), "rb")).get("floats") or [])}   # (the floats the bots hold now)
 except Exception: ANCHORS = None
@@ -141,13 +147,14 @@ for w, rows in BY.items():
         sets = []
         for md in ("land1", "landslot"):
             Lm = [x for x in (landed(c, md) for c in rows) if x is not None]
-            for cap in (1.15, 1.5):
+            for cap in LANDCAPS:
                 Lc = [x for x in Lm if float(x["prem"]) <= cap + 1e-9]
-                for kd in ("all", "tok", "sol"):
+                for kd in LANDKINDS:
                     Lk = Lc if kd == "all" else [x for x in Lc if bool(x["solcoin"]) == (kd == "sol")]
                     for nm, x in (("qqq", EXITS["qqq"]), ("std", EXITS["std"]), ("run", EXITS["run"]),
                                   ("t1.2/120+p", ("fillx", 1.2, EXITS["t1.2/120+p"])), ("t1.5/120+p", ("fillx", 1.5, EXITS["t1.5/120+p"])),
                                   ("t2/300+p", ("fillx", 2.0, EXITS["t2/300+p"]))):
+                        if LANDEXITS and nm not in LANDEXITS: continue
                         sets.append((f"{nm}|cap{cap:g}|{kd}|{md}", x, Lk))
     if w == W4:   # (wallet 4 as qqq copies it: its token coins of 1.3+ SOL, qqq's exit)
         sets.append(("qqq live", EXITS["qqq"], [c for c in rows if not c["solcoin"] and c["sol"] >= 1.3 - 1e-9]))
@@ -181,7 +188,7 @@ for w, rows in BY.items():
         if bk > 0: o = r["own"].setdefault(d, [0.0, 0.0]); o[0] += bk - sp; o[1] += sp
     R[w] = r
 if LANDALL:
-    json.dump(dict(stake=STAKE_C, wallets={w: dict(ex=r["ex"], coins=r["coins"]) for w, r in R.items()}), open(os.path.join(OUT, "rolling_land.json"), "w"))
+    json.dump(dict(stake=STAKE_C, wallets={w: dict(ex=r["ex"], coins=r["coins"]) for w, r in R.items()}), open(os.path.join(OUT, LANDOUT), "w"))
 elif ONLY_EXITS:   # merge: the chosen exits into the rolling.json already there
     try: old = json.load(open(os.path.join(OUT, "rolling.json")))
     except Exception: old = dict(stake=STAKE_C, exits={}, wallets={})
