@@ -7,6 +7,11 @@
 # Reads sss find clean's saved copies (every part's copies.pkl: every copyable wallet's buys of 0.5+ SOL, no setup, no ranking),
 # no tape read, a few minutes. For each copy: the price at the end of its slot (prem, over the price its buy left) and where our
 # buy lands: land1 = after the first trade of the next slot, landslot = after its last; the jump = land / end of its slot.
+# RESULT (Dec 5, the box, findclean's copies): NOT raced less. land1 median 1.001 SOL coins (634,787 copies, 3,173 wallets), 1.002
+# token coins (117,047, 3,005), 1.009 wallet 4 (496); p90 1.036 / 1.037 / 1.045. The premise is false: the route keeps no one out.
+# What it shows instead: the AVERAGE copy barely moves a slot late, so the slot penalty that killed the top-10 slots sits on the
+# good wallets' coins (15 of their 17 buys over the 1.15x cap live, Dec 4); and wallet 4 pays ~1% like the rest but its trades are
+# worth far more than 1% each (qqq live), while the 1.2x scalp's edge was a few % a copy, the size of the jump.
 #   sudo /opt/rugsnipe/rvenv/bin/python -I race.py /var/lib/rugsnipe-screen/findclean [/etc/rugsnipe]
 import collections, glob, json, os, pickle, sys, tomllib
 import numpy as np
