@@ -315,6 +315,25 @@ json.dump(M, open(os.path.join(sys.argv[3], \"parts.json\"), \"w\"))" $RD/rich_t
   sudo cat $FD/find.txt
   exit 0
 fi
+if [ "$1" = qqq ]; then   # (Dec 5, the owner: "are you sure the live trades of qqq are the same on the tape? ... see how he trades to
+  # be able to find similar wallets": wallet 4 as the ruler, its style, the wallets that trade or score like it (qqqlike.py on sss find
+  # clean's saved copies), then qqq's every real trade against the tape (land.py on the part holding wallet 4); in the background)
+  FC=$D/findclean; S=~ops/rugsnipe/analysis/research/2026-12-01/sss
+  if [ "$2" = show ]; then
+    if systemctl is-active --quiet rugsnipe-qqq; then echo "STILL RUNNING: $(sudo tail -n 1 $FC/qqq.err 2>/dev/null | cut -c1-80)"; exit 0; fi
+    sudo cat $FC/qqq.txt $FC/qqq_land.txt 2>/dev/null || echo "not run yet: sss qqq"; exit 0
+  fi
+  for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find rugsnipe-signals rugsnipe-qqq; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss qqq"; exit 1; fi; done
+  sudo systemd-run --unit=rugsnipe-qqq --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c '
+    FC=$1; S=$2; P="/opt/rugsnipe/rvenv/bin/python -I"
+    $P $S/qqqlike.py $FC /etc/rugsnipe > $FC/qqq.txt 2> $FC/qqq.err
+    d=$(cat $FC/w4part.txt 2>/dev/null)
+    if [ -n "$d" ]; then { echo; echo "QQQ LIVE AGAINST THE TAPE, its real trades since its rules last changed (Dec 1 15:41 UTC):"
+      SINCE=1796139660 $P $S/land.py $d /etc/rugsnipe long; echo; echo "AND ALL ITS REAL TRADES THE TAPE HOLDS:"; $P $S/land.py $d /etc/rugsnipe long; } > $FC/qqq_land.txt 2>&1; fi' _ $FC $S || exit 1
+  echo "sss qqq: in the background, about 15-30 minutes; Ctrl+C stops watching only, then: sss qqq show"
+  sleep 5; while systemctl is-active --quiet rugsnipe-qqq; do echo "$(date '+%H:%M') $(sudo tail -n 1 $FC/qqq.err 2>/dev/null | cut -c1-60)"; sleep 30; done
+  sudo cat $FC/qqq.txt $FC/qqq_land.txt; exit 0
+fi
 if [ "$1" = race ]; then   # (Dec 5, the owner chose "go where nobody races: token coins that need our routes": the premise first,
   # is a token coin raced less in the slot after the wallet's buy? ../../2026-12-01/sss/race.py on sss find clean's saved copies,
   # no tape read, a few minutes)
