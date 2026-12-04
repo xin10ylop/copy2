@@ -113,6 +113,27 @@ if [ "$1" = find ]; then
       if systemctl is-active --quiet rugsnipe-find; then echo "STILL RUNNING: $(sudo head -n 1 $FC/find.txt 2>/dev/null | cut -c1-90)"; fi
       sudo cat $RC/rich.txt 2>/dev/null | grep "FOR SSS FIND"; sudo cat $FC/scale.txt $FC/scale_own.txt 2>/dev/null || echo "not finished: sss find clean"; exit 0
     fi
+    if [ "$3" = land ]; then   # (Dec 5: 15 of the slots' 17 buys refused live: the test again with our buy priced where it LANDS,
+      # the next slot that trades (rolling.py landed(): land1 = after its first trade, landslot = after its last), each trader once;
+      # only those two exits recomputed and merged into each part's rolling.json, in the background, about an hour)
+      if [ "$4" = show ]; then
+        if systemctl is-active --quiet rugsnipe-find; then echo "STILL RUNNING: $(sudo head -n 1 $FC/find.txt | cut -c1-90)"; fi
+        sudo cat $FC/scale_land1.txt $FC/scale_landslot.txt 2>/dev/null || echo "not finished: sss find clean land"; exit 0
+      fi
+      for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss find clean land"; exit 1; fi; done
+      sudo systemd-run --unit=rugsnipe-find --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c '
+        FC=$1; S=$2; P="/opt/rugsnipe/rvenv/bin/python -I"; N=$(ls -d $FC/part_* | wc -l); k=0; E="t1.2/120+p|cap1.15fill"
+        for d in $FC/part_*; do
+          k=$((k + 1)); [ -s $d/copies.pkl ] || continue
+          echo "progress: land, $(basename $d) ($k of $N)" > $FC/find.txt
+          ONLY_EXITS="$E|land1,$E|landslot" $P $S/rolling.py $d /etc/rugsnipe > $d/rolling_land.txt 2>&1
+        done
+        DEDUP=1 $P $S/scale.py $FC "$E|land1" > $FC/scale_land1.txt 2>&1; DEDUP=1 $P $S/scale.py $FC "$E|landslot" > $FC/scale_landslot.txt 2>&1
+        echo "done $(date +%H:%M)" > $FC/find.txt' _ $FC $S || exit 1
+      echo "sss find clean land: in the background, about an hour; a closed window loses nothing. Ctrl+C stops watching only: sss find clean land show"
+      sleep 5; while systemctl is-active --quiet rugsnipe-find; do echo "$(date '+%H:%M') $(sudo head -n 1 $FC/find.txt | cut -c1-90)"; sleep 60; done
+      sudo cat $FC/scale_land1.txt $FC/scale_landslot.txt; exit 0
+    fi
     if [ "$3" = dedup ]; then   # (Dec 5, the owner: "we don't even have 10 wallets": the bands with each trader counted once)
       sudo DEDUP=1 /opt/rugsnipe/rvenv/bin/python -I $S/scale.py $FC "$EX" | sudo tee $FC/scale_dedup.txt; exit 0
     fi

@@ -61,6 +61,29 @@ def sale(c, x, why=False):
     return (i, next(k for k, v in R if v == i)) if why else i
 
 
+# (Dec 5: live, 15 of the 10 slots' 17 buys in 3 hours were refused by the 1.15x cap, while the test, entering at the END of its slot,
+# had counted these wallets' copies as bought: the snipers come one slot later, where our buy lands (sss exec: in its slot 3, one later
+# 6). THE LANDING: our buy priced where it lands. "land1": after the first trade of the next slot that trades (we are the second in
+# it); "landslot": after the last trade of that slot (we are its last). Refused over the cap there; our tokens are fewer by the price
+# we pay over the end of its slot (the sale's SOL scaled by prem / entry, a small stake's approximation); the exit starts after it.)
+def landed(c, mode):
+    pr, slr = c["pr"], c["slr"]
+    if c["nr"] < 2: return None
+    k = 0 if mode == "land1" else int(np.searchsorted(slr, slr[0], "right")) - 1
+    if k + 1 >= c["nr"]: return None
+    ent = float(pr[k]); pm = float(c.get("prem") or 1.0)
+    if not ent == ent or ent <= 0: return None
+    f = pm / ent; sl_ = slice(k + 1, None); nc = dict(c)
+    vr = np.asarray(c["vr"], float); vr = (vr + STAKE + 0.0064) * f - STAKE - 0.0064
+    nc.update(prem=ent, pr=pr[sl_], ar=c["ar"][sl_], slr=c["slr"][sl_], nr=c["nr"] - k - 1, vr=vr[sl_].astype(np.float32),
+              od=(c["od"][sl_] if c.get("od") is not None and len(c["od"]) == c["nr"] else c.get("od")))
+    fi = (c.get("dec") or {}).get("its"); nc["dec"] = dict(its=(fi - k - 1) if fi is not None and fi > k else None)
+    return nc
+
+
+# (and ONLY_EXITS=key,key: only those exits computed, merged into the rolling.json already there, the others kept: a new variant on
+# 128 parts in minutes instead of hours)
+ONLY_EXITS = [x for x in os.environ.get("ONLY_EXITS", "").split(",") if x]
 REACHED = {SOLQ, WSOL}
 try: ANCHORS = {WSOL, *(tomllib.load(open(os.path.join(ETC, "long.toml"), "rb")).get("floats") or [])}   # (the floats the bots hold now)
 except Exception: ANCHORS = None
@@ -104,6 +127,10 @@ for w, rows in BY.items():
     cap_ = [c for c in rows if float(c.get("prem") or 1.0) <= 1.15 + 1e-9]
     sets.append(("t1.2/120+p|cap1.15", EXITS["t1.2/120+p"], cap_))
     sets.append(("t1.2/120+p|cap1.15fill", "fill1.2", cap_))
+    for md in ("land1", "landslot"):
+        L_ = [x for x in (landed(c, md) for c in rows) if x is not None and float(x["prem"]) <= 1.15 + 1e-9]
+        sets.append((f"t1.2/120+p|cap1.15fill|{md}", "fill1.2", L_))
+    if ONLY_EXITS: sets = [x for x in sets if x[0] in ONLY_EXITS]
     if w == W4:   # (wallet 4 as qqq copies it: its token coins of 1.3+ SOL, qqq's exit)
         sets.append(("qqq live", EXITS["qqq"], [c for c in rows if not c["solcoin"] and c["sol"] >= 1.3 - 1e-9]))
     for k, x, rr in sets:
@@ -133,5 +160,15 @@ for w, rows in BY.items():
         sp = c["sol"] + float(rw["sol"][m1 & bb].sum()); bk = float(rw["sol"][m1 & ~bb].sum())
         if bk > 0: o = r["own"].setdefault(d, [0.0, 0.0]); o[0] += bk - sp; o[1] += sp
     R[w] = r
-json.dump(dict(stake=STAKE_C, exits={k: str(v) for k, v in EXITS.items()}, wallets=R), open(os.path.join(OUT, "rolling.json"), "w"))
+if ONLY_EXITS:   # merge: the chosen exits into the rolling.json already there
+    try: old = json.load(open(os.path.join(OUT, "rolling.json")))
+    except Exception: old = dict(stake=STAKE_C, exits={}, wallets={})
+    for w, r in R.items():
+        o = old["wallets"].setdefault(w, r)
+        if o is not r:
+            for k in ONLY_EXITS:
+                if k in r["ex"]: o["ex"][k] = r["ex"][k]
+    json.dump(old, open(os.path.join(OUT, "rolling.json"), "w"))
+else:
+    json.dump(dict(stake=STAKE_C, exits={k: str(v) for k, v in EXITS.items()}, wallets=R), open(os.path.join(OUT, "rolling.json"), "w"))
 print(f"done in {(time.time() - T0) / 60:.1f} min: {len(R)} wallets, {sum(len(v) for v in BY.values()):,} buys of 0.5+ SOL", flush=True)
