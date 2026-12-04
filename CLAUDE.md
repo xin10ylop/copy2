@@ -389,6 +389,11 @@ Wallet 4's strategies:
   had said a lower cap gains nothing (`ab7d0cc`, at 1.3x), but they value that instant sale at the first trade one slot later, often
   higher in a coin's first seconds: they counted these sure losses as small wins. Now a buy that would fill over 1.15x is refused on
   chain (0.0007 SOL) instead.
+  **And the take profit from OUR fill (`tp_from_fill = true`): +20% over the price our buy left** (the owner: "why does it simply not count
+  20% after we buy ... just fix it"). The 1.2x take profit was over ITS price; with our fill capped at 1.15x its, that left as little
+  as +4% for us before fees. Now the target is 1.2x our own fill whatever we paid. The tests had put the from-fill take profit behind
+  (`ab7d0cc`, -4.35 at 1.3x) on the same kind valuation of instant sales; `rolling.py` now has the fair pair, both capped at 1.15x
+  (`t1.2/120+p|cap1.15` its price, `|cap1.15fill` our fill), for the next `sss find rolling`.
   **Dec 4 evening, the checklist on the 20 (`sss recent 24`):** p13 (4EsYuWFZ, 50% sold within 10 s) and p17 (3XeFcZKS, 38%) failed, p15
   (EgYa22bN) is a twin of p14 (5Y5nsbGf: the same coins at the same minute): replaced by the reserves that passed, H7CtzZ2s, 8274EUKE,
   9EyPAMyQ. p01 / p03 / p04 (BRVfmx2r, 2aawnyky, 5q72uEZW) are one trader too (kept: the slots skip each other's coins, so only one buys).
