@@ -86,6 +86,18 @@ trade against the raw tape), read by this session and three independent agents, 
   HYEMVaWY (one trader), 3SiQo8MJ token coins (+7.8 | +5.7; it lost live as ppp on another exit), FkCXpYrp, HPeAopEF / EXVPVALU,
   J6fbQs8r / B4WqMjat / 2gcszEin / 8V4HuWkt (one trader), 2trzRtVD; CNQQuavw (kkk; +8.9 | +11.1) made 3 buys in 3 days. CANDIDATES
   ONLY: about 1.5% of the wallets pass, near what luck alone gives; nothing is deployed, the owner decides (paper first, or 0.25 SOL).
+  **`sss qqq real`** (`qqqreal.py`; the owner: "ok know which are real"): those wallets' buys of 0.1-0.5 SOL, which no pick ever
+  looked at, from the raw tape, the same replay, a full slot late, 1.3% fees. The 21 traders' unseen buys together: about +1.6% a
+  copy (everyone's copies: about -8%): better pickers than the crowd, a small edge. Positive on unseen buys AND a whole book unlikely
+  to be luck: **3SiQo8MJ token coins** (seen +7.1% on 149, unseen +4.6% on 166, both halves; 315 in all +5.8%, 2% chance of luck; it
+  lost live as ppp on tp 2x / 120 s), **GgbCFRHH** (unseen +10.1% on 276, but -1.7% | +16.3% by half; its coins are raced),
+  **EBkuFqMy SOL coins** (+8.9% on 104, unseen +5.7% on 42), **uuYE8SSe SOL coins** (+7.4% on 84, unseen +10.2% on 57, all of it in
+  half 2); FzVQSzj8 token coins (unseen +5.5% on 201, both halves; 12%). Too few small buys to tell: CNQQuavw (128 copies +9.5%, 2%),
+  AVrJaE5U / HYEMVaWY (+12-13%, runners 13%), FkCXpYrp. Good on big buys, losing on small (wallet 4's own shape: its 1.3+ SOL buys
+  +2.8% a slot late, its 901 smaller ones -0.7%): ABEGScSA / 8J6SVaVm / 5oyDAVJF / 8KB7a5rx (one trader: about +20% on ~100 buys of
+  0.5+, -12% on ~50 smaller). Dead: 6DQAGJT7 (-8.6% on 424), VJSDW6S7, 2trzRtVD. The test cannot confirm wallet 4 itself: a pass
+  means something, a fail little. This replay counts every buy (a wallet that buys a coin several times has more copies here than
+  in sss qqq short, which counts a coin once). Still nothing deployed.
 
 ## What this repo is
 
