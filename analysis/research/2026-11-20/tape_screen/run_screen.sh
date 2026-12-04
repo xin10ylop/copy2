@@ -110,7 +110,7 @@ if [ "$1" = find ]; then
       sudo cat $RC/rich.txt 2>/dev/null | grep "FOR SSS FIND"; sudo cat $FC/scale.txt $FC/scale_own.txt 2>/dev/null || echo "not finished: sss find clean"; exit 0
     fi
     if [ "$3" = scale ]; then
-      sudo /opt/rugsnipe/rvenv/bin/python -I $S/scale.py $FC "$EX" | sudo tee $FC/scale.txt
+      sudo OWNMINS=0,1,5,20,50 /opt/rugsnipe/rvenv/bin/python -I $S/scale.py $FC "$EX" | sudo tee $FC/scale.txt
       sudo OWNPOS=1 /opt/rugsnipe/rvenv/bin/python -I $S/scale.py $FC "$EX" | sudo tee $FC/scale_own.txt; exit 0
     fi
     for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss find clean"; exit 1; fi; done
@@ -132,7 +132,7 @@ json.dump(M, open(os.path.join(sys.argv[2], \"parts.json\"), \"w\"))" $RC/rich_t
         echo "progress: rolling, $(basename $d) ($k of $N)" > $FC/find.txt
         $P $S/rolling.py $d /etc/rugsnipe > $d/rolling.txt 2>&1
       done
-      $P $S/scale.py $FC "$EX" > $FC/scale.txt 2>&1; OWNPOS=1 $P $S/scale.py $FC "$EX" > $FC/scale_own.txt 2>&1
+      OWNMINS=0,1,5,20,50 $P $S/scale.py $FC "$EX" > $FC/scale.txt 2>&1; OWNPOS=1 $P $S/scale.py $FC "$EX" > $FC/scale_own.txt 2>&1
       echo "done $(date +%H:%M)" > $FC/find.txt' _ $FC $RC $S "$EX" || exit 1
     echo "sss find clean: in the background, a few hours; a closed window loses nothing. Ctrl+C stops watching only: sss find clean show"
     sleep 5; while systemctl is-active --quiet rugsnipe-find; do echo "$(date '+%H:%M') $(sudo head -n 1 $FC/find.txt | cut -c1-90)"; sleep 60; done

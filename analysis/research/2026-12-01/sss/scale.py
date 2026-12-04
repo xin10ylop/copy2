@@ -18,24 +18,33 @@ START, MINC = 4, 20
 # (Dec 5, OWNPOS=1: a wallet is ranked on a test day only if it made money ITSELF on the days before it (its own SOL on its coins,
 # rolling.json's "own"): the rich list's rule without the look at the test days; for `sss find clean`, whose list keeps every wallet)
 OWNPOS = os.environ.get("OWNPOS") == "1"
+# (Dec 5, the owner: "a wallet that made 1 sol is not worth": OWNMINS="0,1,5,20" adds a short table at the end, the top 10 / 20 with
+# "made at least X SOL itself on the days before" (its own SOL on the coins it bought of 0.5+ in our routes, within each copy's 30 min:
+# rolling.json's "own", a near measure of its own result, not its whole wallet), X = each value; nothing seen after the day)
+OWNMINS = [float(x) for x in os.environ.get("OWNMINS", "").split(",") if x.strip()]
+
+
+def own_before(r, D):
+    return sum(x[0] for d, x in (r.get("own") or {}).items() if int(d) < D)
 days = sorted({int(d) for r in W.values() for D in r["ex"].values() for d in D}); test = days[START:]; nT = len(test)
 BANDS = [(1, 10), (11, 20), (21, 50), (51, 100), (101, 200), (201, 400)]
 FC = {}
 
 
-def ranked(D, rank):
-    if (D, rank) in FC: return FC[(D, rank)]
+def ranked(D, rank, omin=None):
+    if (D, rank, omin) in FC: return FC[(D, rank, omin)]
     o = []
     for w, r in W.items():
         ex = r["ex"].get(EXK) or {}
         vals = [v for d, L in ex.items() if int(d) < D for v in L]
         if len(vals) < MINC: continue
-        if OWNPOS and sum(x[0] for d, x in (r.get("own") or {}).items() if int(d) < D) <= 0: continue
+        if OWNPOS and own_before(r, D) <= 0: continue
+        if omin is not None and own_before(r, D) < omin: continue
         s = sorted(vals); per = [sum(L) for d, L in ex.items() if int(d) < D and L]
         wo5 = sum(s[:-5]); dup = sum(x > 0 for x in per) / len(per) if len(per) >= 3 else None
         if rank == "dup" and dup is None: continue
         o.append((w, (dup, wo5) if rank == "dup" else wo5))
-    o.sort(key=lambda x: x[1], reverse=True); FC[(D, rank)] = [w for w, _ in o]; return FC[(D, rank)]
+    o.sort(key=lambda x: x[1], reverse=True); FC[(D, rank, omin)] = [w for w, _ in o]; return FC[(D, rank, omin)]
 
 
 def day_of(w, D):
@@ -72,3 +81,24 @@ print(f"\n   AT RANDOM (any eligible wallet): {sum(a) / len(a):+.4f} SOL a walle
       f"{sum(c) / len(c):.1f} copies a wallet a day")
 print("   READ IT: the edge reaches as far as the bands stay positive on most days. The top N total is an upper bound (our units skip each "
       "other's coins, and this counts wallets the bot cannot see). A wide list needs one bot process for all its wallets (one feed), not one each.")
+
+if OWNMINS:
+    print(f"\n   MADE AT LEAST X SOL ITSELF ON THE DAYS BEFORE (OWNMINS): only those wallets ranked; SOL over the {nT} test days, days up, "
+          f"and how many wallets passed the filter a test day (average)")
+    print(f"   {'filter':>12s} | {'ranking':>13s} | {'kept':>6s} | {'top 10 SOL':>10s} | {'up':>6s} | {'top 20 SOL':>10s} | {'up':>6s} | {'wallets a day':>13s}")
+    for om in [None] + OWNMINS:
+        for rank, lab in (("dup", "days up"), ("wo5", "w/o best 5")):
+            for K in (1, 3):
+                out = []
+                for n in (10, 20):
+                    S = [0.0] * nT
+                    for ph in range(K):
+                        p = []
+                        for i, D in enumerate(test):
+                            if i == 0 or i % K == ph % K: p = ranked(D, rank, om)[:n]
+                            S[i] += sum(day_of(w, D)[0] for w in p) / K
+                    out.append(S)
+                el = sum(len(ranked(D, rank, om)) for D in test) / nT
+                f_ = "none" if om is None else f">= {om:g} SOL"
+                print(f"   {f_:>12s} | {lab:>13s} | {K:>2d} day | {sum(out[0]):+10.2f} | {sum(x > 0 for x in out[0]):2d} of {nT} | "
+                      f"{sum(out[1]):+10.2f} | {sum(x > 0 for x in out[1]):2d} of {nT} | {el:13.0f}")
