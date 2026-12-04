@@ -49,7 +49,7 @@ api_keys = "/etc/rugsnipe/keys/api-keys.toml"
 wallet_file = "/etc/rugsnipe/keys/long-wallet.json"
 
 # one buy sender (two landing would double the position); sells to these (empty = all enabled)
-buy_senders = ["nozomi"]
+buy_senders = ["nozomi", "helius_swqos"]
 sell_senders = ["nozomi"]
 rpc_send = true
 buy_tip_lamports = 1000000

@@ -443,6 +443,10 @@ Wallet 4's strategies:
   **New code (not yet on the box): a buy goes through several senders as ONE transaction** (docs/20 section 3; `buy_senders` may
   name several), to land more buys in its slot; judged by `sss exec`'s "landed in its slot" and the refused count. The slots are
   left as they are until then (a refusal costs 0.0007 SOL). Not done: qqq to 1.0 SOL (proposed and reverted, `6e90696`).
+  The baseline (`sss exec 48`, every unit): our buys landed in its slot 26, a slot later 27, two later 2; on the box only nozomi
+  was enabled. **The slots' `buy_senders = ["nozomi", "helius_swqos"]`** (Helius Sender's staked path, 5,000 lamports, the box's
+  `/etc/rugsnipe/rugsnipe.toml` `helius_swqos` enabled; jito needs the TLS relay, astralane / blockrazor keys). qqq's 44 NOT SEEN
+  in that audit are buys the audit could not value ("its ? SOL": a quote token without a price), not misses of the slots.
   **Dec 4 evening, the checklist on the 20 (`sss recent 24`):** p13 (4EsYuWFZ, 50% sold within 10 s) and p17 (3XeFcZKS, 38%) failed, p15
   (EgYa22bN) is a twin of p14 (5Y5nsbGf: the same coins at the same minute): replaced by the reserves that passed, H7CtzZ2s, 8274EUKE,
   9EyPAMyQ. p01 / p03 / p04 (BRVfmx2r, 2aawnyky, 5q72uEZW) are one trader too (kept: the slots skip each other's coins, so only one buys).
