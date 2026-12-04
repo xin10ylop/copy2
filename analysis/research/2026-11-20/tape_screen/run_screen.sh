@@ -336,6 +336,27 @@ if [ "$1" = qqq ]; then   # (Dec 5, the owner: "are you sure the live trades of 
     sleep 5; while systemctl is-active --quiet rugsnipe-qqqexport; do echo "$(date '+%H:%M') $(sudo tail -n 1 $QE/export.log 2>/dev/null | cut -c1-110)"; sleep 30; done
     sudo tail -n 4 $QE/export.log; ls -l ~ops/qqq_export.tar && sha256sum ~ops/qqq_export.tar; exit 0
   fi
+  if [ "$2" = exit ]; then   # (Dec 5, the owner: "what about the exit? ... one best for each no and pass on unseen": 192 exits for each
+    # candidate from the raw tape, the best of each half scored on the other against qqq's exit, then the exit each wallet gets with
+    # its days and its drawdown (the unit's stop); qqqexit.py, two passes in the background, about 10 minutes.
+    # sss qqq exit [WALLET8:kind ...] (default: the six candidates of Dec 5), sss qqq exit show, sss qqq exit report (no tape read)
+    QX=$D/qqqexit; shift 2
+    if [ "$1" = show ]; then
+      if systemctl is-active --quiet rugsnipe-qqq; then echo "STILL RUNNING: $(sudo tail -n 1 $QX/exit.err 2>/dev/null | cut -c1-90)"; exit 0; fi
+      sudo cat $QX/exit.txt 2>/dev/null || echo "not run yet: sss qqq exit"; sudo test -s $QX/exit.txt || sudo tail -n 3 $QX/exit.err 2>/dev/null; exit 0
+    fi
+    W="$*"; [ "$1" = report ] && W="${*:2}"; [ -n "$W" ] || W="CNQQuavw:all HYEMVaWY:all FkCXpYrp:all 3SiQo8MJ:tok Ca1AgiyP:all EBkuFqMy:sol"
+    if [ "$1" = report ]; then
+      sudo test -s $QX/qqqexit.pkl || { echo "no saved copies yet: sss qqq exit (once)"; exit 1; }
+      sudo REPORT_ONLY=1 nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/qqqexit.py /var/lib/rugsnipe-tape $QX $W 2>/dev/null | sudo tee $QX/exit.txt; exit 0
+    fi
+    for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find rugsnipe-signals rugsnipe-qqq; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss qqq exit"; exit 1; fi; done
+    sudo mkdir -p $QX
+    sudo systemd-run --unit=rugsnipe-qqq --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c 'QX=$1; S=$2; shift 2; /opt/rugsnipe/rvenv/bin/python -I $S/qqqexit.py /var/lib/rugsnipe-tape $QX "$@" > $QX/exit.txt 2> $QX/exit.err' _ $QX $S $W || exit 1
+    echo "sss qqq exit: in the background, about 10 minutes; Ctrl+C stops watching only, then: sss qqq exit show"
+    sleep 5; while systemctl is-active --quiet rugsnipe-qqq; do echo "$(date '+%H:%M') $(sudo tail -n 1 $QX/exit.err 2>/dev/null | cut -c1-90)"; sleep 30; done
+    sudo cat $QX/exit.txt; sudo test -s $QX/exit.txt || sudo tail -n 3 $QX/exit.err; exit 0
+  fi
   if [ "$2" = real ]; then   # (Dec 5, the owner: "ok know which are real": the wallets that hold a slot late, on their buys of 0.1-0.5
     # SOL, which no pick ever looked at, from the raw tape; qqqreal.py, two passes in the background, about 10 minutes)
     if [ "$3" = show ]; then

@@ -118,7 +118,7 @@ class Coin:   # (qqqtrades.py's Coin: the others' rows only, vt0 = the curve wit
 def engine(c, isW, iw, jf, px):
     """qqq's rules from our fill after row jf (engine.rs as qqqtrades.py replays it): (the last row the decision saw, the decision's slot)"""
     tW = c.ts[iw]; hi = 0.0; hi_t = max(c.ts[jf], tW); entry = px[jf]; flow = collections.deque(); net = 0; last = None
-    clock = lambda k, T: (k, int(c.slot[k] + max(0.0, T - c.ts[k]) * SPS))
+    clock = lambda k, T: (k, int(c.slot[k]))   # (a clock decision sells on the state it saw: closest to live, qqqtrades.py v2's ENG A on stall exits)
     for k in range(jf + 1, c.m):
         t = c.ts[k]; T = min(tW + HOLD, hi_t + STALL if hi >= entry else math.inf)
         if T < t: return clock(k - 1, T)
