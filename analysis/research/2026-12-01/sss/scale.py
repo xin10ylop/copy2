@@ -67,7 +67,7 @@ print(f"HOW FAR DOWN THE RANKING THE EDGE REACHES: exit {EXK}, {len(W)} wallets"
 for rank, lab in (("dup", "days up, then SOL without the best 5"), ("wo5", "SOL without the best 5")):
     for K in (1, 3):
         print(f"\n   ranked by {lab}, the list kept {K} day{'s' if K > 1 else ''}:")
-        print(f"   {'band':>9s} | {'SOL a wallet a day':>18s} | {'band SOL, 9 days':>16s} | {'days up':>7s} | {'copies a wallet a day':>21s} | {'top N total SOL':>15s}")
+        print(f"   {'band':>9s} | {'SOL a wallet a day':>18s} | {f'band SOL, {nT} days':>16s} | {'days up':>7s} | {'copies a wallet a day':>21s} | {'top N total SOL':>15s}")
         cum = 0.0
         for lo, hi in BANDS:
             S = [0.0] * nT; n_ = 0; c_ = 0
