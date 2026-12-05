@@ -375,11 +375,11 @@ if [ "$1" = qqq ]; then   # (Dec 5, the owner: "are you sure the live trades of 
     W="$*"; [ "$1" = report ] && W="${*:2}"; [ -n "$W" ] || W="CNQQuavw:all HYEMVaWY:all FkCXpYrp:all 3SiQo8MJ:tok Ca1AgiyP:all EBkuFqMy:sol"
     if [ "$1" = report ]; then
       sudo test -s $QX/qqqexit.pkl || { echo "no saved copies yet: sss qqq exit (once)"; exit 1; }
-      sudo REPORT_ONLY=1 STAKE="${STAKE:-0.25}" TPS="${TPS:-}" FROM="${FROM:-}" TO="${TO:-}" nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/qqqexit.py /var/lib/rugsnipe-tape $QX $W 2>/dev/null | sudo tee $QX/exit.txt; exit 0
+      sudo REPORT_ONLY=1 STAKE="${STAKE:-0.25}" TPS="${TPS:-}" FROM="${FROM:-}" TO="${TO:-}" COINS="${COINS:-}" nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/qqqexit.py /var/lib/rugsnipe-tape $QX $W 2>/dev/null | sudo tee $QX/exit.txt; exit 0
     fi
     for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find rugsnipe-signals rugsnipe-qqq; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss qqq exit"; exit 1; fi; done
     sudo mkdir -p $QX
-    sudo systemd-run --unit=rugsnipe-qqq --collect -q -p MemoryMax=12G -p Nice=19 -E STAKE="${STAKE:-0.25}" -E TPS="${TPS:-}" /bin/bash -c 'QX=$1; S=$2; shift 2; [ -n "$TPS" ] || unset TPS; /opt/rugsnipe/rvenv/bin/python -I $S/qqqexit.py /var/lib/rugsnipe-tape $QX "$@" > $QX/exit.txt 2> $QX/exit.err' _ $QX $S $W || exit 1
+    sudo systemd-run --unit=rugsnipe-qqq --collect -q -p MemoryMax=12G -p Nice=19 -E STAKE="${STAKE:-0.25}" -E TPS="${TPS:-}" -E COINS="${COINS:-}" /bin/bash -c 'QX=$1; S=$2; shift 2; [ -n "$TPS" ] || unset TPS; /opt/rugsnipe/rvenv/bin/python -I $S/qqqexit.py /var/lib/rugsnipe-tape $QX "$@" > $QX/exit.txt 2> $QX/exit.err' _ $QX $S $W || exit 1
     echo "sss qqq exit: in the background, about 10 minutes; Ctrl+C stops watching only, then: sss qqq exit show"
     sleep 5; while systemctl is-active --quiet rugsnipe-qqq; do echo "$(date '+%H:%M') $(sudo tail -n 1 $QX/exit.err 2>/dev/null | cut -c1-90)"; sleep 30; done
     sudo cat $QX/exit.txt; sudo test -s $QX/exit.txt || sudo tail -n 3 $QX/exit.err; exit 0

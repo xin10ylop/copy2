@@ -141,7 +141,7 @@ else:
         if rt is None: continue
         u = r.get("user"); qa = r.get("quote_amount") if r.get("quote_amount") is not None else r.get("sol"); vq = r.get("vquote") if r.get("vquote") is not None else r.get("vsol")
         RAW[m].append((int(r.get("slot") or 0), t, bool(r.get("is_buy")), u if u in LISTED else "B" if u == OURW else "", float(qa or 0), float(r.get("tok") or 0),
-                       float(r.get("vtok") or 0), float(vq or 0), float((r.get("fee") or 0) + (r.get("creator_fee") or 0)), rt, q not in (SOLQ, WSOL)))
+                       float(r.get("vtok") or 0), float(vq or 0), float((r.get("fee") or 0) + (r.get("creator_fee") or 0)), rt, q not in (SOLQ, WSOL), q))
         kept += 1
     prog(f"pass 2 done: {kept:,} trades of {len(RAW):,} coins")
 
@@ -152,7 +152,7 @@ else:
             fr = np.where(qa > 0, fee / np.where(qa > 0, qa, 1), 0.0); fr = fr[(fr > 0) & (fr < 0.1)]; s.f = float(np.median(fr)) if len(fr) else 0.0125
             ours = np.maximum(np.cumsum(np.where(isB, np.where(buy, tok, -tok), 0.0)), 0.0); o = np.flatnonzero(~isB); s.m = len(o)
             s.slot = np.array([r[0] for r in R], np.int64)[o]; s.ts = np.array([r[1] for r in R])[o]; s.buy = buy[o]; s.user = [R[i][3] for i in o]; s.qa = qa[o]
-            s.vt0 = (vt + ours)[o]; s.K = (vt * vq)[o]; s.rate = R[0][9]; s.tokc = R[0][10]
+            s.vt0 = (vt + ours)[o]; s.K = (vt * vq)[o]; s.rate = R[0][9]; s.tokc = R[0][10]; s.q = R[0][11]
     B = collections.defaultdict(list)
     for mi, (m, R) in enumerate(RAW.items()):
         if len(R) < 6: continue
@@ -163,7 +163,7 @@ else:
                 iw = int(iw); sol = c.qa[iw] * c.rate / 1e9
                 if sol < 0.1 or c.m - iw < 3: continue
                 e = exits(c, isW, iw)
-                if e is not None: B[w].append((float(c.ts[iw]), bool(c.tokc), float(sol), e))
+                if e is not None: B[w].append((float(c.ts[iw]), bool(c.tokc), float(sol), e, c.q, m))   # (Dec 5: + the token paid with and the coin)
         if mi % 2000 == 0: prog(f"replay: {mi:,} of {len(RAW):,} coins")
     B = dict(B)
     with open(SAVE, "wb") as fh: pickle.dump(B, fh)
@@ -264,5 +264,35 @@ for w, v in B.items():
             tag = "few" if min(len(a), len(b)) < 10 else "DROP" if a.mean() < 0 and b.mean() < 0 else "ok" if a.mean() > 0 and b.mean() > 0 else "mixed"
             cells.append(f"{len(L):4d} {(a.mean() * 100 if len(a) else float('nan')):+6.1f} | {(b.mean() * 100 if len(b) else float('nan')):+6.1f} {tag:5s}")
         print(f"   {w[:8]:9s} {lab:5s} | " + " | ".join(cells) + ("   <- wallet 4 (qqq copies its token buys of 1.3+)" if w == W4 else ""))
+# ---- the token paid with (Dec 5, the owner on p06's two missed buys, paid with USDC and AMZNx: "would these have been wins or losses,
+# and if it is a big part of p6, worth adding"): each wallet's copies by the token its buy was paid with, on the exit it gets, and its
+# copies of the coins named in COINS (first letters, comma-separated). Copies saved before Dec 5 carry no token: nothing printed.
+SYMS = {"3NZ9JMVB": "WBTC", "pumpCmXq": "PUMP", "SPCXxcqX": "SPCX", "TTWofwAg": "TTWO", "he1iusmf": "hSOL", "Xsc9qvGR": "NVDAx", "EPjFWdd5": "USDC",
+        "98kfF7rm": "PAID", "Xs3eBt7u": "AMZNx", "XsbEhLAt": "AAPLx", "GTA6ot7g": "GTA6", "ANTBTZQ1": "ANT", "SQQQAa3g": "SQQQ"}
+HELD = set(os.environ.get("HELD", "3NZ9JMVB,pumpCmXq,SPCXxcqX").split(","))
+if any(len(x) > 5 for v in B.values() for x in v):
+    print(f"\n   BY THE TOKEN ITS BUY WAS PAID WITH, each wallet's copies in its unit's slice, on the exit it gets, {ST:g} SOL a copy, a full slot late: "
+          f"copies, mean % a copy half 1 | half 2, SOL. held = a float the units hold now ({', '.join(SYMS.get(h, h) for h in sorted(HELD))}); the others cannot be bought.")
+    for w, v in B.items():
+        kind = WANT.get(w[:8], "all"); ms = 1.3 if w == W4 else MINS.get(w[:8], 0.1); pick = RES[w][4] if w in RES else spec(FIXX[w[:8]]) if w[:8] in FIXX else QQQ
+        L = [x for x in v if len(x) > 5 and (kind == "all" or x[1] == (kind == "tok")) and x[2] >= ms - 1e-9]
+        if not L: continue
+        G = collections.defaultdict(list)
+        for x in L: G["SOL" if x[4] in (SOLQ, WSOL) else x[4]].append(x)
+        cells = []
+        for q, X in sorted(G.items(), key=lambda kv: -len(kv[1])):
+            a = [x[3][pick] for x in X if x[0] < TM]; b = [x[3][pick] for x in X if x[0] >= TM]
+            lab = "SOL" if q == "SOL" else SYMS.get(q[:8], q[:8]) + (" held" if q[:8] in HELD else "")
+            cells.append(f"{lab} {len(X)}: {(np.mean(a) * 100 if a else float('nan')):+.1f} | {(np.mean(b) * 100 if b else float('nan')):+.1f}% {sum(a + b) * ST:+.2f}")
+        print(f"   {w[:8]:9s} {kind:3s} | " + "   ".join(cells[:8]) + ("   <- wallet 4" if w == W4 else ""))
+    CO = [c for c in os.environ.get("COINS", "").split(",") if c]
+    if CO:
+        print(f"\n   THE COINS NAMED (COINS=...), each copy on its wallet's exit, {ST:g} SOL a copy, a full slot late:")
+        for w, v in B.items():
+            pick = RES[w][4] if w in RES else spec(FIXX[w[:8]]) if w[:8] in FIXX else QQQ
+            for x in v:
+                if len(x) > 5 and any(x[5].startswith(c) for c in CO):
+                    print(f"   {w[:8]:9s} {x[5][:8]}  {utc(x[0]):%m-%d %H:%M:%S} UTC  its {x[2]:.3f} SOL  paid with {SYMS.get(x[4][:8], x[4][:8]) if x[4] not in (SOLQ, WSOL) else 'SOL'}"
+                          f"  ->  {x[3][pick] * 100:+.1f}%  {x[3][pick] * ST:+.4f} SOL  ({name(GRID[pick])})")
 print("   READ IT: a wallet keeps qqq's exit unless its own pick held on BOTH unseen halves. DRAWDOWN is what the same copies fell from a high on the tape with "
       "every copy counted: the unit's stop (no new buys once its realized total is that far under zero). Live holds one or two coins at a time, so it buys fewer copies than this.")
