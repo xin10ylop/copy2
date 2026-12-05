@@ -174,10 +174,59 @@ _hi = (dt.datetime.strptime(os.environ["TO"], "%Y-%m-%d").replace(tzinfo=dt.time
 if _lo or _hi < 9e9: B = {w: [x for x in v if _lo <= x[0] < _hi] for w, v in B.items()}; B = {w: v for w, v in B.items() if v}
 # (REACH=1, Dec 5, the owner: "when you searched for the wallets, you havent filtered by tokens yes?": only the copies a unit can buy, paid
 # with SOL or a float it holds (HELD, first letters; the slots' floats by default); needs copies saved since f549b5b)
-HELD = set((os.environ.get("HELD") or "3NZ9JMVB,SPCXxcqX,Xsc9qvGR,he1iusmf,ANTBTZQ1").split(","))
+HELDF = (os.environ.get("HELD") or "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh,SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb,"
+         "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh,he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A,ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe").split(",")
+HELD = {m[:8] for m in HELDF}
+# (Dec 5, the owner: "3 step route cant work?": a coin paid with a token we hold no float of is still bought when a PumpSwap canonical pool
+# links that token to wrapped SOL or a float (route.rs `front`: our route = that pool hop, then its curve or its own route). Each quote
+# token's pools are looked up once on chain (POOL_RPC, the public node by default; cached in OUT/pools.json): route "pool". Tokens with
+# no such pool (USDC, the xStocks, PUMP, TTWO ...) are bought only with a float of their own: "no route". The replay does not charge the
+# pool hop's fee and price impact: "pool" copies are a little dearer live.)
+_A58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+def _b58d(s_):
+    n = 0
+    for ch in s_: n = n * 58 + _A58.index(ch)
+    return n.to_bytes(32, "big")
+def _b58e(b_):
+    n = int.from_bytes(b_, "big"); o = ""
+    while n: n, r_ = divmod(n, 58); o = _A58[r_] + o
+    return "1" * (len(b_) - len(b_.lstrip(b"\0"))) + o
+def _on_curve(b_):   # ed25519 point decompression succeeds (Solana's rule for a PDA: it must fail)
+    P_ = 2 ** 255 - 19; y = int.from_bytes(b_, "little") & ((1 << 255) - 1)
+    if y >= P_: return False
+    d_ = -121665 * pow(121666, P_ - 2, P_) % P_; u = (y * y - 1) % P_; v_ = (d_ * y * y + 1) % P_
+    x2 = u * pow(v_, P_ - 2, P_) % P_
+    return x2 == 0 or pow(x2, (P_ - 1) // 2, P_) == 1
+def _pda(seeds_, prog):
+    import hashlib
+    for bump in range(255, -1, -1):
+        h = hashlib.sha256(b"".join(seeds_) + bytes([bump]) + prog + b"ProgramDerivedAddress").digest()
+        if not _on_curve(h): return h
+def _pool(base, quote):
+    auth = _pda([b"pool-authority", _b58d(base)], _b58d("6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P"))
+    return _b58e(_pda([b"pool", (0).to_bytes(2, "little"), auth, _b58d(base), _b58d(quote)], _b58d("pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA")))
+PJS = os.path.join(OUT, "pools.json")
+try: POOLS = json.load(open(PJS))
+except Exception: POOLS = {}
+_need = sorted({x[4] for v in B.values() for x in v if len(x) > 5 and x[4] not in (SOLQ, WSOL) and x[4][:8] not in HELD} - set(POOLS))
+if _need:
+    import urllib.request
+    ANCH = [WSOL] + HELDF; PR_ = {(q, a): _pool(q, a) for q in _need for a in ANCH if a != q}; keys = sorted(set(PR_.values())); EX = {}
+    for i in range(0, len(keys), 100):
+        body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "getMultipleAccounts", "params": [keys[i:i + 100], {"encoding": "base64", "dataSlice": {"offset": 0, "length": 0}}]}).encode()
+        for att in range(6):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(os.environ.get("POOL_RPC", "https://api.mainnet-beta.solana.com"), body, {"Content-Type": "application/json"}), timeout=60) as r_:
+                    EX.update(zip(keys[i:i + 100], (v is not None for v in json.load(r_)["result"]["value"]))); break
+            except Exception: time.sleep(3 + 3 * att)
+    for q in _need:
+        if all(PR_[(q, a)] in EX for a in ANCH if a != q): POOLS[q] = [a[:8] for a in ANCH if a != q and EX[PR_[(q, a)]]]
+    try: json.dump(POOLS, open(PJS, "w"))
+    except Exception: pass
+def route(q): return "SOL" if q in (SOLQ, WSOL) else "held" if q[:8] in HELD else ("pool" if POOLS[q] else "no route") if q in POOLS else "?"
 if os.environ.get("REACH") == "1":
     if not any(len(x) > 5 for v in B.values() for x in v): sys.exit("REACH=1 needs copies that carry their token: run sss qqq exit once (a new tape read)")
-    B = {w: [x for x in v if x[4] in (SOLQ, WSOL) or x[4][:8] in HELD] for w, v in B.items()}; B = {w: v for w, v in B.items() if v}
+    B = {w: [x for x in v if route(x[4]) in ("SOL", "held", "pool")] for w, v in B.items()}; B = {w: v for w, v in B.items() if v}
 ts = sorted(x[0] for v in B.values() for x in v); days = sorted({int(t // 86400) for t in ts}); TM = days[len(days) // 2] * 86400.0
 utc = lambda t: dt.datetime.fromtimestamp(t, dt.timezone.utc)
 print(f"AN EXIT FOR EACH WALLET, AND DOES IT HOLD UNSEEN? {len(B) - (W4 in B)} wallets and wallet 4, every buy of 0.1+ SOL ({utc(ts[0]):%b %d} to {utc(ts[-1]):%b %d}; half 1 "
@@ -290,28 +339,29 @@ if any(len(x) > 5 for v in B.values() for x in v):
         cells = []
         for q, X in sorted(G.items(), key=lambda kv: -len(kv[1])):
             a = [x[3][pick] for x in X if x[0] < TM]; b = [x[3][pick] for x in X if x[0] >= TM]
-            lab = "SOL" if q == "SOL" else SYMS.get(q[:8], q[:8]) + (" held" if q[:8] in HELD else "")
+            lab = "SOL" if q == "SOL" else SYMS.get(q[:8], q[:8]) + (" held" if q[:8] in HELD else " pool" if route(q) == "pool" else "")
             cells.append(f"{lab} {len(X)}: {(np.mean(a) * 100 if a else float('nan')):+.1f} | {(np.mean(b) * 100 if b else float('nan')):+.1f}% {sum(a + b) * ST:+.2f}")
         print(f"   {w[:8]:9s} {kind:3s} | " + "   ".join(cells[:8]) + ("   <- wallet 4" if w == W4 else ""))
         PER[w] = G; PICK[w] = pick
         if w != W4:
             for q, X in G.items(): TOK[q] += [(x[0], x[3][pick]) for x in X]
-    print(f"\n   EACH WALLET BY TOKEN (the table below, wallet by wallet; tokens with 3+ copies): copies half 1 + half 2, mean % a copy half 1 | half 2, SOL at {ST:g}")
+    print(f"\n   EACH WALLET BY TOKEN (the table below, wallet by wallet; tokens with 3+ copies; route: held / pool / no route, see THE FLOATS): copies half 1 + half 2, mean % a copy half 1 | half 2, SOL at {ST:g}")
     for w, G in PER.items():
         print(f"   {w[:8]}" + ("  (wallet 4, as qqq copies it)" if w == W4 else ""))
         for q, X in sorted(G.items(), key=lambda kv: -len(kv[1])):
             if len(X) < 3: continue
             a = [x[3][PICK[w]] for x in X if x[0] < TM]; b = [x[3][PICK[w]] for x in X if x[0] >= TM]
-            lab = "SOL coins" if q == "SOL" else SYMS.get(q[:8], q[:8]); held = q == "SOL" or q[:8] in HELD
-            print(f"      {lab:10s} {'held' if held else 'not held':8s} {len(a):4d} + {len(b):<4d} {(np.mean(a) * 100 if a else float('nan')):+6.1f} | {(np.mean(b) * 100 if b else float('nan')):+6.1f}%  {sum(a + b) * ST:+6.2f} SOL")
+            lab = "SOL coins" if q == "SOL" else SYMS.get(q[:8], q[:8]); rt = "SOL" if q == "SOL" else route(q)
+            print(f"      {lab:10s} {rt:8s} {len(a):4d} + {len(b):<4d} {(np.mean(a) * 100 if a else float('nan')):+6.1f} | {(np.mean(b) * 100 if b else float('nan')):+6.1f}%  {sum(a + b) * ST:+6.2f} SOL")
     print(f"\n   THE FLOATS, all the listed wallets but wallet 4 together, by THE FIXED SETUP's rule (a float is dropped when its copies lose in both "
-          f"halves on 10+ copies each, added only when positive in both with 20+ copies): copies half 1 + half 2, mean % a copy half 1 | half 2, SOL at {ST:g}")
+          f"halves on 10+ copies each, added only when positive in both with 20+ copies; route: held = a float we hold, pool = bought through a PumpSwap pool from SOL or a float, no route = only a float of its own buys it): copies half 1 + half 2, mean % a copy half 1 | half 2, SOL at {ST:g}")
     for q, X in sorted(TOK.items(), key=lambda kv: -len(kv[1])):
         if q == "SOL" or len(X) < 5: continue
         a = [r for t, r in X if t < TM]; b = [r for t, r in X if t >= TM]; ma = np.mean(a) if a else float("nan"); mb = np.mean(b) if b else float("nan")
-        held = q[:8] in HELD
-        v_ = ("DROP" if min(len(a), len(b)) >= 10 and ma < 0 and mb < 0 else "keep" if min(len(a), len(b)) >= 10 else "keep (few)") if held else ("ADD" if len(X) >= 20 and a and b and ma > 0 and mb > 0 else "no")
-        print(f"      {SYMS.get(q[:8], q[:8]):9s} {'held' if held else 'not held':8s} {len(a):4d} + {len(b):<4d} {ma * 100:+6.1f} | {mb * 100:+6.1f}%  {sum(a + b) * ST:+6.2f} SOL   {v_}")
+        held = q[:8] in HELD; rt = route(q)
+        if rt == "pool": v_ = "bought through its pool"
+        else: v_ = ("DROP" if min(len(a), len(b)) >= 10 and ma < 0 and mb < 0 else "keep" if min(len(a), len(b)) >= 10 else "keep (few)") if held else ("ADD" if len(X) >= 20 and a and b and ma > 0 and mb > 0 else "no")
+        print(f"      {SYMS.get(q[:8], q[:8]):9s} {rt:8s} {len(a):4d} + {len(b):<4d} {ma * 100:+6.1f} | {mb * 100:+6.1f}%  {sum(a + b) * ST:+6.2f} SOL   {v_}")
     CO = [c for c in os.environ.get("COINS", "").split(",") if c]
     if CO:
         print(f"\n   THE COINS NAMED (COINS=...), each copy on its wallet's exit, {ST:g} SOL a copy, a full slot late:")
