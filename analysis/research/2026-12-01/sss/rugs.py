@@ -19,7 +19,12 @@ SOLQ, WSOL = "11111111111111111111111111111111", "So1111111111111111111111111111
 WIN, EARLY, ST, FEES = 1800.0, 15.0, 0.25, 0.013
 # exits: (name, take profit as a multiple of our stake's value or None, no-activity seconds or None, max hold seconds)
 EXITS = [("tp1.5/na150", 1.5, 150, WIN), ("tp2/na150", 2.0, 150, WIN), ("tp3/na150", 3.0, 150, WIN), ("tp2/na60", 2.0, 60, WIN),
-         ("tp2/600s", 2.0, None, 600), ("none/na150", None, 150, WIN)]
+         ("tp2/600s", 2.0, None, 600), ("none/na150", None, 150, WIN),
+         # (Dec 5, the last test of his method: the coins that pump are the bundled ones, and the bundle dumps under a block-0 entry; does
+         # selling BEFORE the dump pay? lower take profits and short timers, the sale at the state seen at the timer)
+         ("tp1.2/na150", 1.2, 150, WIN), ("tp1.3/na150", 1.3, 150, WIN), ("tp1.3/30s", 1.3, None, 30), ("tp1.5/30s", 1.5, None, 30),
+         ("tp2/60s", 2.0, None, 60), ("t5s", None, None, 5), ("t10s", None, None, 10), ("t20s", None, None, 20), ("t30s", None, None, 30),
+         ("t60s", None, None, 60)]
 T0 = time.time()
 def prog(s): print(f"progress {(time.time() - T0) / 60:5.1f} min: {s}", file=sys.stderr, flush=True)
 files = sorted((f for f in glob.glob(f"{TAPE}/tape_*.jsonl*") if "broken" not in f), key=lambda f: (os.path.basename(f).split("_")[1], f))

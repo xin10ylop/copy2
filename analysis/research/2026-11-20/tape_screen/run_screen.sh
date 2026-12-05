@@ -330,6 +330,10 @@ if [ "$1" = rug ]; then   # (Dec 5, the owner on a rug sniper's method: "be real
     if systemctl is-active --quiet rugsnipe-rug; then echo "STILL RUNNING: $(sudo tail -n 1 $RG/rugs.err 2>/dev/null | cut -c1-100)"; exit 0; fi
     sudo cat $RG/rugs.txt $RG/rank.txt 2>/dev/null || echo "not run yet: sss rug"; exit 0
   fi
+  if [ "$2" = fam ]; then   # (rugfam.py: one fingerprint family, every exit day by day, and the walk-forward exit pick; DEVLO / DEVHI / B0MIN)
+    sudo test -s $RG/coins.pkl || { echo "no coins yet: sss rug (once)"; exit 1; }
+    sudo DEVLO="${DEVLO:-3.3}" DEVHI="${DEVHI:-3.6}" B0MIN="${B0MIN:-5}" nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/rugfam.py $RG; exit 0
+  fi
   if [ "$2" = sample ]; then   # (rugsample.py: coins of the best regular groups, to check on chain before trusting the numbers)
     sudo test -s $RG/coins.pkl || { echo "no coins yet: sss rug (once)"; exit 1; }
     sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/rugsample.py $RG ${3:-tp2/na150}; exit 0
