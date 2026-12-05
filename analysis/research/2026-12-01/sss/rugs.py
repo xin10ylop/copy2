@@ -23,13 +23,17 @@ EXITS = [("tp1.5/na150", 1.5, 150, WIN), ("tp2/na150", 2.0, 150, WIN), ("tp3/na1
 T0 = time.time()
 def prog(s): print(f"progress {(time.time() - T0) / 60:5.1f} min: {s}", file=sys.stderr, flush=True)
 files = sorted((f for f in glob.glob(f"{TAPE}/tape_*.jsonl*") if "broken" not in f), key=lambda f: (os.path.basename(f).split("_")[1], f))
-UID = {}; NB = collections.Counter()   # wallet -> int; wallet -> its buys on the whole tape (SOL coins)
+UID = {}; NB = collections.Counter(); AGENT = "BwWK17cbHxwWBKZkUYvzxLcNQ1YVyaFezduWbtm2de6s"   # wallet -> int; wallet -> its buys on the whole tape (SOL coins)
 def uid(u):
+    global AGENT_ID
     i = UID.get(u)
-    if i is None: i = UID[u] = len(UID)
+    if i is None:
+        i = UID[u] = len(UID)
+        if u == AGENT: AGENT_ID = i
     return i
 
 
+AGENT_ID = None
 def outcome(R, s0, t0, creator_id):
     """R: rows (slot, ts, is_buy, uid, sol, vtok, vsol, sig_is_create). The coin's record, or None."""
     slot = np.array([r[0] for r in R], np.int64); ts = np.array([r[1] for r in R]); vt = np.array([r[5] for r in R], float); vq = np.array([r[6] for r in R], float)
@@ -45,6 +49,13 @@ def outcome(R, s0, t0, creator_id):
     # and the virtual SOL falls under the 30 SOL every regular curve starts at; no floor. A regular curve never goes under 30 SOL.)
     rec = dict(dev_sol=dev_sol, b0_n=int(b0.sum()), b0_users=len(set(us[b0].tolist())), b0_sol=float(sol[b0].sum()) / 1e9, ntr=n,
                px_dev=float(px[0]), mayhem=bool(vq.min() < 29.5e9))
+    # (Dec 5, sss rug sample: that test looks at the price's future, it keeps the Mayhem coins the agent pushed UP. Direction-free: pump.fun's
+    # agent (BwWK17cb) trading the coin at any time, or reserves that move with no trade (each row's change against its own SOL, 0.02 SOL
+    # and 3% of the trade allowed for fees and the tape's order within a slot).)
+    exp = np.where(buy, sol, -sol)[1:]; dv = np.diff(vq)
+    rec["jumps"] = int(np.sum(np.abs(dv - exp) > 0.02e9 + 0.03 * np.abs(exp)))
+    rec["agent"] = bool(AGENT_ID is not None and np.any(us == AGENT_ID))
+    rec["mayhem"] = rec["agent"] or rec["jumps"] > 0
     for lab, last_slot in (("E0", s0), ("E1", s0 + 1)):
         je = int(np.searchsorted(slot, last_slot, "right")) - 1
         if je < 0 or je >= n - 1: rec[lab] = None; continue
@@ -118,7 +129,8 @@ with open(os.path.join(OUT, "coins.pkl"), "wb") as fh:
 # ---- the baseline: every SOL coin sniped blindly (it should lose: the edge, if any, is in WHICH coins)
 print(f"RUG SNIPING ON THE TAPE: {len(COINS):,} SOL-priced pump.fun coins created ({len(files)} tape files), 0.25 SOL a copy, 1.3% fees. "
       f"E0 = bought at the end of the create's slot (block 0, his entry), E1 = at the end of the next slot (a slot late).")
-print(f"   Mayhem-mode coins (no floor: the reserves fall under a regular curve's 30 SOL): {sum(c['mayhem'] for c in COINS):,} of {len(COINS):,}; "
+print(f"   Mayhem-mode coins (no floor; pump.fun's agent trading them, or reserves moving with no trade): {sum(c['mayhem'] for c in COINS):,} of {len(COINS):,} "
+      f"(the agent on {sum(c['agent'] for c in COINS):,}); "
       f"below, the REGULAR coins only.")
 for lab in ("E0", "E1"):
     X = [c[lab] for c in COINS if c.get(lab) and not c["mayhem"]]

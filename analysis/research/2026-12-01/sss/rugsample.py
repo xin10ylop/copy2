@@ -9,7 +9,15 @@ import collections, os, pickle, random, sys
 import numpy as np
 
 OUT = sys.argv[1]; EX = sys.argv[2] if len(sys.argv) > 2 else "tp2/na150"
-C = [c for c in pickle.load(open(os.path.join(OUT, "coins.pkl"), "rb"))["coins"] if not c.get("mayhem") and c.get("E1")]
+D = pickle.load(open(os.path.join(OUT, "coins.pkl"), "rb"))
+# (Dec 5, sss rug sample: the coins rugs.py's reserve test let through as "regular" were Mayhem coins too, on chain (their CreateV2's flag
+# set, pump.fun's agent BwWK17cb trading them); the reserve test looked at the price's future, kept the agent's coins that went UP and so
+# flattered every regular number. A coin is Mayhem when the agent bought it in its first 15 s (rugs.py's early buyers), whatever the price
+# did; and the reserve test's coins stay out too. AGENT=0 turns the agent test off.)
+AGENT = "BwWK17cbHxwWBKZkUYvzxLcNQ1YVyaFezduWbtm2de6s"
+_aid = {u for u, w in D["wallet"].items() if w == AGENT}
+def is_mayhem(c): return bool(c.get("mayhem")) or (os.environ.get("AGENT") != "0" and any(u in _aid for u in c["early"]))
+C = [c for c in D["coins"] if not is_mayhem(c) and c.get("E1")]
 random.seed(11)
 by = collections.defaultdict(list)
 for c in C: by[c["creator"]].append(c)

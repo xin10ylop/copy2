@@ -10,9 +10,15 @@ import numpy as np
 
 OUT = sys.argv[1]; EX = sys.argv[2] if len(sys.argv) > 2 else "tp2/na150"
 D = pickle.load(open(os.path.join(OUT, "coins.pkl"), "rb")); C = D["coins"]
-if "mayhem" in (C[0] if C else {}):
-    print(f"Mayhem-mode coins: {sum(c['mayhem'] for c in C):,} of {len(C):,}; the table is the REGULAR coins (MAYHEM=1: the Mayhem coins only).")
-    C = [c for c in C if c["mayhem"] == (os.environ.get("MAYHEM") == "1")]
+# (Dec 5, sss rug sample: the coins rugs.py's reserve test let through as "regular" were Mayhem coins too, on chain (their CreateV2's flag
+# set, pump.fun's agent BwWK17cb trading them); the reserve test looked at the price's future, kept the agent's coins that went UP and so
+# flattered every regular number. A coin is Mayhem when the agent bought it in its first 15 s (rugs.py's early buyers), whatever the price
+# did; and the reserve test's coins stay out too. AGENT=0 turns the agent test off.)
+AGENT = "BwWK17cbHxwWBKZkUYvzxLcNQ1YVyaFezduWbtm2de6s"
+_aid = {u for u, w in D["wallet"].items() if w == AGENT}
+def is_mayhem(c): return bool(c.get("mayhem")) or (os.environ.get("AGENT") != "0" and any(u in _aid for u in c["early"]))
+print(f"Mayhem-mode coins (the agent in its first 15 s, or the reserve test): {sum(is_mayhem(c) for c in C):,} of {len(C):,}; the table is the REGULAR coins (MAYHEM=1: the Mayhem coins only).")
+C = [c for c in C if is_mayhem(c) == (os.environ.get("MAYHEM") == "1")]
 print(f"THE FLOOR AT BLOCK 0 (E0, the end of the create slot), exit {EX}, every SOL-priced coin with a trade after it. If the floor held, a coin "
       f"that does not reach the take profit would cost about the fees (-4%).")
 print(f"   {'dev buy SOL':>12s} {'bundle':>6s} | {'coins':>7s} | {'mean':>6s} {'won':>5s} {'tp hit':>6s} | {'losers: median':>14s} {'< -10%':>7s} {'< -30%':>7s} {'< -60%':>7s} | {'reached 2x':>10s}")

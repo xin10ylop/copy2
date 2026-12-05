@@ -17,8 +17,15 @@ import numpy as np
 OUT = sys.argv[1]; EX = sys.argv[2] if len(sys.argv) > 2 else "tp2/na150"
 D = pickle.load(open(os.path.join(OUT, "coins.pkl"), "rb")); C = D["coins"]; W = D["wallet"]; NB = D["nbuys"]
 # (Dec 5: Mayhem-mode coins have no floor and are not what he trades: left out unless MAYHEM=1; coins saved before the flag: all kept)
-NMAY = sum(1 for c in C if c.get("mayhem"))
-if os.environ.get("MAYHEM") != "1": C = [c for c in C if not c.get("mayhem")]
+# (Dec 5, sss rug sample: the coins rugs.py's reserve test let through as "regular" were Mayhem coins too, on chain (their CreateV2's flag
+# set, pump.fun's agent BwWK17cb trading them); the reserve test looked at the price's future, kept the agent's coins that went UP and so
+# flattered every regular number. A coin is Mayhem when the agent bought it in its first 15 s (rugs.py's early buyers), whatever the price
+# did; and the reserve test's coins stay out too. AGENT=0 turns the agent test off.)
+AGENT = "BwWK17cbHxwWBKZkUYvzxLcNQ1YVyaFezduWbtm2de6s"
+_aid = {u for u, w in D["wallet"].items() if w == AGENT}
+def is_mayhem(c): return bool(c.get("mayhem")) or (os.environ.get("AGENT") != "0" and any(u in _aid for u in c["early"]))
+NMAY = sum(1 for c in C if is_mayhem(c))
+if os.environ.get("MAYHEM") != "1": C = [c for c in C if not is_mayhem(c)]
 MINREF = int(os.environ.get("MINREF", 4)); MINC = int(os.environ.get("MINC", 5)); ST = 0.25
 # (Dec 5, the first run: 40 a day and 3x its early buys let public sniper bots through, and they glued 375,240 coins into one
 # "operator". His reference wallets buy ~20-30 times a WEEK: at most MAXREF early coins on the whole tape, MAXDAY a day, and nearly
