@@ -169,7 +169,12 @@ AMZNx BvAXUsxA; replayed -11.4% / -23.7%). **The floats by the token paid with**
 | -2.7, -0.78 SOL: DROP, removed and sold**; SPCX 23 + 31, -6.2 | +28.8, kept; WBTC 8 + 30, +4.2 | +11.4, kept; NVDAx 56 + 5, +16.4 |
 +43.5 (ADD by the total count, but 5 copies in half 2, HYEMVaWY's runners, and Jupiter refused its sale on Dec 3: not added); hSOL 31 +
 9, +16.5 | -1.5 and TTWO 23 + 1, +8.1 | -9.3: no (TTWO was +2.58 SOL on 183 of 3SiQo8MJ's copies the week before the tape, faded since).
-An empty `TPS` had stopped every `sss qqq exit report` with its error hidden (`1106bc3`).
+An empty `TPS` had stopped every `sss qqq exit report` with its error hidden (`1106bc3`). **Not filtered by token (the owner: "when you searched for the wallets,
+you havent filtered by tokens yes?"): no; every test counted copies paid with any priced token.** With SOL, WBTC and SPCX buyable (the
+14-day by-token lines): p06 72 of 320 copies about +2.3 SOL (+6.93 in all), p03 86 of 118 about +1.9 (+3.56), p02 76 of 128 about +0.9
+(+3.05), p05 94 of 117 about +2.4 (+2.61), p07 136 of 160 about +2.1 (+2.79): about half the SOL; `REACH=1 sss qqq exit report ...`
+(`HELD=` the floats' first letters) prints the exact table. **NVDAx, hSOL and ANT (`ANTBTZQ1...`, Anthropic, Backpack) added at 0.5 SOL
+each** in p02-p07's floats and the timer's file (the owner: "add these"; the rule passes NVDAx only, on 5 copies in half 2).
 
 ## What this repo is
 
