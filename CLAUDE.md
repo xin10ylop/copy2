@@ -192,7 +192,17 @@ operator's own exit +0.63 on 171 (top 20); E1 every line negative (-0.04 to -4.8
 than chance but does not pay a slot late, and the volume is 4-16 copies a day. The fingerprint at the create (exact dev buy + bundle):
 negative every way; creators whose earlier coins won: -3% a copy. No take profit (out after 150 s quiet): positive on 2 big days, random
 the same: runners, not picking. Not deployed. Untested here: his funding tracking (Helius), his hand-picking, his operator-specific sells
-(selling when the operator's dump wallet buys, front-running their token transfers: not on the tape).
+(selling when the operator's dump wallet buys, front-running their token transfers: not on the tape). **CORRECTED the same day: those numbers mixed in
+Mayhem-mode coins** (CreateV2 with its flag set, pump.fun's agent `BwWK17cb...` trading them, reserves moving with no trade: no
+floor, -101% losses on a tiny dev buy; 258,655 of 446,340 creates). A first filter (reserves under 30 SOL) looked at the price's
+future and kept the agent's UP coins (+35% to +100% a copy, false; `sss rug sample`'s winners were all Mayhem on chain); now a coin
+is Mayhem when the agent trades it at any time or its reserves move with no trade (`e6e97a7`). On the 187,685 REGULAR coins: blind -7%
+to -13% a copy at E0, -9% to -13% at E1; THE FLOOR HOLDS (`sss rug diag`: an empty create slot's losers -4% to -8%, the price's low
+after the entry 0.91-1.00x, none under -30%) but those coins hardly move (1-8% reach 2x); the coins that pump (13-26% reach 2x) are the
+ones with 3+ buys in the create slot, and those buyers dump under our entry (losers -35% to -63%). The best fingerprint family, dev buy
+3.36-3.49 SOL with 5+ bundle buys (5,597 coins, 24-29% reach 2x): -1.1% to +2.1% a copy at E1. Operators ranked on the days before
+(section 3): negative at E0 and E1; his operators (3c): +1.44 / +0.32 SOL at E0 (top 5 / 20, 46 / 161 copies), E1 negative, random -3.6
+to -6.9; creators whose earlier coins won: -3% to -6%. Verdict: no edge his method can be automated into on this tape; not deployed.
 
 ## What this repo is
 
