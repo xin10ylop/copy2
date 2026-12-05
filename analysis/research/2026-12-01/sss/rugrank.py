@@ -159,6 +159,44 @@ for k, cs in sorted(BIG.items(), key=lambda kv: -len(kv[1]))[:15]:
     print(f"         {k[0]:6.2f} / {k[1]}: {len(cs):6,} coins, {len({c['day'] for c in cs}):2d} days, {np.mean(e0) * 100:+6.1f} | {np.mean(e1) * 100:+6.1f}%, "
           f"{np.mean([c['E1']['ath'] >= 2 for c in cs if c.get('E1')]) * 100:4.0f}%")
 
+# 3c. HIS OPERATORS (Dec 5, the third run: the groups were still led by creators who reuse one dev wallet for thousands of coins, the kind
+# he filters out with "Dev Per Created 10 max", and a 26,829-coin chain through creators and wallet sets together): only coins whose dev
+# wallet created at most DEVMAX coins on the tape, linked ONLY by an operator's wallet set (2+ of its early buyers in the set, pairs
+# of 3+ shared coins), no creator links. And the exit HE would set: each operator's own, the best of rugs.py's exits on its coins before
+# each day (walk-forward), against the fixed tp2/na150.
+DEVMAX = int(os.environ.get("DEVMAX", 10))
+NDEV = collections.Counter(c["cid"] for c in C)
+HOP = {}
+for i, c in enumerate(C):
+    if NDEV[c["cid"]] > DEVMAX: continue
+    ops = collections.Counter(OPW[u] for u in c["early"] if u in OPW)
+    if ops:
+        k, n = ops.most_common(1)[0]
+        if n >= 2: HOP[i] = k
+HG = collections.defaultdict(list)
+for i, k in HOP.items(): HG[k].append(i)
+print(f"\n   3c. HIS OPERATORS: coins whose dev wallet made at most {DEVMAX} coins, grouped only by the operator's wallet set: {len(HOP):,} coins in "
+      f"{len(HG):,} operators; the biggest {sorted((len(v) for v in HG.values()), reverse=True)[:8]} coins; each day the operators with {MINC}+ coins before it:")
+EXN = D.get("exits") or sorted(C[0]["E1"]["res"]) if C and C[0].get("E1") else []
+for lab in ("E0", "E1"):
+    for mode in ("fixed " + EX, "its own exit"):
+        for N in (5, 10, 20, "random 10"):
+            tot = 0.0; up = 0; nd = 0; ncp = 0; per = []
+            for d in DAYS[3:]:
+                past = collections.defaultdict(list); today = collections.defaultdict(list)
+                for k, ix in HG.items():
+                    for i in ix:
+                        c = C[i]
+                        if not c.get(lab): continue
+                        (past if c["day"] < d else today if c["day"] == d else {}).setdefault(k, []).append(c[lab]["res"]) if c["day"] <= d else None
+                elig = [k for k, v in past.items() if len(v) >= MINC]
+                best = {k: (EX if mode.startswith("fixed") else max(EXN, key=lambda e: np.mean([r[e][0] for r in past[k]]))) for k in elig}
+                score = {k: np.mean([r[best[k]][0] for r in past[k]]) for k in elig}
+                pick = random.sample(elig, min(10, len(elig))) if N == "random 10" else sorted(elig, key=lambda k: -score[k])[:N]
+                s_ = sum(r[best[k]][0] for k in pick for r in today.get(k, [])) * ST; n_ = sum(len(today.get(k, [])) for k in pick)
+                tot += s_; up += s_ > 0; nd += 1; ncp += n_; per.append(s_)
+            print(f"      {lab} {mode:16s} top {str(N):9s}: {tot:+8.2f} SOL on {ncp:5d} copies, {up} of {nd} days up; by day " + " ".join(f"{x:+.2f}" for x in per))
+
 # 4. known at the create
 print(f"\n   4. KNOWN AT THE CREATE, no funding data:")
 seen = collections.defaultdict(list)
