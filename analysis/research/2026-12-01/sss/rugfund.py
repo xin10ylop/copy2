@@ -40,7 +40,7 @@ def load():
 
 if MODE == "fetch":
     URL = open(os.path.join(OUT, ".helius_url")).read().strip()
-    AT = int(os.environ.get("AT_ONCE", 8)); MAXPG = int(os.environ.get("MAXPG", 3))
+    AT = int(os.environ.get("AT_ONCE", 24)); MAXPG = int(os.environ.get("MAXPG", 1))
     lock = threading.Lock(); F = load(); out = open(FJ, "a"); stats = collections.Counter(); t0 = time.time()
 
     def rpc(m, p):
@@ -69,19 +69,19 @@ if MODE == "fetch":
             if len(s) < 1000: break
             before = s[-1]["signature"]
         else:
-            return dict(w=w, n=n, busy=1)   # more than MAXPG x 1,000 transactions: its first is out of reach (a hub or a bot)
-        if not oldest: return dict(w=w, n=n)
+            return dict(w=w, n=n, busy=1)   # more than MAXPG x 1,000 transactions: its first is out of reach (a bot, not a fresh dev)
+        if not oldest: return dict(w=w, n=n, why="no successful transaction")
         t = rpc("getTransaction", [oldest["signature"], {"encoding": "json", "maxSupportedTransactionVersion": 1}])
-        if not t: return dict(w=w, n=n)
+        if not t: return dict(w=w, n=n, why="transaction not found")
         m = t["transaction"]["message"]; la = t["meta"].get("loadedAddresses") or {}
         keys = m["accountKeys"] + la.get("writable", []) + la.get("readonly", [])
         pre, post = t["meta"]["preBalances"], t["meta"]["postBalances"]
-        if w not in keys: return dict(w=w, n=n)
+        if w not in keys: return dict(w=w, n=n, why="not in its first transaction's keys")
         i = keys.index(w); gain = (post[i] - pre[i]) / 1e9
         dl = [((post[j] - pre[j]) / 1e9, keys[j]) for j in range(len(pre)) if j != i]
         lost, src = min(dl) if dl else (0, None)
         return dict(w=w, n=n, ts=t.get("blockTime") or oldest.get("blockTime"), gain=round(gain, 6), src=src if lost < -0.001 else None,
-                    lost=round(-lost, 6), payer=keys[0], pre=pre[i])
+                    lost=round(-lost, 6), payer=keys[0], pre=pre[i], sig=oldest["signature"])
 
     def run(ws, label):
         todo = [w for w in ws if w not in F]

@@ -350,6 +350,13 @@ if [ "$1" = rug ]; then   # (Dec 5, the owner on a rug sniper's method: "be real
       if systemctl is-active --quiet rugsnipe-rugfund; then echo "STILL RUNNING: $(sudo tail -n 1 $RG/fund.err 2>/dev/null | cut -c1-160)"; exit 0; fi
       sudo tail -n 2 $RG/fund.err 2>/dev/null; sudo cat $RG/fund.txt 2>/dev/null || echo "not run yet: sss rug fund"; exit 0
     fi
+    if [ "$3" = stop ]; then sudo systemctl stop rugsnipe-rugfund; echo "stopped; what is fetched is kept: sss rug fund resumes"; exit 0; fi
+    if [ "$3" = why ]; then   # (why some dev wallets have no funder: the reasons, and a few to read on chain)
+      sudo python3 -I -c 'import collections,json,sys
+F=[json.loads(l) for l in open(sys.argv[1])]; c=collections.Counter("funder found" if r.get("src") else "busy (1,000+ transactions)" if r.get("busy") else r.get("why") or ("no account lost SOL (gain %s)" % ("+" if (r.get("gain") or 0) > 0 else "0 or -")) for r in F)
+print(len(F), "wallets:"); [print("  ", n, k) for k, n in c.most_common()]
+for r in [r for r in F if not r.get("src") and not r.get("busy")][:8]: print("  ", r)' $RG/fund.jsonl; exit 0
+    fi
     if [ "$3" = rank ]; then
       sudo DEVMAX="${DEVMAX:-10}" MINC="${MINC:-5}" HOPMAX="${HOPMAX:-3}" HUB="${HUB:-1000000}" nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/rugfund.py rank $RG ${4:-tp2/na150} | sudo tee $RG/fund.txt; exit 0
     fi
@@ -367,7 +374,7 @@ if [ "$1" = rug ]; then   # (Dec 5, the owner on a rug sniper's method: "be real
       echo "key saved and working"; [ "$3" = key ] && exit 0
     fi
     if systemctl is-active --quiet rugsnipe-rugfund; then echo "already running: sss rug fund show"; exit 1; fi
-    sudo systemd-run --unit=rugsnipe-rugfund --collect -q -p MemoryMax=8G -p Nice=19 /bin/bash -c 'RG=$1; S=$2; /opt/rugsnipe/rvenv/bin/python -I $S/rugfund.py fetch $RG 2> $RG/fund.err && /opt/rugsnipe/rvenv/bin/python -I $S/rugfund.py rank $RG > $RG/fund.txt 2>> $RG/fund.err' _ $RG $S || exit 1
+    sudo systemd-run --unit=rugsnipe-rugfund --collect -q -p MemoryMax=8G -p Nice=19 --setenv=AT_ONCE=${AT_ONCE:-24} --setenv=MAXPG=${MAXPG:-1} /bin/bash -c 'RG=$1; S=$2; /opt/rugsnipe/rvenv/bin/python -I $S/rugfund.py fetch $RG 2> $RG/fund.err && /opt/rugsnipe/rvenv/bin/python -I $S/rugfund.py rank $RG > $RG/fund.txt 2>> $RG/fund.err' _ $RG $S || exit 1
     echo "sss rug fund: in the background (resumes where it stopped); Ctrl+C stops watching only, then: sss rug fund show"
     sleep 5; while systemctl is-active --quiet rugsnipe-rugfund; do echo "$(date '+%H:%M') $(sudo tail -n 1 $RG/fund.err 2>/dev/null | cut -c1-160)"; sleep 60; done
     sudo tail -n 3 $RG/fund.err; sudo cat $RG/fund.txt; exit 0
