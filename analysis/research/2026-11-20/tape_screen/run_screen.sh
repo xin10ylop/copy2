@@ -347,6 +347,22 @@ if [ "$1" = qqq ]; then   # (Dec 5, the owner: "are you sure the live trades of 
     shift 2; W="$*"; [ -n "$W" ] || W="CNQQuavw:all HYEMVaWY:all FkCXpYrp:all 3SiQo8MJ:tok Ca1AgiyP:all EBkuFqMy:sol"
     sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/qqqfloats.py $FC $W 2>/dev/null | sudo tee $FC/qqqfloats.txt; exit 0
   fi
+  if [ "$2" = press ]; then   # (Dec 5, the owner on sell pressure: "should it be related to market cap, how many holders ... and different
+    # timers too, it starts after 30 sec"): every variant fixed before the run in place of the running rule, the deployed wallets' buys from
+    # the raw tape (qqqpress.py, two passes in the background, about 10 minutes); sss qqq press show, sss qqq press report (no tape read)
+    QP=$D/qqqpress; W="CNQQuavw:all:0.1:qqq HYEMVaWY:all:0.1:qqq FkCXpYrp:all:0.1:qqq Ca1AgiyP:all:0.1:qqq EBkuFqMy:sol:0.1:qqq 3SiQo8MJ:tok:0.1:own H9kuqGKN:tok:1.3:qqq"
+    if [ "$3" = show ]; then
+      if systemctl is-active --quiet rugsnipe-qqq; then echo "STILL RUNNING: $(sudo tail -n 1 $QP/press.err 2>/dev/null | cut -c1-90)"; exit 0; fi
+      sudo cat $QP/press.txt 2>/dev/null || echo "not run yet: sss qqq press"; sudo test -s $QP/press.txt || sudo tail -n 3 $QP/press.err 2>/dev/null; exit 0
+    fi
+    if [ "$3" = report ]; then sudo REPORT_ONLY=1 nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/qqqpress.py /var/lib/rugsnipe-tape $QP $W 2>/dev/null | sudo tee $QP/press.txt; exit 0; fi
+    for u in $U rugsnipe-units rugsnipe-rich rugsnipe-find rugsnipe-signals rugsnipe-qqq; do if systemctl is-active --quiet $u; then echo "$u is running: wait, then sss qqq press"; exit 1; fi; done
+    sudo mkdir -p $QP
+    sudo systemd-run --unit=rugsnipe-qqq --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c 'QP=$1; S=$2; shift 2; /opt/rugsnipe/rvenv/bin/python -I $S/qqqpress.py /var/lib/rugsnipe-tape $QP "$@" > $QP/press.txt 2> $QP/press.err' _ $QP $S $W || exit 1
+    echo "sss qqq press: in the background, about 10 minutes; Ctrl+C stops watching only, then: sss qqq press show"
+    sleep 5; while systemctl is-active --quiet rugsnipe-qqq; do echo "$(date '+%H:%M') $(sudo tail -n 1 $QP/press.err 2>/dev/null | cut -c1-90)"; sleep 30; done
+    sudo cat $QP/press.txt; sudo test -s $QP/press.txt || sudo tail -n 3 $QP/press.err; exit 0
+  fi
   if [ "$2" = exit ]; then   # (Dec 5, the owner: "what about the exit? ... one best for each no and pass on unseen": 192 exits for each
     # candidate from the raw tape, the best of each half scored on the other against qqq's exit, then the exit each wallet gets with
     # its days and its drawdown (the unit's stop); qqqexit.py, two passes in the background, about 10 minutes.
