@@ -173,7 +173,12 @@ An empty `TPS` had stopped every `sss qqq exit report` with its error hidden (`1
 you havent filtered by tokens yes?"): no; every test counted copies paid with any priced token.** With SOL, WBTC and SPCX buyable (the
 14-day by-token lines): p06 72 of 320 copies about +2.3 SOL (+6.93 in all), p03 86 of 118 about +1.9 (+3.56), p02 76 of 128 about +0.9
 (+3.05), p05 94 of 117 about +2.4 (+2.61), p07 136 of 160 about +2.1 (+2.79): about half the SOL; `REACH=1 sss qqq exit report ...`
-(`HELD=` the floats' first letters) prints the exact table. **NVDAx, hSOL and ANT (`ANTBTZQ1...`, Anthropic, Backpack) added at 0.5 SOL
+(`HELD=` the floats' first letters) prints the exact table. **WRONG, corrected the same morning:** route.rs also buys a coin paid with a token we hold
+no float of through that token's canonical PumpSwap pool against wrapped SOL or a float (graduated pump tokens: 9cRCn9rG, Ai66LHZG,
+PAID ...); USDC, the xStocks, PUMP, TTWO, GTA6, DoGE and SQQQ have no such pool. `sss qqq exit report`'s BY ROUTE (pools checked on
+chain, `pools.json`), 14 days, with the five floats WBTC, SPCX, NVDAx, hSOL, ANT: buyable (SOL + held + pool) p06 165 copies +6.06 SOL,
+p03 98 +3.83, p07 145 +3.33, p05 113 +2.53, p02 95 +1.88: +17.63 of the +18.94 on every copy; no route 227 copies +1.30 (p02 33 +1.16,
+mostly tokens it paid with once or twice). The pool hop's fee and impact are not charged in the replay. **NVDAx, hSOL and ANT (`ANTBTZQ1...`, Anthropic, Backpack) added at 0.5 SOL
 each** in p02-p07's floats and the timer's file (the owner: "add these"; the rule passes NVDAx only, on 5 copies in half 2).
 
 ## What this repo is
