@@ -254,7 +254,7 @@ print(f"\n   WHAT TO COPY, each wallet's buys by coin kind and by the size of IT
       f"half 1 | half 2. DROP = 10+ copies in each half and negative in both (as wallet 4's SOL coins and small buys); few = under 10 in a half.")
 print(f"   {'wallet':9s} {'coins':5s} | " + " | ".join(f"{(f'{lo:g}-{hi:g}' if hi < 1e8 else f'{lo:g}+'):^28s}" for lo, hi in BANDS) + f" | {'all sizes':^28s}")
 for w, v in B.items():
-    pick = RES[w][4] if w in RES else QQQ
+    pick = RES[w][4] if w in RES else spec(FIXX[w[:8]]) if w[:8] in FIXX else QQQ   # (a wallet with too few buys for the pick keeps its fixed exit: Dec 5, 3SiQo8MJ on Nov 25-27)
     for tokc, lab in ((False, "SOL"), (True, "token")):
         cells = []
         for lo, hi in BANDS + ((0.1, 1e9),):
