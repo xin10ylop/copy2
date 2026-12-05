@@ -44,7 +44,8 @@ if MODE == "fetch":
     lock = threading.Lock(); F = load(); out = open(FJ, "a"); stats = collections.Counter(); t0 = time.time()
     # (Dec 5, the first run: 8 then 24 calls at once stalled after the first 500 wallets: Helius refused calls over the plan's rate
     # (429) and each thread slept up to 30 s per refusal. Now the calls are spaced to RPS a second across the threads, a refusal
-    # waits a second and slows the pace, and the progress line counts the refusals.)
+    # waits a second and slows the pace a little (x1.1; x1.3 with a slow recovery left it at 3.5 calls a s on a 9-a-s plan), and the
+    # progress line counts the refusals.)
     pace = {"next": time.time(), "gap": 1.0 / RPS}
 
     def rpc(m, p):
@@ -56,7 +57,7 @@ if MODE == "fetch":
                 with urllib.request.urlopen(urllib.request.Request(URL, json.dumps({"jsonrpc": "2.0", "id": 1, "method": m, "params": p}).encode(),
                                                                     {"Content-Type": "application/json"}), timeout=60) as r: j = json.load(r)
                 if "result" in j:
-                    with lock: pace["gap"] = max(1.0 / RPS, pace["gap"] * 0.995)
+                    with lock: pace["gap"] = max(1.0 / RPS, pace["gap"] * 0.98)
                     return j["result"]
                 if (j.get("error") or {}).get("code") not in (429, -32429, -32005, -32603): raise RuntimeError(f"helius {m}: {str(j.get('error'))[:200]}")
                 code = 429
@@ -67,7 +68,7 @@ if MODE == "fetch":
             except (OSError, ValueError): code = "net"
             with lock:
                 stats[f"refused {code}"] += 1
-                if code == 429: pace["gap"] = min(pace["gap"] * 1.3, 5.0)
+                if code == 429: pace["gap"] = min(pace["gap"] * 1.1, 2.0)
             time.sleep(1 + random.random())
         raise RuntimeError(f"helius {m}: no answer after 40 tries")
 
