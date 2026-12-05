@@ -149,8 +149,18 @@ def root(c):
     return s
 
 
+EXN = list(D.get("exits") or sorted(C[0]["E1"]["res"]))
+# (Dec 5: rugexit.py's exits that follow the insiders' sale, merged into each coin's exits when OUT/ins.pkl is there)
+if os.path.exists(os.path.join(OUT, "ins.pkl")):
+    _I = pickle.load(open(os.path.join(OUT, "ins.pkl"), "rb"))
+    for c in CALL:
+        for lab in ("E0", "E1"):
+            r = _I["res"].get(c["mint"], {}).get(lab)
+            if c.get(lab) and r: c[lab]["res"].update(r)
+    CALL = [c for c in CALL if all(not c.get(lab) or len(c[lab]["res"]) > len(EXN) for lab in ("E0", "E1"))]
+    C = [c for c in C if all(not c.get(lab) or len(c[lab]["res"]) > len(EXN) for lab in ("E0", "E1"))]
+    EXN += _I["exits"]; del _I
 val = lambda c, lab, ex=EX: c[lab]["res"][ex][0] if c.get(lab) else None
-EXN = D.get("exits") or sorted(C[0]["E1"]["res"])
 nf2 = collections.Counter(root(c) for c in C)
 print(f"FUNDING TRACKING (rugs.py's regular coins, dev wallets of at most {DEVMAX} coins, Mayhem coins out): {len(C):,} coins whose dev's funder is known "
       f"({len({DV(c) for c in C}):,} dev wallets), {utc(DAYS[0])} to {utc(DAYS[-1])}; exit {EX}, 0.25 SOL a copy.")

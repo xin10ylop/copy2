@@ -383,6 +383,18 @@ for r in [r for r in F if not r.get("src") and not r.get("busy")][:8]: print("  
     sleep 5; while systemctl is-active --quiet rugsnipe-rugfund; do echo "$(date '+%H:%M') $(sudo tail -n 1 $RG/fund.err 2>/dev/null | cut -c1-160)"; sleep 60; done
     sudo tail -n 3 $RG/fund.err; sudo cat $RG/fund.txt; exit 0
   fi
+  if [ "$2" = exit ]; then   # (rugexit.py: the exit that follows the insiders' sale, every regular coin, in the background ~30-40 min; runs beside the fund fetch)
+    sudo test -s $RG/coins.pkl || { echo "no coins yet: sss rug (once)"; exit 1; }
+    if [ "$3" = show ]; then
+      if systemctl is-active --quiet rugsnipe-rugexit; then echo "STILL RUNNING: $(sudo tail -n 1 $RG/exit.err 2>/dev/null | cut -c1-120)"; exit 0; fi
+      sudo cat $RG/exit.txt 2>/dev/null || echo "not run yet: sss rug exit"; sudo tail -n 2 $RG/exit.err 2>/dev/null; exit 0
+    fi
+    if systemctl is-active --quiet rugsnipe-rugexit; then echo "already running: sss rug exit show"; exit 1; fi
+    sudo systemd-run --unit=rugsnipe-rugexit --collect -q -p MemoryMax=10G -p Nice=19 /bin/bash -c 'RG=$1; S=$2; /opt/rugsnipe/rvenv/bin/python -I $S/rugexit.py /var/lib/rugsnipe-tape $RG > $RG/exit.txt 2> $RG/exit.err' _ $RG $S || exit 1
+    echo "sss rug exit: in the background, about 30-40 minutes; Ctrl+C stops watching only, then: sss rug exit show"
+    sleep 5; while systemctl is-active --quiet rugsnipe-rugexit; do echo "$(date '+%H:%M') $(sudo tail -n 1 $RG/exit.err 2>/dev/null | cut -c1-120)"; sleep 60; done
+    sudo cat $RG/exit.txt; sudo tail -n 3 $RG/exit.err; exit 0
+  fi
   if [ "$2" = rank ]; then
     sudo test -s $RG/coins.pkl || { echo "no coins yet: sss rug (once)"; exit 1; }
     sudo MINREF="${MINREF:-4}" MINC="${MINC:-5}" MAXREF="${MAXREF:-60}" MAXDAY="${MAXDAY:-10}" NBX="${NBX:-1.5}" FP="${FP:-0.01}" MINPAIR="${MINPAIR:-3}" MAXSET="${MAXSET:-200}" DEVMAX="${DEVMAX:-10}" nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/rugrank.py $RG ${3:-tp2/na150} | sudo tee $RG/rank.txt; exit 0
