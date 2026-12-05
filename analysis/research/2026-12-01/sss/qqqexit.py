@@ -273,6 +273,7 @@ HELD = set(os.environ.get("HELD", "3NZ9JMVB,pumpCmXq,SPCXxcqX").split(","))
 if any(len(x) > 5 for v in B.values() for x in v):
     print(f"\n   BY THE TOKEN ITS BUY WAS PAID WITH, each wallet's copies in its unit's slice, on the exit it gets, {ST:g} SOL a copy, a full slot late: "
           f"copies, mean % a copy half 1 | half 2, SOL. held = a float the units hold now ({', '.join(SYMS.get(h, h) for h in sorted(HELD))}); the others cannot be bought.")
+    TOK = collections.defaultdict(list)
     for w, v in B.items():
         kind = WANT.get(w[:8], "all"); ms = 1.3 if w == W4 else MINS.get(w[:8], 0.1); pick = RES[w][4] if w in RES else spec(FIXX[w[:8]]) if w[:8] in FIXX else QQQ
         L = [x for x in v if len(x) > 5 and (kind == "all" or x[1] == (kind == "tok")) and x[2] >= ms - 1e-9]
@@ -285,6 +286,16 @@ if any(len(x) > 5 for v in B.values() for x in v):
             lab = "SOL" if q == "SOL" else SYMS.get(q[:8], q[:8]) + (" held" if q[:8] in HELD else "")
             cells.append(f"{lab} {len(X)}: {(np.mean(a) * 100 if a else float('nan')):+.1f} | {(np.mean(b) * 100 if b else float('nan')):+.1f}% {sum(a + b) * ST:+.2f}")
         print(f"   {w[:8]:9s} {kind:3s} | " + "   ".join(cells[:8]) + ("   <- wallet 4" if w == W4 else ""))
+        if w != W4:
+            for q, X in G.items(): TOK[q] += [(x[0], x[3][pick]) for x in X]
+    print(f"\n   THE FLOATS, all the listed wallets but wallet 4 together, by THE FIXED SETUP's rule (a float is dropped when its copies lose in both "
+          f"halves on 10+ copies each, added only when positive in both with 20+ copies): copies half 1 + half 2, mean % a copy half 1 | half 2, SOL at {ST:g}")
+    for q, X in sorted(TOK.items(), key=lambda kv: -len(kv[1])):
+        if q == "SOL" or len(X) < 5: continue
+        a = [r for t, r in X if t < TM]; b = [r for t, r in X if t >= TM]; ma = np.mean(a) if a else float("nan"); mb = np.mean(b) if b else float("nan")
+        held = q[:8] in HELD
+        v_ = ("DROP" if min(len(a), len(b)) >= 10 and ma < 0 and mb < 0 else "keep" if min(len(a), len(b)) >= 10 else "keep (few)") if held else ("ADD" if len(X) >= 20 and a and b and ma > 0 and mb > 0 else "no")
+        print(f"      {SYMS.get(q[:8], q[:8]):9s} {'held' if held else 'not held':8s} {len(a):4d} + {len(b):<4d} {ma * 100:+6.1f} | {mb * 100:+6.1f}%  {sum(a + b) * ST:+6.2f} SOL   {v_}")
     CO = [c for c in os.environ.get("COINS", "").split(",") if c]
     if CO:
         print(f"\n   THE COINS NAMED (COINS=...), each copy on its wallet's exit, {ST:g} SOL a copy, a full slot late:")
