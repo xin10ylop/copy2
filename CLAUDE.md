@@ -138,6 +138,13 @@ in its slot, sent in 12 ms, landed one slot later at 1.000x the test's entry (th
 -0.0634 SOL: landing as measured. **The six at 0.5 SOL on the tape as they run** (`STAKE=0.5 sss qqq exit report ...`, before the
 size revert): 3SiQo8MJ +14.00 (drawdown -2.46), CNQQuavw +6.10 (-1.08), EBkuFqMy +5.83 (-2.57), FkCXpYrp +5.22 (-1.63), Ca1AgiyP
 +5.11 (-2.03), HYEMVaWY +5.05 (-1.74); all six +41.31 SOL in 14 days; wallet 4 the same way +3.55 (-3.01).
+**The take profit, one value at a time** (the owner: "if a safer take profit is ... very close to 4, isnt it better?"; `TPS=2,2.5,2.75,3,
+3.25,3.5,4,5,none STAKE=0.5 sss qqq exit ...`, each wallet on its own exit with only the take profit changed, the six as one running
+total, half 1 | half 2 | drawdown): 2x +11.28 | +10.24 | -3.14, 2.5x +17.09 | +15.50 | -3.34, 3x +21.03 | +17.41 | -2.80, 3.25x +20.15 |
++19.20 | -2.63, 3.5x +19.97 | +19.81 | -2.72, **4x +21.49 | +20.82 | -2.72**, 5x +20.79 | +23.92 | -3.45, none +20.25 | +25.14 | -3.45.
+Nothing under 4x makes more in either half, and the drawdown hardly moves (-2.63 at best): a lower take profit is less money and no
+safer. 5x / none win half 2 and lose half 1, with a deeper drawdown. Kept: 4x (3SiQo8MJ none). `rugsnipe-slot` now also empties a
+swapped slot's book (`2ad54ea`): the old wallet's closes of the UTC day had shown in the new one's `pnl` today and daily stop.
 
 ## What this repo is
 
