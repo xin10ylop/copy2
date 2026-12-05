@@ -332,7 +332,7 @@ if [ "$1" = rug ]; then   # (Dec 5, the owner on a rug sniper's method: "be real
   fi
   if [ "$2" = rank ]; then
     sudo test -s $RG/coins.pkl || { echo "no coins yet: sss rug (once)"; exit 1; }
-    sudo MINREF="${MINREF:-4}" MINC="${MINC:-5}" nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/rugrank.py $RG ${3:-tp2/na150} | sudo tee $RG/rank.txt; exit 0
+    sudo MINREF="${MINREF:-4}" MINC="${MINC:-5}" MAXREF="${MAXREF:-60}" MAXDAY="${MAXDAY:-10}" NBX="${NBX:-1.5}" FP="${FP:-0.01}" nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/rugrank.py $RG ${3:-tp2/na150} | sudo tee $RG/rank.txt; exit 0
   fi
   if systemctl is-active --quiet rugsnipe-rug; then echo "already running: sss rug show"; exit 1; fi
   sudo mkdir -p $RG

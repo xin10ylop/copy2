@@ -17,6 +17,10 @@ import numpy as np
 OUT = sys.argv[1]; EX = sys.argv[2] if len(sys.argv) > 2 else "tp2/na150"
 D = pickle.load(open(os.path.join(OUT, "coins.pkl"), "rb")); C = D["coins"]; W = D["wallet"]; NB = D["nbuys"]
 MINREF = int(os.environ.get("MINREF", 4)); MINC = int(os.environ.get("MINC", 5)); ST = 0.25
+# (Dec 5, the first run: 40 a day and 3x its early buys let public sniper bots through, and they glued 375,240 coins into one
+# "operator". His reference wallets buy ~20-30 times a WEEK: at most MAXREF early coins on the whole tape, MAXDAY a day, and nearly
+# nothing else, NBX x its early buys)
+MAXREF = int(os.environ.get("MAXREF", 60)); MAXDAY = float(os.environ.get("MAXDAY", 10)); NBX = float(os.environ.get("NBX", 1.5))
 day = lambda t: int(t // 86400); utc = lambda d: dt.datetime.fromtimestamp(d * 86400, dt.timezone.utc).strftime("%b %d")
 for c in C: c["day"] = day(c["ts"])
 DAYS = sorted({c["day"] for c in C})
@@ -33,10 +37,10 @@ REF = {}
 for u, L in EC.items():
     if len(L) < MINREF or u in CRE: continue
     nd = len({C[i]["day"] for i, *_ in L}); nb = NB.get(u, len(L))
-    if len(L) / nd > 40 or nb > 3 * len(L): continue
+    if len(L) / nd > MAXDAY or len(L) > MAXREF or nb > NBX * len(L): continue
     ms = np.array([x[3] for x in L]); REF[u] = dict(n=len(L), nb=nb, days=nd, m_med=float(np.median(ms)), m_iqr=float(np.subtract(*np.percentile(ms, [75, 25]))),
                                                      dt_med=float(np.median([x[2] for x in L])), sol_med=float(np.median([x[4] for x in L])))
-print(f"\n   1. REFERENCE WALLETS: {len(REF):,} wallets bought {MINREF}+ coins in their first 15 s, at most 40 such coins a day, and little else "
+print(f"\n   1. REFERENCE WALLETS: {len(REF):,} wallets bought {MINREF}-{MAXREF} coins in their first 15 s, at most {MAXDAY:g} a day, and at most {NBX:g}x that in all "
       f"(of {len(EC):,} early buyers).")
 
 # 2. operators: union-find over coins by shared reference wallets and creators
@@ -93,6 +97,42 @@ for lab in ("E0", "E1"):
                 tot += s_; up += s_ > 0; nd += 1; ncp += n_; per.append(s_)
             for k, v in today.items(): past[k] += v
         print(f"      {lab} top {str(N):9s}: {tot:+8.2f} SOL on {ncp:5d} copies, {up} of {nd} days up; by day " + " ".join(f"{x:+.2f}" for x in per))
+
+# 3b. the fingerprint AT THE CREATE (his "empreinte"; the first run showed one: 30-100 coins a day with a dev buy of exactly 1.40 / 1.43
+# SOL and 2 bundle buys): coins grouped by the dev buy to FP SOL and the create slot's other buys (capped at 5). Our bot sees both in
+# the create transaction itself, so no upper bound here: each day the groups with MINC+ coins before it, ranked by their mean before
+# it, the top N traded on every coin of that group that day.
+FP = float(os.environ.get("FP", 0.01))
+fkey = lambda c: (round(c["dev_sol"] / FP) * FP, min(c["b0_n"], 5))
+print(f"\n   3b. THE FINGERPRINT AT THE CREATE: coins grouped by the dev buy (to {FP:g} SOL) and the create slot's other buys (capped at 5); "
+      f"each day the groups with {MINC}+ coins before it, ranked by their mean before it, the top N trade every coin of theirs that day:")
+for lab in ("E0", "E1"):
+    BYD = collections.defaultdict(lambda: collections.defaultdict(list))
+    for c in C:
+        v = val(c, lab)
+        if v is not None and c["dev_sol"] > 0.05: BYD[c["day"]][fkey(c)].append(v)
+    for N in (5, 10, 20, "random 10"):
+        tot = 0.0; up = 0; nd = 0; ncp = 0; per = []; past = collections.defaultdict(list); used = collections.Counter()
+        for d in DAYS:
+            today = BYD.get(d, {})
+            if d >= DAYS[3]:
+                elig = [k for k, v in past.items() if len(v) >= MINC]
+                pick = random.sample(elig, min(10, len(elig))) if N == "random 10" else sorted(elig, key=lambda k: -np.mean(past[k]))[:N]
+                s_ = sum(sum(today.get(k, [])) for k in pick) * ST; n_ = sum(len(today.get(k, [])) for k in pick)
+                for k in pick: used[k] += len(today.get(k, []))
+                tot += s_; up += s_ > 0; nd += 1; ncp += n_; per.append(s_)
+            for k, v in today.items(): past[k] += v
+        top = ", ".join(f"{k[0]:g} SOL/{k[1]} ({n})" for k, n in used.most_common(4) if n)
+        print(f"      {lab} top {str(N):9s}: {tot:+8.2f} SOL on {ncp:5d} copies, {up} of {nd} days up; by day " + " ".join(f"{x:+.2f}" for x in per)
+              + (f"   most traded: {top}" if top and N != "random 10" else ""))
+BIG = collections.defaultdict(list)
+for c in C:
+    if c["dev_sol"] > 0.05: BIG[fkey(c)].append(c)
+print("      the busiest fingerprints on all days (dev buy SOL / bundle buys: coins, days, E0 | E1 % a copy, 2x+ after E1):")
+for k, cs in sorted(BIG.items(), key=lambda kv: -len(kv[1]))[:15]:
+    e0 = [val(c, "E0") for c in cs if c.get("E0")]; e1 = [val(c, "E1") for c in cs if c.get("E1")]
+    print(f"         {k[0]:6.2f} / {k[1]}: {len(cs):6,} coins, {len({c['day'] for c in cs}):2d} days, {np.mean(e0) * 100:+6.1f} | {np.mean(e1) * 100:+6.1f}%, "
+          f"{np.mean([c['E1']['ath'] >= 2 for c in cs if c.get('E1')]) * 100:4.0f}%")
 
 # 4. known at the create
 print(f"\n   4. KNOWN AT THE CREATE, no funding data:")
