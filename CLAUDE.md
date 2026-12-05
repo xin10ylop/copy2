@@ -202,7 +202,7 @@ after the entry 0.91-1.00x, none under -30%) but those coins hardly move (1-8% r
 ones with 3+ buys in the create slot, and those buyers dump under our entry (losers -35% to -63%). The best fingerprint family, dev buy
 3.36-3.49 SOL with 5+ bundle buys (5,597 coins, 24-29% reach 2x): -1.1% to +2.1% a copy at E1. Operators ranked on the days before
 (section 3): negative at E0 and E1; his operators (3c): +1.44 / +0.32 SOL at E0 (top 5 / 20, 46 / 161 copies), E1 negative, random -3.6
-to -6.9; creators whose earlier coins won: -3% to -6%. Verdict: no edge his method can be automated into on this tape; not deployed.
+to -6.9; creators whose earlier coins won: -3% to -6%. **The last tests (`73d6e10`, timers 5-60 s and take profits 1.2-1.5x added):** "if it does not pump we only lose fees" holds only on coins nobody else bought in the create slot, and those hardly pump: dev buy under 0.5 SOL, empty create slot, E0, -0.7% to -3.4% a copy on 43,000+ coins at tp 2x, tp 3x and no take profit alike (1% reach 2x); blind, every exit negative (best t5s -3.3% E0, -4.6% E1); the 3.4 SOL / 5+ bundle family (5,909 coins): best +0.2% E0, -0.5% E1, no exit positive in both halves at E1, selling within 5-30 s worse than tp 2x, the walk-forward exit -14.96 SOL E0 / -23.83 E1; operators ranked on the days before (section 3) negative on every line now; his operators (3c) at E1 on their own exit +1.30 / +0.61 SOL (top 5 / 20, 31 / 219 copies, 4-5 of 12 days up). Verdict: no edge his method can be automated into on this tape; not deployed.
 
 ## What this repo is
 
