@@ -343,7 +343,7 @@ if [ "$1" = rug ]; then   # (Dec 5, the owner on a rug sniper's method: "be real
     sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/rugdiag.py $RG ${3:-tp2/na150}; exit 0
   fi
   if [ "$2" = fund ]; then   # (rugfund.py: his FUNDING TRACKING; each dev wallet's funder from Helius, then the rolling test on the funders.
-    # The key: once, `read -rs K; echo "$K" | sudo tee /var/lib/rugsnipe-screen/rugs/.helius_url >/dev/null; sudo chmod 600 /var/lib/rugsnipe-screen/rugs/.helius_url`
+    # The key: sss rug fund asks for it when the box has none that works (sss rug fund key = replace it)
     # sss rug fund = fetch in the background (resumes), then rank; sss rug fund show = progress or the result; sss rug fund rank [EXIT] = rank on what is cached)
     sudo test -s $RG/coins.pkl || { echo "no coins yet: sss rug (once)"; exit 1; }
     if [ "$3" = show ]; then
@@ -353,7 +353,17 @@ if [ "$1" = rug ]; then   # (Dec 5, the owner on a rug sniper's method: "be real
     if [ "$3" = rank ]; then
       sudo DEVMAX="${DEVMAX:-10}" MINC="${MINC:-5}" HOPMAX="${HOPMAX:-3}" HUB="${HUB:-1000000}" nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/rugfund.py rank $RG ${4:-tp2/na150} | sudo tee $RG/fund.txt; exit 0
     fi
-    sudo test -s $RG/.helius_url || { echo "no Helius key on the box: read -rs K; echo \"\$K\" | sudo tee $RG/.helius_url >/dev/null; sudo chmod 600 $RG/.helius_url"; exit 1; }
+    # the key: asked here when the box has none that works (or `sss rug fund key` to replace it), checked with one call, never printed
+    keyok() { sudo test -s $RG/.helius_url && sudo cat $RG/.helius_url | grep -q '^https://' && curl -s -m 20 -X POST -H 'Content-Type: application/json' \
+              -d '{"jsonrpc":"2.0","id":1,"method":"getSlot"}' "$(sudo cat $RG/.helius_url)" | grep -q '"result"'; }
+    if [ "$3" = key ] || ! keyok; then
+      echo "The Helius key: paste the full Helius URL (it starts with https://) and press Enter. Nothing shows while you paste."
+      read -rs K < /dev/tty; echo
+      case "$K" in https://*) ;; *) echo "That is not a URL starting with https:// . Nothing saved. Run sss rug fund again."; exit 1;; esac
+      printf '%s\n' "$K" | sudo tee $RG/.helius_url >/dev/null; sudo chmod 600 $RG/.helius_url; unset K
+      keyok || { echo "Helius did not answer with that key (wrong, or out of credits). Run sss rug fund again to paste another."; exit 1; }
+      echo "key saved and working"; [ "$3" = key ] && exit 0
+    fi
     if systemctl is-active --quiet rugsnipe-rugfund; then echo "already running: sss rug fund show"; exit 1; fi
     sudo systemd-run --unit=rugsnipe-rugfund --collect -q -p MemoryMax=8G -p Nice=19 /bin/bash -c 'RG=$1; S=$2; /opt/rugsnipe/rvenv/bin/python -I $S/rugfund.py fetch $RG 2> $RG/fund.err && /opt/rugsnipe/rvenv/bin/python -I $S/rugfund.py rank $RG > $RG/fund.txt 2>> $RG/fund.err' _ $RG $S || exit 1
     echo "sss rug fund: in the background (resumes where it stopped); Ctrl+C stops watching only, then: sss rug fund show"
