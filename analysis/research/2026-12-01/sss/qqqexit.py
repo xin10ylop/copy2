@@ -29,7 +29,7 @@ MINS = {a.split(":")[0]: float(a.split(":")[2]) for a in sys.argv[3:] if len(a.s
 FIXX = {a.split(":")[0]: a.split(":")[3] for a in sys.argv[3:] if len(a.split(":")) > 3 and a.split(":")[3]}
 EARLY, EARLY_PX, PMAX, FEES, ST, INF = (30, 290), 1.5, 1.5, 0.013, float(os.environ.get("STAKE", 0.25)), float("inf")
 # (TPS=2,2.5,...,none: the take profits tried, Dec 5, the owner: "if a safer take profit is ... very close to 4, isnt it better? ... lets test")
-TPS = [None if x.strip() == "none" else float(x) for x in os.environ.get("TPS", "2,3,4,none").split(",")]
+TPS = [None if x.strip() == "none" else float(x) for x in (os.environ.get("TPS") or "2,3,4,none").split(",")]
 if 4.0 not in TPS or None not in TPS: sys.exit("TPS must hold 4 (qqq's take profit) and none")
 TMS, STS, PRS, TRS, ITS = [300, 600, 1200], [None, 180], [None, (5, 60, 30)], [None, (1.5, 0.4)], [False, True]
 GRID = list(itertools.product(range(len(TPS)), range(3), range(2), range(2), range(2), range(2))); QQQ = GRID.index((TPS.index(4.0), 1, 1, 1, 1, 1))
