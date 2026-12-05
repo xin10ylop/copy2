@@ -315,6 +315,12 @@ json.dump(M, open(os.path.join(sys.argv[3], \"parts.json\"), \"w\"))" $RD/rich_t
   sudo cat $FD/find.txt
   exit 0
 fi
+if [ "$1" = replay ]; then   # (Dec 5, the owner on ppp and kkk: "our live trades of them match the tape? ... at our exit now, how would it
+  # have changed": a unit's real trades on the raw tape, its own exit replayed and another one; unittrades.py, one tape read, minutes)
+  # sss replay UNIT 'EXIT' [UNIT 'EXIT' ...]   e.g. sss replay long-3si 'tp=none,hold=300,early=30:290:1.5' long-cnq qqq
+  shift; [ $# -ge 2 ] || { echo "sss replay UNIT 'EXIT' ... (EXIT = qqq, or tp=none,hold=300,early=30:290:1.5 ...)"; exit 1; }
+  sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-12-01/sss/unittrades.py /var/lib/rugsnipe-tape /etc/rugsnipe "$@" | sudo tee $D/replay.txt; exit 0
+fi
 if [ "$1" = qqq ]; then   # (Dec 5, the owner: "are you sure the live trades of qqq are the same on the tape? ... see how he trades to
   # be able to find similar wallets": wallet 4 as the ruler, its style, the wallets that trade or score like it (qqqlike.py on sss find
   # clean's saved copies), then qqq's every real trade against the tape (land.py on the part holding wallet 4); in the background)
