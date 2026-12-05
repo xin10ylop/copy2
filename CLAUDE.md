@@ -144,7 +144,15 @@ total, half 1 | half 2 | drawdown): 2x +11.28 | +10.24 | -3.14, 2.5x +17.09 | +1
 +19.20 | -2.63, 3.5x +19.97 | +19.81 | -2.72, **4x +21.49 | +20.82 | -2.72**, 5x +20.79 | +23.92 | -3.45, none +20.25 | +25.14 | -3.45.
 Nothing under 4x makes more in either half, and the drawdown hardly moves (-2.63 at best): a lower take profit is less money and no
 safer. 5x / none win half 2 and lose half 1, with a deeper drawdown. Kept: 4x (3SiQo8MJ none). `rugsnipe-slot` now also empties a
-swapped slot's book (`2ad54ea`): the old wallet's closes of the UTC day had shown in the new one's `pnl` today and daily stop.
+swapped slot's book (`2ad54ea`): the old wallet's closes of the UTC day had shown in the new one's `pnl` today and daily stop. **Sell pressure, its variants** (`sss qqq press`, `qqqpress.py`; the owner: "should it be related to market cap, how many
+holders ... it starts after 30 sec, maybe its late"): the five on qqq's exit, 673 copies a full slot late, 0.25 SOL, half 1 | half 2 |
+drawdown: the running rule (5 net sells in 60 s from 30 s) +6.45 | +8.41 | -1.24, none +6.27 | +7.54 | -1.44, from 0 s +6.58 | +6.66 |
+-0.93, from 60 s +6.97 | +8.65 | -1.18 (better in both halves but its neighbours are not: luck by the rule), SOL-weighted (3% of the
+curve) +2.83 | +2.08, distinct sellers, share of trades, snipers, creator: none better in both. Kept as it runs; 3SiQo8MJ stays without.
+**ppp's 45 real trades (Nov 25-27) replayed** (`sss replay long-3si`, `unittrades.py`): live (tp 2x / 120 s / pressure) -0.60 SOL,
+p06's exit now -0.82, qqq's -1.10. All of 3SiQo8MJ's token buys of those days on the tape (`FROM=2026-11-25 TO=2026-11-27 sss qqq
+exit report`, p06's exit): 60 copies +0.04 SOL at 0.25 (Nov 25 -0.39, Nov 26-27 +0.43; qqq's exit -7.5% | -3.8% a copy): the wallet
+was flat those days and live's set was worse; three days decide nothing, p06 unchanged.
 
 ## What this repo is
 
