@@ -161,6 +161,15 @@ wallet 4 as qqq copies it +5.81 on 324 (5 of 8). No total stop would have been h
 week: their SOL came through two pass-through wallets from what look like exchange wallets, and those paid no other wallet in the
 pause (FkCXpYrp quiet Nov 14-22, Ca1AgiyP Nov 11-24): no second wallet found. This tape is not checked against live trades yet (qqq ran
 live those days).
+**Dec 5 morning: p08 (EBkuFqMy) stopped with a KILL file** (the owner: "remove p08 i feel its bad no?": the weakest on the week before
+the tape, -0.91 SOL, 1 of 8 days up; 1 live trade -0.0658). Running: p02, p03, p05, p06, p07. **`sss exec 4`**: the bots skip nothing;
+the wallets made 8 buys in the first 3 hours (UTC night), 6 bought, 2 of p06's paid with tokens we hold no float of (USDC zvd7c3zM,
+AMZNx BvAXUsxA; replayed -11.4% / -23.7%). **The floats by the token paid with** (`qqqexit.py` now keeps each copy's token and coin;
+`COINS=` prints named coins; THE FLOATS: the five live wallets together, 14 days, half 1 + half 2 copies, % a copy): **PUMP 50 + 23, -5.0
+| -2.7, -0.78 SOL: DROP, removed and sold**; SPCX 23 + 31, -6.2 | +28.8, kept; WBTC 8 + 30, +4.2 | +11.4, kept; NVDAx 56 + 5, +16.4 |
++43.5 (ADD by the total count, but 5 copies in half 2, HYEMVaWY's runners, and Jupiter refused its sale on Dec 3: not added); hSOL 31 +
+9, +16.5 | -1.5 and TTWO 23 + 1, +8.1 | -9.3: no (TTWO was +2.58 SOL on 183 of 3SiQo8MJ's copies the week before the tape, faded since).
+An empty `TPS` had stopped every `sss qqq exit report` with its error hidden (`1106bc3`).
 
 ## What this repo is
 
