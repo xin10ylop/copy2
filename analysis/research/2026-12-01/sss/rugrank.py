@@ -43,7 +43,30 @@ for u, L in EC.items():
 print(f"\n   1. REFERENCE WALLETS: {len(REF):,} wallets bought {MINREF}-{MAXREF} coins in their first 15 s, at most {MAXDAY:g} a day, and at most {NBX:g}x that in all "
       f"(of {len(EC):,} early buyers).")
 
-# 2. operators: union-find over coins by shared reference wallets and creators
+# 2. operators. (Dec 5, the second run: reference wallets linked one by one still chained 257,953 coins into one group, A with B, B
+# with C. An operator's pump wallets buy his coins TOGETHER: two reference wallets are the same operator's only when they bought MINPAIR+
+# coins together in their first 15 s; the wallets joined by such pairs are an operator's wallet set (sets of over MAXSET wallets are
+# a sniper network, dropped); a coin is the operator's when 2+ of its early buyers are in his set; and a creator's coins are one.)
+import itertools
+MINPAIR = int(os.environ.get("MINPAIR", 3)); MAXSET = int(os.environ.get("MAXSET", 200))
+PC = collections.Counter()
+for c in C:
+    rs = sorted(u for u in c["early"] if u in REF)
+    if 2 <= len(rs) <= 25: PC.update(itertools.combinations(rs, 2))
+wp = {u: u for u in REF}
+def wf(a):
+    while wp[a] != a: wp[a] = wp[wp[a]]; a = wp[a]
+    return a
+for (a, b), k in PC.items():
+    if k >= MINPAIR: wp[wf(a)] = wf(b)
+SETS = collections.defaultdict(set)
+for u in REF: SETS[wf(u)].add(u)
+SETS = {k: v for k, v in SETS.items() if len(v) >= 2}
+big = {k for k, v in SETS.items() if len(v) > MAXSET}
+OPW = {u: k for k, v in SETS.items() if k not in big for u in v}
+print(f"      wallet pairs that bought {MINPAIR}+ coins together: {sum(1 for k in PC.values() if k >= MINPAIR):,}; operator wallet sets: "
+      f"{len(SETS) - len(big):,} (2-{MAXSET} wallets; {len(big)} larger sets dropped as sniper networks, "
+      f"{sum(len(SETS[k]) for k in big):,} wallets); the largest kept: {sorted((len(v) for k, v in SETS.items() if k not in big), reverse=True)[:8]}")
 par = list(range(len(C)))
 def find(a):
     while par[a] != a: par[a] = par[par[a]]; a = par[a]
@@ -51,7 +74,9 @@ def find(a):
 def union(a, b): par[find(a)] = find(b)
 first = {}
 for i, c in enumerate(C):
-    for key in [("c", c["cid"])] + [("r", u) for u in c["early"] if u in REF]:
+    ops = collections.Counter(OPW[u] for u in c["early"] if u in OPW)
+    keys = [("c", c["cid"])] + [("o", k) for k, n in ops.items() if n >= 2]
+    for key in keys:
         if key in first: union(i, first[key])
         else: first[key] = i
 G = collections.defaultdict(list)
@@ -64,7 +89,7 @@ print(f"\n   2. OPERATORS (coins linked by a reference wallet or a creator; {MIN
 print(f"      {'coins':>5s} {'days':>4s} {'devs':>5s} {'refs':>4s} | {'dev buy SOL':>11s} {'bundle':>6s} | {'E0 % a copy':>11s} {'SOL':>6s} | {'E1 % a copy':>11s} {'SOL':>6s} | {'2x+ after E1':>12s}")
 for ix in sorted(OPS, key=len, reverse=True)[:25]:
     cs = [C[i] for i in ix]; e0 = stat(ix, "E0"); e1 = stat(ix, "E1")
-    refs = {u for c in cs for u in c["early"] if u in REF}
+    refs = {u for c in cs for u in c["early"] if u in OPW}
     print(f"      {len(ix):5d} {len({c['day'] for c in cs}):4d} {len({c['cid'] for c in cs}):5d} {len(refs):4d} | {np.median([c['dev_sol'] for c in cs]):11.2f} "
           f"{np.median([c['b0_n'] for c in cs]):6.0f} | {e0[0] * 100:+10.1f}% {e0[2]:+6.2f} | {e1[0] * 100:+10.1f}% {e1[2]:+6.2f} | "
           f"{np.mean([c['E1']['ath'] >= 2 for c in cs if c.get('E1')]) * 100:11.0f}%")
@@ -154,7 +179,7 @@ print("      by the dev buy's size (SOL), every coin:  " + "   ".join(
 # 5. the best operators' reference wallets
 print(f"\n   5. THE BEST OPERATORS on all days (E1 mean, {MINC}+ coins), their reference wallets (copy test: sss qqq exit WALLET8:all):")
 for ix in sorted(OPS, key=lambda ix: -stat(ix, "E1")[0])[:10]:
-    cs = [C[i] for i in ix]; refs = collections.Counter(u for c in cs for u in c["early"] if u in REF)
+    cs = [C[i] for i in ix]; refs = collections.Counter(u for c in cs for u in c["early"] if u in OPW)
     e1 = stat(ix, "E1")
     print(f"      {len(ix):4d} coins, {len({c['day'] for c in cs})} days, E1 {e1[0] * 100:+.1f}% a copy ({e1[2]:+.2f} SOL), dev buy {np.median([c['dev_sol'] for c in cs]):.2f} SOL: "
           + ", ".join(f"{W[u][:8]} ({n} coins, {REF[u]['nb']} buys on the tape, entry {REF[u]['m_med']:.2f}x the dev's)" for u, n in refs.most_common(3)))
