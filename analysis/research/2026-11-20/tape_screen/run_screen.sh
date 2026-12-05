@@ -321,6 +321,26 @@ if [ "$1" = replay ]; then   # (Dec 5, the owner on ppp and kkk: "our live trade
   shift; [ $# -ge 2 ] || { echo "sss replay UNIT 'EXIT' ... (EXIT = qqq, or tp=none,hold=300,early=30:290:1.5 ...)"; exit 1; }
   sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I ~ops/rugsnipe/analysis/research/2026-12-01/sss/unittrades.py /var/lib/rugsnipe-tape /etc/rugsnipe "$@" | sudo tee $D/replay.txt; exit 0
 fi
+if [ "$1" = rug ]; then   # (Dec 5, the owner on a rug sniper's method: "be really smart ... know exactly where to test ... we have the tape"):
+  # every SOL-priced create on the tape, its dev buy, bundle, first 15 s of buyers and a 0.25 SOL snipe at block 0 (E0) and a slot late
+  # (E1) under fixed exits (rugs.py, one pass in the background, about 20-40 minutes), then the operators and the rolling test (rugrank.py,
+  # seconds, again with `sss rug rank [EXIT]`). sss rug show = the last result.
+  S=~ops/rugsnipe/analysis/research/2026-12-01/sss; RG=$D/rugs
+  if [ "$2" = show ]; then
+    if systemctl is-active --quiet rugsnipe-rug; then echo "STILL RUNNING: $(sudo tail -n 1 $RG/rugs.err 2>/dev/null | cut -c1-100)"; exit 0; fi
+    sudo cat $RG/rugs.txt $RG/rank.txt 2>/dev/null || echo "not run yet: sss rug"; exit 0
+  fi
+  if [ "$2" = rank ]; then
+    sudo test -s $RG/coins.pkl || { echo "no coins yet: sss rug (once)"; exit 1; }
+    sudo MINREF="${MINREF:-4}" MINC="${MINC:-5}" nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/rugrank.py $RG ${3:-tp2/na150} | sudo tee $RG/rank.txt; exit 0
+  fi
+  if systemctl is-active --quiet rugsnipe-rug; then echo "already running: sss rug show"; exit 1; fi
+  sudo mkdir -p $RG
+  sudo systemd-run --unit=rugsnipe-rug --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c 'RG=$1; S=$2; /opt/rugsnipe/rvenv/bin/python -I $S/rugs.py /var/lib/rugsnipe-tape $RG > $RG/rugs.txt 2> $RG/rugs.err && /opt/rugsnipe/rvenv/bin/python -I $S/rugrank.py $RG > $RG/rank.txt 2>> $RG/rugs.err' _ $RG $S || exit 1
+  echo "sss rug: in the background, about 20-40 minutes; Ctrl+C stops watching only, then: sss rug show"
+  sleep 5; while systemctl is-active --quiet rugsnipe-rug; do echo "$(date '+%H:%M') $(sudo tail -n 1 $RG/rugs.err 2>/dev/null | cut -c1-100)"; sleep 60; done
+  sudo cat $RG/rugs.txt $RG/rank.txt; sudo tail -n 3 $RG/rugs.err; exit 0
+fi
 if [ "$1" = qqq ]; then   # (Dec 5, the owner: "are you sure the live trades of qqq are the same on the tape? ... see how he trades to
   # be able to find similar wallets": wallet 4 as the ruler, its style, the wallets that trade or score like it (qqqlike.py on sss find
   # clean's saved copies), then qqq's every real trade against the tape (land.py on the part holding wallet 4); in the background)

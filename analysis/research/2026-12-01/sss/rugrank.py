@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+# rugrank.py (`sss rug rank`; Dec 5): the operators ("ruggers") in rugs.py's coins, and whether sniping them pays, tested the way every
+# other search here is: ranked on the days BEFORE each test day only, scored on that day.
+#  1. REFERENCE WALLETS (his method 2): wallets that buy coins in their first 15 s, at least MINREF coins, and buy little else (their
+#     buys on the whole tape at most 3x their early buys): an operator's pump wallets, not the public snipers (who buy hundreds a day).
+#  2. OPERATORS: coins linked when they share a reference wallet or a creator (union-find). Each operator: coins, days, creators (does
+#     he change dev wallets), the dev buy and bundle sizes (his fingerprint), and the snipe's result at E0 (block 0) and E1 (a slot late).
+#  3. THE ROLLING TEST (an UPPER BOUND for methods 1-2: it assumes we know at the create that a coin is the operator's, which the funding
+#     tracking would have to deliver): each day, the operators with MINC+ coins before it, ranked by their coins' mean result before it,
+#     the top N traded on every coin they create that day; against as many operators at random and all of them.
+#  4. WHAT IS KNOWN AT THE CREATE without funding data: a creator seen before (his dev wallet reused), and the dev buy's size band.
+#  5. The reference wallets of the best operators, for a copy replay (his method 3: `sss qqq exit WALLET8:all ...`).
+#   python3 -I rugrank.py OUT_DIR [EXIT]      (EXIT = one of rugs.py's exits; default tp2/na150)
+import collections, datetime as dt, os, pickle, random, sys
+import numpy as np
+
+OUT = sys.argv[1]; EX = sys.argv[2] if len(sys.argv) > 2 else "tp2/na150"
+D = pickle.load(open(os.path.join(OUT, "coins.pkl"), "rb")); C = D["coins"]; W = D["wallet"]; NB = D["nbuys"]
+MINREF = int(os.environ.get("MINREF", 4)); MINC = int(os.environ.get("MINC", 5)); ST = 0.25
+day = lambda t: int(t // 86400); utc = lambda d: dt.datetime.fromtimestamp(d * 86400, dt.timezone.utc).strftime("%b %d")
+for c in C: c["day"] = day(c["ts"])
+DAYS = sorted({c["day"] for c in C})
+val = lambda c, lab, ex=EX: c[lab]["res"][ex][0] if c.get(lab) else None
+print(f"OPERATORS ON THE TAPE (rugs.py's coins: {len(C):,} SOL-priced coins, {utc(DAYS[0])} to {utc(DAYS[-1])}), exit {EX}, 0.25 SOL a copy. "
+      f"E0 = bought at the end of the create's slot (block 0), E1 = a slot late.")
+
+# 1. reference wallets
+EC = collections.defaultdict(list)
+CRE = {c["cid"] for c in C}
+for i, c in enumerate(C):
+    for u, (ds, dt_, m, sol) in c["early"].items(): EC[u].append((i, ds, dt_, m, sol))
+REF = {}
+for u, L in EC.items():
+    if len(L) < MINREF or u in CRE: continue
+    nd = len({C[i]["day"] for i, *_ in L}); nb = NB.get(u, len(L))
+    if len(L) / nd > 40 or nb > 3 * len(L): continue
+    ms = np.array([x[3] for x in L]); REF[u] = dict(n=len(L), nb=nb, days=nd, m_med=float(np.median(ms)), m_iqr=float(np.subtract(*np.percentile(ms, [75, 25]))),
+                                                     dt_med=float(np.median([x[2] for x in L])), sol_med=float(np.median([x[4] for x in L])))
+print(f"\n   1. REFERENCE WALLETS: {len(REF):,} wallets bought {MINREF}+ coins in their first 15 s, at most 40 such coins a day, and little else "
+      f"(of {len(EC):,} early buyers).")
+
+# 2. operators: union-find over coins by shared reference wallets and creators
+par = list(range(len(C)))
+def find(a):
+    while par[a] != a: par[a] = par[par[a]]; a = par[a]
+    return a
+def union(a, b): par[find(a)] = find(b)
+first = {}
+for i, c in enumerate(C):
+    for key in [("c", c["cid"])] + [("r", u) for u in c["early"] if u in REF]:
+        if key in first: union(i, first[key])
+        else: first[key] = i
+G = collections.defaultdict(list)
+for i in range(len(C)): G[find(i)].append(i)
+OPS = [sorted(v, key=lambda i: C[i]["ts"]) for v in G.values() if len(v) >= MINC]
+def stat(ix, lab):
+    v = [val(C[i], lab) for i in ix]; v = [x for x in v if x is not None]
+    return (np.mean(v) if v else float("nan"), len(v), sum(v) * ST)
+print(f"\n   2. OPERATORS (coins linked by a reference wallet or a creator; {MINC}+ coins): {len(OPS):,} of {len(G):,} groups. The 25 biggest:")
+print(f"      {'coins':>5s} {'days':>4s} {'devs':>5s} {'refs':>4s} | {'dev buy SOL':>11s} {'bundle':>6s} | {'E0 % a copy':>11s} {'SOL':>6s} | {'E1 % a copy':>11s} {'SOL':>6s} | {'2x+ after E1':>12s}")
+for ix in sorted(OPS, key=len, reverse=True)[:25]:
+    cs = [C[i] for i in ix]; e0 = stat(ix, "E0"); e1 = stat(ix, "E1")
+    refs = {u for c in cs for u in c["early"] if u in REF}
+    print(f"      {len(ix):5d} {len({c['day'] for c in cs}):4d} {len({c['cid'] for c in cs}):5d} {len(refs):4d} | {np.median([c['dev_sol'] for c in cs]):11.2f} "
+          f"{np.median([c['b0_n'] for c in cs]):6.0f} | {e0[0] * 100:+10.1f}% {e0[2]:+6.2f} | {e1[0] * 100:+10.1f}% {e1[2]:+6.2f} | "
+          f"{np.mean([c['E1']['ath'] >= 2 for c in cs if c.get('E1')]) * 100:11.0f}%")
+allv = {lab: stat([i for ix in OPS for i in ix], lab) for lab in ("E0", "E1")}
+print(f"      all operators' coins: E0 {allv['E0'][0] * 100:+.1f}% a copy on {allv['E0'][1]:,} ({allv['E0'][2]:+.2f} SOL), "
+      f"E1 {allv['E1'][0] * 100:+.1f}% ({allv['E1'][2]:+.2f} SOL)")
+
+# 3. the rolling test
+print(f"\n   3. THE ROLLING TEST (upper bound: the operator of each coin known at its create), each day the operators with {MINC}+ coins before "
+      f"it, ranked by their coins' mean before it (the same entry), the top N trade every coin they create that day. SOL at 0.25 a copy, by day:")
+OPI = {}
+for k, ix in enumerate(OPS):
+    for i in ix: OPI[i] = k
+random.seed(7)
+for lab in ("E0", "E1"):
+    BYDAY = collections.defaultdict(lambda: collections.defaultdict(list))
+    for i, k in OPI.items():
+        v = val(C[i], lab)
+        if v is not None: BYDAY[C[i]["day"]][k].append(v)
+    for N in (5, 10, 20, "all", "random 10"):
+        tot = 0.0; up = 0; nd = 0; ncp = 0; per = []; past = collections.defaultdict(list)
+        for d in DAYS:
+            today = BYDAY.get(d, {})
+            if d >= DAYS[3]:
+                elig = [k for k, v in past.items() if len(v) >= MINC]
+                if N == "all": pick = elig
+                elif N == "random 10": pick = random.sample(elig, min(10, len(elig)))
+                else: pick = sorted(elig, key=lambda k: -np.mean(past[k]))[:N]
+                s_ = sum(sum(today.get(k, [])) for k in pick) * ST; n_ = sum(len(today.get(k, [])) for k in pick)
+                tot += s_; up += s_ > 0; nd += 1; ncp += n_; per.append(s_)
+            for k, v in today.items(): past[k] += v
+        print(f"      {lab} top {str(N):9s}: {tot:+8.2f} SOL on {ncp:5d} copies, {up} of {nd} days up; by day " + " ".join(f"{x:+.2f}" for x in per))
+
+# 4. known at the create
+print(f"\n   4. KNOWN AT THE CREATE, no funding data:")
+seen = collections.defaultdict(list)
+for c in sorted(C, key=lambda c: c["ts"]):
+    c["prior"] = list(seen[c["cid"]]); seen[c["cid"]].append(val(c, "E1"))
+for k in (1, 2, 5):
+    X = [c for c in C if len(c["prior"]) >= k]
+    for lab in ("E0", "E1"):
+        v = [val(c, lab) for c in X]; v = [x for x in v if x is not None]
+        good = [val(c, lab) for c in X if np.mean([p for p in c["prior"] if p is not None] or [-1]) > 0]; good = [x for x in good if x is not None]
+        print(f"      its creator made {k}+ coins before: {len(v):6,} coins, {lab} {np.mean(v) * 100 if v else float('nan'):+6.1f}% a copy; "
+              f"of them, creators whose earlier coins averaged positive: {len(good):5,} coins {np.mean(good) * 100 if good else float('nan'):+6.1f}% ({sum(good) * ST:+.2f} SOL)")
+bands = [(0, 0.5), (0.5, 1), (1, 2), (2, 3), (3, 5), (5, 10), (10, 1e9)]
+print("      by the dev buy's size (SOL), every coin:  " + "   ".join(
+    f"{lo:g}-{hi:g}: {len(v):,} {np.mean(v) * 100:+.1f}%" if hi < 1e8 else f"{lo:g}+: {len(v):,} {np.mean(v) * 100:+.1f}%"
+    for lo, hi in bands for v in [[x for x in (val(c, 'E1') for c in C if lo <= c['dev_sol'] < hi) if x is not None]] if v) + "  (E1)")
+
+# 5. the best operators' reference wallets
+print(f"\n   5. THE BEST OPERATORS on all days (E1 mean, {MINC}+ coins), their reference wallets (copy test: sss qqq exit WALLET8:all):")
+for ix in sorted(OPS, key=lambda ix: -stat(ix, "E1")[0])[:10]:
+    cs = [C[i] for i in ix]; refs = collections.Counter(u for c in cs for u in c["early"] if u in REF)
+    e1 = stat(ix, "E1")
+    print(f"      {len(ix):4d} coins, {len({c['day'] for c in cs})} days, E1 {e1[0] * 100:+.1f}% a copy ({e1[2]:+.2f} SOL), dev buy {np.median([c['dev_sol'] for c in cs]):.2f} SOL: "
+          + ", ".join(f"{W[u][:8]} ({n} coins, {REF[u]['nb']} buys on the tape, entry {REF[u]['m_med']:.2f}x the dev's)" for u, n in refs.most_common(3)))
+print("\n   READ IT: section 3 is the whole question. If the top operators of the days before make money on the next day at E1 (where our bot "
+      "lands), finding them at the create is worth building (funding tracking with Helius, his methods 1-2); if only at E0, it needs "
+      "block-0 landing first; if not even at E0, the method does not pay on this tape.")
