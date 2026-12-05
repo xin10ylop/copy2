@@ -61,7 +61,7 @@ def gtfa(addr, flt, order):
     """every successful transaction of addr under the filter, full, in pages of 100 (Helius getTransactionsForAddress)"""
     txs, tok = [], None
     for _ in range(int(os.environ.get("MAXPAGES", 400))):
-        prm = {"transactionDetails": "full", "limit": 100, "sortOrder": order, "encoding": "json", "maxSupportedTransactionVersion": 0,
+        prm = {"transactionDetails": "full", "limit": 100, "sortOrder": order, "encoding": "json", "maxSupportedTransactionVersion": 1,
                "filters": {"status": "succeeded", **flt}}
         if tok: prm["paginationToken"] = tok
         j = None
@@ -70,7 +70,7 @@ def gtfa(addr, flt, order):
                 with urllib.request.urlopen(urllib.request.Request(URL, json.dumps({"jsonrpc": "2.0", "id": 1, "method": "getTransactionsForAddress", "params": [addr, prm]}).encode(),
                                                                     {"Content-Type": "application/json"}), timeout=120) as r: j = json.load(r)
                 if "result" in j: break
-                if a == 11: raise RuntimeError(f"helius: {str(j.get('error'))[:200]}")
+                if a == 11 or (j.get("error") or {}).get("code") not in (429, -32429, -32005, -32603): raise RuntimeError(f"helius: {str(j.get('error'))[:200]}")
             except urllib.error.HTTPError as ex:
                 if ex.code not in (429, 500, 502, 503, 504): raise RuntimeError(f"helius HTTP {ex.code}")
             except (OSError, ValueError): pass
