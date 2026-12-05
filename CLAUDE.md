@@ -180,6 +180,19 @@ chain, `pools.json`), 14 days, with the five floats WBTC, SPCX, NVDAx, hSOL, ANT
 p03 98 +3.83, p07 145 +3.33, p05 113 +2.53, p02 95 +1.88: +17.63 of the +18.94 on every copy; no route 227 copies +1.30 (p02 33 +1.16,
 mostly tokens it paid with once or twice). The pool hop's fee and impact are not charged in the replay. **NVDAx, hSOL and ANT (`ANTBTZQ1...`, Anthropic, Backpack) added at 0.5 SOL
 each** in p02-p07's floats and the timer's file (the owner: "add these"; the rule passes NVDAx only, on 5 copies in half 2).
+**Dec 5: THE RUG SNIPER'S METHOD on the tape** (the owner, on a French rug sniper's videos: operators mass-launch pump.fun coins and
+pump them with their own wallets; snipe their creates in block 0, sell into their pump; found by the dev wallet's funding, their
+"reference wallets", their fingerprint). `sss rug` (`rugs.py`: every SOL-priced create, 437,894 coins, Nov 21 - Dec 5, a 0.25 SOL snipe
+at the end of the create's slot E0 and a slot late E1, six fixed exits) and `sss rug rank [EXIT]` (`rugrank.py`, seconds). Blind: -4.8% to
+-11% a copy at E0, about the same at E1 (the create slot rarely has other buyers: block 0 hardly matters here). Bigger dev buys lose more
+(5-10 SOL -19%, 10+ -22%). Grouping took three tries (wallets chained 375,240 then 257,953 coins); his operators as he defines them (dev
+wallets of 10 coins at most, linked only by wallet sets that bought 3+ coins together): 14,968 coins, 1,388 operators, the biggest 172.
+Ranked on the days before each of 12 days: E0 top 5 / 10 / 20 +0.83 / -0.64 / -1.23 SOL on 48 / 94 / 170 copies (fixed tp2/na150), each
+operator's own exit +0.63 on 171 (top 20); E1 every line negative (-0.04 to -4.80); 10 at random -2 to -5: the ranking picks better
+than chance but does not pay a slot late, and the volume is 4-16 copies a day. The fingerprint at the create (exact dev buy + bundle):
+negative every way; creators whose earlier coins won: -3% a copy. No take profit (out after 150 s quiet): positive on 2 big days, random
+the same: runners, not picking. Not deployed. Untested here: his funding tracking (Helius), his hand-picking, his operator-specific sells
+(selling when the operator's dump wallet buys, front-running their token transfers: not on the tape).
 
 ## What this repo is
 
