@@ -174,7 +174,7 @@ _hi = (dt.datetime.strptime(os.environ["TO"], "%Y-%m-%d").replace(tzinfo=dt.time
 if _lo or _hi < 9e9: B = {w: [x for x in v if _lo <= x[0] < _hi] for w, v in B.items()}; B = {w: v for w, v in B.items() if v}
 # (REACH=1, Dec 5, the owner: "when you searched for the wallets, you havent filtered by tokens yes?": only the copies a unit can buy, paid
 # with SOL or a float it holds (HELD, first letters; the slots' floats by default); needs copies saved since f549b5b)
-HELD = set((os.environ.get("HELD") or "3NZ9JMVB,SPCXxcqX").split(","))
+HELD = set((os.environ.get("HELD") or "3NZ9JMVB,SPCXxcqX,Xsc9qvGR,he1iusmf,ANTBTZQ1").split(","))
 if os.environ.get("REACH") == "1":
     if not any(len(x) > 5 for v in B.values() for x in v): sys.exit("REACH=1 needs copies that carry their token: run sss qqq exit once (a new tape read)")
     B = {w: [x for x in v if x[4] in (SOLQ, WSOL) or x[4][:8] in HELD] for w, v in B.items()}; B = {w: v for w, v in B.items() if v}
@@ -280,7 +280,7 @@ SYMS = {"3NZ9JMVB": "WBTC", "pumpCmXq": "PUMP", "SPCXxcqX": "SPCX", "TTWofwAg": 
 if any(len(x) > 5 for v in B.values() for x in v):
     print(f"\n   BY THE TOKEN ITS BUY WAS PAID WITH, each wallet's copies in its unit's slice, on the exit it gets, {ST:g} SOL a copy, a full slot late: "
           f"copies, mean % a copy half 1 | half 2, SOL. held = a float the units hold now ({', '.join(SYMS.get(h, h) for h in sorted(HELD))}); the others cannot be bought.")
-    TOK = collections.defaultdict(list)
+    TOK = collections.defaultdict(list); PER = {}; PICK = {}
     for w, v in B.items():
         kind = WANT.get(w[:8], "all"); ms = 1.3 if w == W4 else MINS.get(w[:8], 0.1); pick = RES[w][4] if w in RES else spec(FIXX[w[:8]]) if w[:8] in FIXX else QQQ
         L = [x for x in v if len(x) > 5 and (kind == "all" or x[1] == (kind == "tok")) and x[2] >= ms - 1e-9]
@@ -293,8 +293,17 @@ if any(len(x) > 5 for v in B.values() for x in v):
             lab = "SOL" if q == "SOL" else SYMS.get(q[:8], q[:8]) + (" held" if q[:8] in HELD else "")
             cells.append(f"{lab} {len(X)}: {(np.mean(a) * 100 if a else float('nan')):+.1f} | {(np.mean(b) * 100 if b else float('nan')):+.1f}% {sum(a + b) * ST:+.2f}")
         print(f"   {w[:8]:9s} {kind:3s} | " + "   ".join(cells[:8]) + ("   <- wallet 4" if w == W4 else ""))
+        PER[w] = G; PICK[w] = pick
         if w != W4:
             for q, X in G.items(): TOK[q] += [(x[0], x[3][pick]) for x in X]
+    print(f"\n   EACH WALLET BY TOKEN (the table below, wallet by wallet; tokens with 3+ copies): copies half 1 + half 2, mean % a copy half 1 | half 2, SOL at {ST:g}")
+    for w, G in PER.items():
+        print(f"   {w[:8]}" + ("  (wallet 4, as qqq copies it)" if w == W4 else ""))
+        for q, X in sorted(G.items(), key=lambda kv: -len(kv[1])):
+            if len(X) < 3: continue
+            a = [x[3][PICK[w]] for x in X if x[0] < TM]; b = [x[3][PICK[w]] for x in X if x[0] >= TM]
+            lab = "SOL coins" if q == "SOL" else SYMS.get(q[:8], q[:8]); held = q == "SOL" or q[:8] in HELD
+            print(f"      {lab:10s} {'held' if held else 'not held':8s} {len(a):4d} + {len(b):<4d} {(np.mean(a) * 100 if a else float('nan')):+6.1f} | {(np.mean(b) * 100 if b else float('nan')):+6.1f}%  {sum(a + b) * ST:+6.2f} SOL")
     print(f"\n   THE FLOATS, all the listed wallets but wallet 4 together, by THE FIXED SETUP's rule (a float is dropped when its copies lose in both "
           f"halves on 10+ copies each, added only when positive in both with 20+ copies): copies half 1 + half 2, mean % a copy half 1 | half 2, SOL at {ST:g}")
     for q, X in sorted(TOK.items(), key=lambda kv: -len(kv[1])):
