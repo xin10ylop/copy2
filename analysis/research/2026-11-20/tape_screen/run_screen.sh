@@ -357,9 +357,11 @@ if [ "$1" = rug ]; then   # (Dec 5, the owner on a rug sniper's method: "be real
     keyok() { sudo test -s $RG/.helius_url && sudo cat $RG/.helius_url | grep -q '^https://' && curl -s -m 20 -X POST -H 'Content-Type: application/json' \
               -d '{"jsonrpc":"2.0","id":1,"method":"getSlot"}' "$(sudo cat $RG/.helius_url)" | grep -q '"result"'; }
     if [ "$3" = key ] || ! keyok; then
-      echo "The Helius key: paste the full Helius URL (it starts with https://) and press Enter. Nothing shows while you paste."
-      read -rs K < /dev/tty; echo
-      case "$K" in https://*) ;; *) echo "That is not a URL starting with https:// . Nothing saved. Run sss rug fund again."; exit 1;; esac
+      echo "The Helius key: paste it and press Enter (the key alone, or the whole https://mainnet.helius-rpc.com/?api-key=... link)."
+      echo "Nothing shows while you paste: paste once, press Enter once."
+      read -rs K < /dev/tty; echo; K="$(printf '%s' "$K" | tr -d '[:space:]')"
+      case "$K" in https://*) ;; "") echo "Nothing was pasted. Nothing saved. Run sss rug fund again."; exit 1;;
+                   *) K="https://mainnet.helius-rpc.com/?api-key=$K";; esac
       printf '%s\n' "$K" | sudo tee $RG/.helius_url >/dev/null; sudo chmod 600 $RG/.helius_url; unset K
       keyok || { echo "Helius did not answer with that key (wrong, or out of credits). Run sss rug fund again to paste another."; exit 1; }
       echo "key saved and working"; [ "$3" = key ] && exit 0
