@@ -172,6 +172,12 @@ else:
 _lo = dt.datetime.strptime(os.environ["FROM"], "%Y-%m-%d").replace(tzinfo=dt.timezone.utc).timestamp() if os.environ.get("FROM") else 0
 _hi = (dt.datetime.strptime(os.environ["TO"], "%Y-%m-%d").replace(tzinfo=dt.timezone.utc).timestamp() + 86400) if os.environ.get("TO") else 9e9
 if _lo or _hi < 9e9: B = {w: [x for x in v if _lo <= x[0] < _hi] for w, v in B.items()}; B = {w: v for w, v in B.items() if v}
+# (REACH=1, Dec 5, the owner: "when you searched for the wallets, you havent filtered by tokens yes?": only the copies a unit can buy, paid
+# with SOL or a float it holds (HELD, first letters; the slots' floats by default); needs copies saved since f549b5b)
+HELD = set((os.environ.get("HELD") or "3NZ9JMVB,SPCXxcqX").split(","))
+if os.environ.get("REACH") == "1":
+    if not any(len(x) > 5 for v in B.values() for x in v): sys.exit("REACH=1 needs copies that carry their token: run sss qqq exit once (a new tape read)")
+    B = {w: [x for x in v if x[4] in (SOLQ, WSOL) or x[4][:8] in HELD] for w, v in B.items()}; B = {w: v for w, v in B.items() if v}
 ts = sorted(x[0] for v in B.values() for x in v); days = sorted({int(t // 86400) for t in ts}); TM = days[len(days) // 2] * 86400.0
 utc = lambda t: dt.datetime.fromtimestamp(t, dt.timezone.utc)
 print(f"AN EXIT FOR EACH WALLET, AND DOES IT HOLD UNSEEN? {len(B) - (W4 in B)} wallets and wallet 4, every buy of 0.1+ SOL ({utc(ts[0]):%b %d} to {utc(ts[-1]):%b %d}; half 1 "
@@ -182,9 +188,11 @@ RES = {}; GAIN = []
 for w, v in B.items():
     kind = WANT.get(w[:8], "all"); ms = 1.3 if w == W4 else MINS.get(w[:8], 0.1)
     L = sorted((x for x in v if (kind == "all" or x[1] == (kind == "tok")) and x[2] >= ms - 1e-9), key=lambda x: x[0])
-    if len(L) < 40: print(f"   {w[:8]:9s} {kind:3s} {len(L):5d} | too few buys"); continue
+    few = (lambda M_, t_: RES.__setitem__(w, (kind, L, M_, t_, spec(FIXX[w[:8]]) if FIXX.get(w[:8]) else QQQ, False)))   # (too few for the pick: its fixed exit in the tables below)
+    if not L: continue
+    if len(L) < 40: print(f"   {w[:8]:9s} {kind:3s} {len(L):5d} | too few buys"); few(np.stack([x[3] for x in L]).astype(float), np.array([x[0] for x in L])); continue
     M = np.stack([x[3] for x in L]).astype(float); t = np.array([x[0] for x in L]); a = t < TM; b = ~a
-    if a.sum() < 15 or b.sum() < 15: print(f"   {w[:8]:9s} {kind:3s} {len(L):5d} | too few buys in one half"); continue
+    if a.sum() < 15 or b.sum() < 15: print(f"   {w[:8]:9s} {kind:3s} {len(L):5d} | too few buys in one half"); few(M, t); continue
     m1 = M[a].mean(axis=0); m2 = M[b].mean(axis=0); b1 = int(np.argmax(m1)); b2 = int(np.argmax(m2))
     g1 = m2[b1] - m2[QQQ]; g2 = m1[b2] - m1[QQQ]; own = g1 > 0 and g2 > 0 and m2[b1] > 0 and m1[b2] > 0
     if w != W4: GAIN += [g1, g2]
@@ -269,7 +277,6 @@ for w, v in B.items():
 # copies of the coins named in COINS (first letters, comma-separated). Copies saved before Dec 5 carry no token: nothing printed.
 SYMS = {"3NZ9JMVB": "WBTC", "pumpCmXq": "PUMP", "SPCXxcqX": "SPCX", "TTWofwAg": "TTWO", "he1iusmf": "hSOL", "Xsc9qvGR": "NVDAx", "EPjFWdd5": "USDC",
         "98kfF7rm": "PAID", "Xs3eBt7u": "AMZNx", "XsbEhLAt": "AAPLx", "GTA6ot7g": "GTA6", "ANTBTZQ1": "ANT", "SQQQAa3g": "SQQQ"}
-HELD = set(os.environ.get("HELD", "3NZ9JMVB,pumpCmXq,SPCXxcqX").split(","))
 if any(len(x) > 5 for v in B.values() for x in v):
     print(f"\n   BY THE TOKEN ITS BUY WAS PAID WITH, each wallet's copies in its unit's slice, on the exit it gets, {ST:g} SOL a copy, a full slot late: "
           f"copies, mean % a copy half 1 | half 2, SOL. held = a float the units hold now ({', '.join(SYMS.get(h, h) for h in sorted(HELD))}); the others cannot be bought.")
