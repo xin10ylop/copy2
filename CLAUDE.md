@@ -152,7 +152,15 @@ curve) +2.83 | +2.08, distinct sellers, share of trades, snipers, creator: none 
 **ppp's 45 real trades (Nov 25-27) replayed** (`sss replay long-3si`, `unittrades.py`): live (tp 2x / 120 s / pressure) -0.60 SOL,
 p06's exit now -0.82, qqq's -1.10. All of 3SiQo8MJ's token buys of those days on the tape (`FROM=2026-11-25 TO=2026-11-27 sss qqq
 exit report`, p06's exit): 60 copies +0.04 SOL at 0.25 (Nov 25 -0.39, Nov 26-27 +0.43; qqq's exit -7.5% | -3.8% a copy): the wallet
-was flat those days and live's set was worse; three days decide nothing, p06 unchanged.
+was flat those days and live's set was worse; three days decide nothing, p06 unchanged. **The week before the tape** (`helweek.py`, a Helius key from the owner, Dec 5: "get a week before the tape, for more validation on
+our wallets, just as extra"): Nov 14 - Nov 21 14:00 UTC, each wallet's buys and its coins' trades from Helius written as tape files,
+then `qqqexit.py` unchanged (974 coins, 417,601 trades; 0.25 SOL a copy, every copy, a full slot late, each on the exit it runs):
+p06 3SiQo8MJ token coins +6.28 SOL on 388 (3 of 7 days up, lowest total -0.11), p03 HYEMVaWY +1.21 on 51 (it began buying Nov 18),
+p02 CNQQuavw -0.28 on 144 (4 of 8; its token buys of 1+ SOL -2.0% | -6.6% a copy on 94), p08 EBkuFqMy SOL coins -0.91 on 79 (1 of 8),
+wallet 4 as qqq copies it +5.81 on 324 (5 of 8). No total stop would have been hit. p05 FkCXpYrp and p07 Ca1AgiyP made no buys that
+week: their SOL came through two pass-through wallets from what look like exchange wallets, and those paid no other wallet in the
+pause (FkCXpYrp quiet Nov 14-22, Ca1AgiyP Nov 11-24): no second wallet found. This tape is not checked against live trades yet (qqq ran
+live those days).
 
 ## What this repo is
 
