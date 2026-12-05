@@ -41,8 +41,10 @@ def outcome(R, s0, t0, creator_id):
     dev = [i for i, r in enumerate(R) if r[7] and r[3] == creator_id and r[2]]
     dev_sol = float(sum(R[i][4] for i in dev)) / 1e9
     b0 = (slot == s0) & buy & (us != creator_id)
+    # (Dec 5: Mayhem-mode coins, CreateV2 with its flag set, pump.fun's agent trading them: their reserves move with no trade on the tape
+    # and the virtual SOL falls under the 30 SOL every regular curve starts at; no floor. A regular curve never goes under 30 SOL.)
     rec = dict(dev_sol=dev_sol, b0_n=int(b0.sum()), b0_users=len(set(us[b0].tolist())), b0_sol=float(sol[b0].sum()) / 1e9, ntr=n,
-               px_dev=float(px[0]))
+               px_dev=float(px[0]), mayhem=bool(vq.min() < 29.5e9))
     for lab, last_slot in (("E0", s0), ("E1", s0 + 1)):
         je = int(np.searchsorted(slot, last_slot, "right")) - 1
         if je < 0 or je >= n - 1: rec[lab] = None; continue
@@ -63,7 +65,7 @@ def outcome(R, s0, t0, creator_id):
             if k is None:
                 j = int(np.searchsorted(t, hold, "right")) - 1; k = ("time", max(j, 0))
             res[name] = (float(vend[k[1]]), k[0], float(t[k[1]]))
-        rec[lab] = dict(mult=float(px[je] / px[0]), ath=float(px[je:].max() / px[je]), t_ath=float(t[int(np.argmax(px[je:]))]), res=res)
+        rec[lab] = dict(mult=float(px[je] / px[0]), ath=float(px[je:].max() / px[je]), low=float(px[je:].min() / px[je]), t_ath=float(t[int(np.argmax(px[je:]))]), res=res)
     eb = {}
     for i in range(n):
         if ts[i] - t0 > EARLY: break
@@ -116,8 +118,10 @@ with open(os.path.join(OUT, "coins.pkl"), "wb") as fh:
 # ---- the baseline: every SOL coin sniped blindly (it should lose: the edge, if any, is in WHICH coins)
 print(f"RUG SNIPING ON THE TAPE: {len(COINS):,} SOL-priced pump.fun coins created ({len(files)} tape files), 0.25 SOL a copy, 1.3% fees. "
       f"E0 = bought at the end of the create's slot (block 0, his entry), E1 = at the end of the next slot (a slot late).")
+print(f"   Mayhem-mode coins (no floor: the reserves fall under a regular curve's 30 SOL): {sum(c['mayhem'] for c in COINS):,} of {len(COINS):,}; "
+      f"below, the REGULAR coins only.")
 for lab in ("E0", "E1"):
-    X = [c[lab] for c in COINS if c.get(lab)]
+    X = [c[lab] for c in COINS if c.get(lab) and not c["mayhem"]]
     print(f"\n   {lab}: {len(X):,} coins with a trade after it; entry over the dev's price median {np.median([x['mult'] for x in X]):.2f}x; "
           f"reached 2x after the entry {np.mean([x['ath'] >= 2 for x in X]) * 100:.1f}%, 3x {np.mean([x['ath'] >= 3 for x in X]) * 100:.1f}%")
     for name in (e[0] for e in EXITS):

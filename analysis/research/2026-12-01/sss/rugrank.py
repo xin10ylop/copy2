@@ -16,6 +16,9 @@ import numpy as np
 
 OUT = sys.argv[1]; EX = sys.argv[2] if len(sys.argv) > 2 else "tp2/na150"
 D = pickle.load(open(os.path.join(OUT, "coins.pkl"), "rb")); C = D["coins"]; W = D["wallet"]; NB = D["nbuys"]
+# (Dec 5: Mayhem-mode coins have no floor and are not what he trades: left out unless MAYHEM=1; coins saved before the flag: all kept)
+NMAY = sum(1 for c in C if c.get("mayhem"))
+if os.environ.get("MAYHEM") != "1": C = [c for c in C if not c.get("mayhem")]
 MINREF = int(os.environ.get("MINREF", 4)); MINC = int(os.environ.get("MINC", 5)); ST = 0.25
 # (Dec 5, the first run: 40 a day and 3x its early buys let public sniper bots through, and they glued 375,240 coins into one
 # "operator". His reference wallets buy ~20-30 times a WEEK: at most MAXREF early coins on the whole tape, MAXDAY a day, and nearly
@@ -26,7 +29,7 @@ for c in C: c["day"] = day(c["ts"])
 DAYS = sorted({c["day"] for c in C})
 val = lambda c, lab, ex=EX: c[lab]["res"][ex][0] if c.get(lab) else None
 print(f"OPERATORS ON THE TAPE (rugs.py's coins: {len(C):,} SOL-priced coins, {utc(DAYS[0])} to {utc(DAYS[-1])}), exit {EX}, 0.25 SOL a copy. "
-      f"E0 = bought at the end of the create's slot (block 0), E1 = a slot late.")
+      f"E0 = bought at the end of the create's slot (block 0), E1 = a slot late. Mayhem-mode coins (no floor) {'kept' if os.environ.get('MAYHEM') == '1' else 'left out'}: {NMAY:,}.")
 
 # 1. reference wallets
 EC = collections.defaultdict(list)

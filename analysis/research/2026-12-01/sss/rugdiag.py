@@ -10,6 +10,9 @@ import numpy as np
 
 OUT = sys.argv[1]; EX = sys.argv[2] if len(sys.argv) > 2 else "tp2/na150"
 D = pickle.load(open(os.path.join(OUT, "coins.pkl"), "rb")); C = D["coins"]
+if "mayhem" in (C[0] if C else {}):
+    print(f"Mayhem-mode coins: {sum(c['mayhem'] for c in C):,} of {len(C):,}; the table is the REGULAR coins (MAYHEM=1: the Mayhem coins only).")
+    C = [c for c in C if c["mayhem"] == (os.environ.get("MAYHEM") == "1")]
 print(f"THE FLOOR AT BLOCK 0 (E0, the end of the create slot), exit {EX}, every SOL-priced coin with a trade after it. If the floor held, a coin "
       f"that does not reach the take profit would cost about the fees (-4%).")
 print(f"   {'dev buy SOL':>12s} {'bundle':>6s} | {'coins':>7s} | {'mean':>6s} {'won':>5s} {'tp hit':>6s} | {'losers: median':>14s} {'< -10%':>7s} {'< -30%':>7s} {'< -60%':>7s} | {'reached 2x':>10s}")
@@ -21,7 +24,7 @@ for lo, hi in bands:
         v = np.array([c["E0"]["res"][EX][0] for c in X]); how = [c["E0"]["res"][EX][1] for c in X]; L = v[v <= 0]
         print(f"   {lo:5.2f}-{hi if hi < 1e8 else 99:<6.2f} {b0:>6s} | {len(X):7,d} | {v.mean() * 100:+5.1f}% {np.mean(v > 0) * 100:4.0f}% {np.mean([h == 'tp' for h in how]) * 100:5.0f}% | "
               f"{np.median(L) * 100 if len(L) else float('nan'):+13.1f}% {np.mean(v < -0.1) * 100:6.0f}% {np.mean(v < -0.3) * 100:6.0f}% {np.mean(v < -0.6) * 100:6.0f}% | "
-              f"{np.mean([c['E0']['ath'] >= 2 for c in X]) * 100:9.0f}%")
+              f"{np.mean([c['E0']['ath'] >= 2 for c in X]) * 100:9.0f}%" + (f"   price low after entry: median {np.median([c['E0']['low'] for c in X]):.2f}x" if X and "low" in X[0]["E0"] else ""))
 X = [c for c in C if c.get("E0") and c["dev_sol"] < 0.2 and c["b0_n"] == 0 and c["E0"]["res"][EX][0] < -0.5]
 X.sort(key=lambda c: c["E0"]["res"][EX][0])
 print(f"\n   {len(X):,} coins with a dev buy under 0.2 SOL, nobody else in the create slot, and a loss over 50% at E0. Twenty of them, to read on chain:")
