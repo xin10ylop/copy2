@@ -53,6 +53,14 @@ with open(cfg, "w") as fh: fh.write("\n".join(out) + "\n")
 os.chmod(cfg, st.st_mode & 0o777); os.chown(cfg, st.st_uid, st.st_gid)
 old = os.path.join(sd, "closed.jsonl")
 if os.path.exists(old) and os.path.getsize(old) > 0: os.rename(old, os.path.join(sd, f"closed-{stamp}.jsonl"))
+# (Dec 5, the owner: "they have 0 trades but today have values, it is confusing": the book keeps closed positions 3 days, and the
+# old wallet's closes of the UTC day counted in the new wallet's "today" (pnl, status) and in its daily stop. Its closed and failed
+# positions leave the book too, kept beside it; no position is open here: refused above)
+bk = os.path.join(sd, "positions.json")
+if book.get("positions"):
+    os.rename(bk, os.path.join(sd, f"positions-{stamp}.json")); book["positions"] = []
+    with open(bk, "w") as fh: json.dump(book, fh)
+    st2 = os.stat(os.path.join(sd, f"positions-{stamp}.json")); os.chmod(bk, st2.st_mode & 0o777); os.chown(bk, st2.st_uid, st2.st_gid)
 try: os.remove(os.path.join(sd, "KILL"))
 except OSError: pass
 try: chk = subprocess.run(["/opt/rugsnipe/bin/rugsnipe-long", "status", "--config", cfg], capture_output=True, text=True)
