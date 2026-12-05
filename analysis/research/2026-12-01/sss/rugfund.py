@@ -23,6 +23,7 @@ _aid = {u for u, w in D["wallet"].items() if w == AGENT}
 def is_mayhem(c): return bool(c.get("mayhem")) or any(u in _aid for u in c["early"])
 C = [c for c in D["coins"] if not is_mayhem(c) and (c.get("E0") or c.get("E1"))]
 DEVMAX = int(os.environ.get("DEVMAX", 10)); MINC = int(os.environ.get("MINC", 5)); ST = 0.25
+MINP = int(os.environ.get("MINP", 10)); MINH = int(os.environ.get("MINH", 8))
 # (Dec 5, sss rug fund why: the dev is the wallet that SIGNED the create (rugs.py's `dev`); the create's `creator` is the creator-fee
 # address, any key the launcher sets (1,482 of the first 6,565 had never made a transaction). coins.pkl from before that fix has no
 # `dev`: its creator is used, as then.)
@@ -181,32 +182,62 @@ for name, kf, CS in (("hop 1 (the dev's funder)", lambda c: F[DV(c)]["src"], C),
     tot = {lab: stat([c for cs in G.values() if len(cs) >= MINC for c in cs], lab) for lab in ("E0", "E1")}
     print(f"      every funder of {MINC}+ coins: E0 {tot['E0'][0] * 100:+.1f}% a copy on {tot['E0'][1]:,}, E1 {tot['E1'][0] * 100:+.1f}%")
 
-    print(f"\n   THE ROLLING TEST, {name}: each day the funders with {MINC}+ coins before it (at most HUB={HUB} in all), ranked by their coins' mean "
-          f"before it, the top N trade every coin they fund that day (SOL at 0.25 a copy, by day):")
+    print(f"\n   THE ROLLING TEST, {name}: each day the funders with {MINC}+ coins before it (at most HUB={HUB} in all), ranked on those coins "
+          f"only, the top N trade every coin they fund that day (SOL at 0.25 a copy, by day). Ranked by their mean (fixed exit, or each one's own "
+          f"exit), or (Dec 5, the owner: \"knowing who to follow\") by how RELIABLY their coins pump: the share of their coins that reached 2x after "
+          f"the entry, with {MINP}+ coins before:")
     random.seed(7)
-    MODES = ("fixed " + EX, "its own exit"); NS = (5, 10, 20, 50, "random 20")
+    MODES = ("fixed " + EX, "its own exit", "pump rate, " + EX, "pump rate, own exit"); NS = (5, 10, 20, 50, "random 20")
     for lab in ("E0", "E1"):
-        # each group's results by day, once; then each test day's past and that day, with both exits' picks and scores
+        # each group's results by day, once (each coin's exits and its peak after the entry); then each test day's past and that day
         BY = {k: collections.defaultdict(list) for k, cs in G.items() if len(cs) <= HUB}
         for k in BY:
             for c in G[k]:
-                if c.get(lab): BY[k][c["day"]].append(c[lab]["res"])
+                if c.get(lab): BY[k][c["day"]].append((c[lab]["res"], c[lab]["ath"]))
         R = {(m, N): [0.0, 0, 0, 0, []] for m in MODES for N in NS}
         for d in DAYS[3:]:
             past = {k: [r for dd, rs in v.items() if dd < d for r in rs] for k, v in BY.items()}
-            elig = [k for k, v in past.items() if len(v) >= MINC]
             for m in MODES:
-                best = {k: (EX if m.startswith("fixed") else max(EXN, key=lambda e: np.mean([r[e][0] for r in past[k]]))) for k in elig}
-                score = {k: np.mean([r[best[k]][0] for r in past[k]]) for k in elig}
+                pr = m.startswith("pump")
+                elig = [k for k, v in past.items() if len(v) >= (MINP if pr else MINC)]
+                own = not m.endswith(EX)
+                best = {k: (max(EXN, key=lambda e: np.mean([r[0][e][0] for r in past[k]])) if own else EX) for k in elig}
+                score = {k: (np.mean([r[1] >= 2 for r in past[k]]) + 1e-6 * np.mean([r[0][best[k]][0] for r in past[k]]) if pr
+                             else np.mean([r[0][best[k]][0] for r in past[k]])) for k in elig}
                 rank = sorted(elig, key=lambda k: -score[k])
                 for N in NS:
                     pick = random.sample(elig, min(20, len(elig))) if N == "random 20" else rank[:N]
-                    s_ = sum(r[best[k]][0] for k in pick for r in BY[k].get(d, [])) * ST; n_ = sum(len(BY[k].get(d, [])) for k in pick)
+                    s_ = sum(r[0][best[k]][0] for k in pick for r in BY[k].get(d, [])) * ST; n_ = sum(len(BY[k].get(d, [])) for k in pick)
                     a = R[(m, N)]; a[0] += s_; a[1] += s_ > 0; a[2] += 1; a[3] += n_; a[4].append(s_)
         for m in MODES:
             for N in NS:
                 tot, up, nd, ncp, per = R[(m, N)]
-                print(f"      {lab} {m:16s} top {str(N):9s}: {tot:+8.2f} SOL on {ncp:5d} copies, {up} of {nd} days up; by day " + " ".join(f"{x:+.2f}" for x in per))
+                print(f"      {lab} {m:22s} top {str(N):9s}: {tot:+8.2f} SOL on {ncp:5d} copies, {up} of {nd} days up; by day " + " ".join(f"{x:+.2f}" for x in per))
+
+    # Does an operator STAY good? (the owner: "track him") The days split in half: the funders with MINH+ coins in each half; picked on
+    # half 1 (by mean at E1, or by pump rate), what their coins did in half 2; and who they are.
+    mid = DAYS[len(DAYS) // 2]
+    H = {}
+    for k, cs in G.items():
+        h1 = [c for c in cs if c.get("E1") and c["day"] < mid]; h2 = [c for c in cs if c.get("E1") and c["day"] >= mid]
+        if len(h1) >= MINH and len(h2) >= MINH:
+            f = lambda xs: (np.mean([c["E1"]["res"][EX][0] for c in xs]), np.mean([c["E1"]["ath"] >= 2 for c in xs]), len(xs))
+            H[k] = (f(h1), f(h2))
+    print(f"\n   DOES AN OPERATOR STAY GOOD? {name}: {len(H):,} funders with {MINH}+ coins in each half (split {utc(mid)}), E1, {EX}:")
+    if len(H) >= 10:
+        a = np.array([[v[0][0], v[1][0], v[0][1], v[1][1]] for v in H.values()])
+        rk = lambda x: np.argsort(np.argsort(x))
+        print(f"      rank correlation, half 1 against half 2: mean {np.corrcoef(rk(a[:, 0]), rk(a[:, 1]))[0, 1]:+.2f}, "
+              f"pump rate {np.corrcoef(rk(a[:, 2]), rk(a[:, 3]))[0, 1]:+.2f}   (0 = no memory; an operator worth tracking needs clearly above 0)")
+        print(f"      all of them in half 2: {np.mean(a[:, 1]) * 100:+.1f}% a copy, pump rate {np.mean(a[:, 3]) * 100:.0f}%")
+        for lab_, col in (("mean", 0), ("pump rate", 2)):
+            top = sorted(H, key=lambda k: -H[k][0][col])[:10]
+            n2 = sum(H[k][1][2] for k in top); m2 = sum(H[k][1][0] * H[k][1][2] for k in top) / n2
+            print(f"      the top 10 by half-1 {lab_}: half 2 {m2 * 100:+.1f}% a copy on {n2} coins ({m2 * n2 * ST:+.2f} SOL), "
+                  f"{sum(H[k][1][0] > 0 for k in top)} of 10 up")
+            for k in top:
+                (m1, p1, n1), (m2_, p2, n2_) = H[k]
+                print(f"         {k}  half 1 {m1 * 100:+6.1f}% pump {p1 * 100:3.0f}% on {n1:4d} | half 2 {m2_ * 100:+6.1f}% pump {p2 * 100:3.0f}% on {n2_:4d}")
 
 # what else funding shows at the create, on every coin (no ranking): how fresh the dev is, how much it got
 print(f"\n   KNOWN AT THE CREATE FROM FUNDING, every coin (E0 | E1 % a copy, {EX}; 2x+ after E1):")

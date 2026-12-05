@@ -362,7 +362,7 @@ print(len(F), "wallets:"); [print("  ", n, k) for k, n in c.most_common()]
 for r in [r for r in F if not r.get("src") and not r.get("busy")][:8]: print("  ", r)' $RG/fund.jsonl; exit 0
     fi
     if [ "$3" = rank ]; then
-      sudo DEVMAX="${DEVMAX:-10}" MINC="${MINC:-5}" HOPMAX="${HOPMAX:-3}" HUB="${HUB:-1000000}" nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/rugfund.py rank $RG ${4:-tp2/na150} | sudo tee $RG/fund.txt; exit 0
+      sudo DEVMAX="${DEVMAX:-10}" MINC="${MINC:-5}" MINP="${MINP:-10}" MINH="${MINH:-8}" HOPMAX="${HOPMAX:-3}" HUB="${HUB:-1000000}" nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/rugfund.py rank $RG ${4:-tp2/na150} | sudo tee $RG/fund.txt; exit 0
     fi
     # the key: asked here when the box has none that works (or `sss rug fund key` to replace it), checked with one call, never printed
     keyok() { sudo test -s $RG/.helius_url && sudo cat $RG/.helius_url | grep -q '^https://' && curl -s -m 20 -X POST -H 'Content-Type: application/json' \
