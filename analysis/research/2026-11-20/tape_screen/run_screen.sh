@@ -342,6 +342,24 @@ if [ "$1" = rug ]; then   # (Dec 5, the owner on a rug sniper's method: "be real
     sudo test -s $RG/coins.pkl || { echo "no coins yet: sss rug (once)"; exit 1; }
     sudo nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/rugdiag.py $RG ${3:-tp2/na150}; exit 0
   fi
+  if [ "$2" = fund ]; then   # (rugfund.py: his FUNDING TRACKING; each dev wallet's funder from Helius, then the rolling test on the funders.
+    # The key: once, `read -rs K; echo "$K" | sudo tee /var/lib/rugsnipe-screen/rugs/.helius_url >/dev/null; sudo chmod 600 /var/lib/rugsnipe-screen/rugs/.helius_url`
+    # sss rug fund = fetch in the background (resumes), then rank; sss rug fund show = progress or the result; sss rug fund rank [EXIT] = rank on what is cached)
+    sudo test -s $RG/coins.pkl || { echo "no coins yet: sss rug (once)"; exit 1; }
+    if [ "$3" = show ]; then
+      if systemctl is-active --quiet rugsnipe-rugfund; then echo "STILL RUNNING: $(sudo tail -n 1 $RG/fund.err 2>/dev/null | cut -c1-160)"; exit 0; fi
+      sudo tail -n 2 $RG/fund.err 2>/dev/null; sudo cat $RG/fund.txt 2>/dev/null || echo "not run yet: sss rug fund"; exit 0
+    fi
+    if [ "$3" = rank ]; then
+      sudo DEVMAX="${DEVMAX:-10}" MINC="${MINC:-5}" HOPMAX="${HOPMAX:-3}" HUB="${HUB:-1000000}" nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/rugfund.py rank $RG ${4:-tp2/na150} | sudo tee $RG/fund.txt; exit 0
+    fi
+    sudo test -s $RG/.helius_url || { echo "no Helius key on the box: read -rs K; echo \"\$K\" | sudo tee $RG/.helius_url >/dev/null; sudo chmod 600 $RG/.helius_url"; exit 1; }
+    if systemctl is-active --quiet rugsnipe-rugfund; then echo "already running: sss rug fund show"; exit 1; fi
+    sudo systemd-run --unit=rugsnipe-rugfund --collect -q -p MemoryMax=8G -p Nice=19 /bin/bash -c 'RG=$1; S=$2; /opt/rugsnipe/rvenv/bin/python -I $S/rugfund.py fetch $RG 2> $RG/fund.err && /opt/rugsnipe/rvenv/bin/python -I $S/rugfund.py rank $RG > $RG/fund.txt 2>> $RG/fund.err' _ $RG $S || exit 1
+    echo "sss rug fund: in the background (resumes where it stopped); Ctrl+C stops watching only, then: sss rug fund show"
+    sleep 5; while systemctl is-active --quiet rugsnipe-rugfund; do echo "$(date '+%H:%M') $(sudo tail -n 1 $RG/fund.err 2>/dev/null | cut -c1-160)"; sleep 60; done
+    sudo tail -n 3 $RG/fund.err; sudo cat $RG/fund.txt; exit 0
+  fi
   if [ "$2" = rank ]; then
     sudo test -s $RG/coins.pkl || { echo "no coins yet: sss rug (once)"; exit 1; }
     sudo MINREF="${MINREF:-4}" MINC="${MINC:-5}" MAXREF="${MAXREF:-60}" MAXDAY="${MAXDAY:-10}" NBX="${NBX:-1.5}" FP="${FP:-0.01}" MINPAIR="${MINPAIR:-3}" MAXSET="${MAXSET:-200}" DEVMAX="${DEVMAX:-10}" nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/rugrank.py $RG ${3:-tp2/na150} | sudo tee $RG/rank.txt; exit 0
