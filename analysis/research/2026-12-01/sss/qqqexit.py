@@ -353,6 +353,13 @@ if any(len(x) > 5 for v in B.values() for x in v):
             a = [x[3][PICK[w]] for x in X if x[0] < TM]; b = [x[3][PICK[w]] for x in X if x[0] >= TM]
             lab = "SOL coins" if q == "SOL" else SYMS.get(q[:8], q[:8]); rt = "SOL" if q == "SOL" else route(q)
             print(f"      {lab:10s} {rt:8s} {len(a):4d} + {len(b):<4d} {(np.mean(a) * 100 if a else float('nan')):+6.1f} | {(np.mean(b) * 100 if b else float('nan')):+6.1f}%  {sum(a + b) * ST:+6.2f} SOL")
+        RT = collections.defaultdict(lambda: [0, 0.0]); RS = collections.defaultdict(lambda: [0, 0.0])
+        for q, X in G.items():
+            rt = "SOL" if q == "SOL" else route(q); v_ = sum(x[3][PICK[w]] for x in X) * ST
+            RT[rt][0] += len(X); RT[rt][1] += v_
+            if len(X) < 3: RS[rt][0] += len(X); RS[rt][1] += v_
+        print("      BY ROUTE, every token: " + "   ".join(f"{k} {n} copies {v_:+.2f} SOL" for k, (n, v_) in sorted(RT.items()))
+              + ("   (of which in tokens with 1-2 copies: " + ", ".join(f"{k} {n} {v_:+.2f}" for k, (n, v_) in sorted(RS.items())) + ")" if RS else ""))
     print(f"\n   THE FLOATS, all the listed wallets but wallet 4 together, by THE FIXED SETUP's rule (a float is dropped when its copies lose in both "
           f"halves on 10+ copies each, added only when positive in both with 20+ copies; route: held = a float we hold, pool = bought through a PumpSwap pool from SOL or a float, no route = only a float of its own buys it): copies half 1 + half 2, mean % a copy half 1 | half 2, SOL at {ST:g}")
     for q, X in sorted(TOK.items(), key=lambda kv: -len(kv[1])):
