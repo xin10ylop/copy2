@@ -348,6 +348,10 @@ if [ "$1" = rug ]; then   # (Dec 5, the owner on a rug sniper's method: "be real
     sudo test -s $RG/coins.pkl || { echo "no coins yet: sss rug (once)"; exit 1; }
     if [ "$3" = show ]; then
       if systemctl is-active --quiet rugsnipe-rugfund; then echo "STILL RUNNING: $(sudo tail -n 1 $RG/fund.err 2>/dev/null | cut -c1-160)"; exit 0; fi
+      if systemctl is-active --quiet rugsnipe-rug; then   # (sss rug all: the tape read first, then the fetch)
+        if sudo test $RG/fund.err -nt $RG/rank.txt; then echo "STILL RUNNING, the funding fetch: $(sudo tail -n 1 $RG/fund.err | cut -c1-160)"
+        else echo "STILL RUNNING, step 1 (the tape read, 20-40 min): $(sudo tail -n 1 $RG/rugs.err 2>/dev/null | cut -c1-120)"; fi; exit 0
+      fi
       sudo tail -n 2 $RG/fund.err 2>/dev/null; sudo cat $RG/fund.txt 2>/dev/null || echo "not run yet: sss rug fund"; exit 0
     fi
     if [ "$3" = stop ]; then sudo systemctl stop rugsnipe-rugfund; echo "stopped; what is fetched is kept: sss rug fund resumes"; exit 0; fi
@@ -384,9 +388,12 @@ for r in [r for r in F if not r.get("src") and not r.get("busy")][:8]: print("  
     sudo MINREF="${MINREF:-4}" MINC="${MINC:-5}" MAXREF="${MAXREF:-60}" MAXDAY="${MAXDAY:-10}" NBX="${NBX:-1.5}" FP="${FP:-0.01}" MINPAIR="${MINPAIR:-3}" MAXSET="${MAXSET:-200}" DEVMAX="${DEVMAX:-10}" nice -n 19 /opt/rugsnipe/rvenv/bin/python -I $S/rugrank.py $RG ${3:-tp2/na150} | sudo tee $RG/rank.txt; exit 0
   fi
   if systemctl is-active --quiet rugsnipe-rug; then echo "already running: sss rug show"; exit 1; fi
+  if systemctl is-active --quiet rugsnipe-rugfund; then echo "the funding fetch is running: sss rug fund stop first"; exit 1; fi
   sudo mkdir -p $RG
-  sudo systemd-run --unit=rugsnipe-rug --collect -q -p MemoryMax=12G -p Nice=19 /bin/bash -c 'RG=$1; S=$2; /opt/rugsnipe/rvenv/bin/python -I $S/rugs.py /var/lib/rugsnipe-tape $RG > $RG/rugs.txt 2> $RG/rugs.err && /opt/rugsnipe/rvenv/bin/python -I $S/rugrank.py $RG > $RG/rank.txt 2>> $RG/rugs.err' _ $RG $S || exit 1
-  echo "sss rug: in the background, about 20-40 minutes; Ctrl+C stops watching only, then: sss rug show"
+  # (sss rug all: the tape read, the ranking, then the funding fetch and its ranking, in one background job: Dec 5, after the dev fix)
+  FUND=""; [ "$2" = all ] && FUND='&& /opt/rugsnipe/rvenv/bin/python -I $S/rugfund.py fetch $RG 2> $RG/fund.err && /opt/rugsnipe/rvenv/bin/python -I $S/rugfund.py rank $RG > $RG/fund.txt 2>> $RG/fund.err'
+  sudo systemd-run --unit=rugsnipe-rug --collect -q -p MemoryMax=12G -p Nice=19 --setenv=AT_ONCE=${AT_ONCE:-16} --setenv=MAXPG=${MAXPG:-1} --setenv=RPS=${RPS:-9} /bin/bash -c 'RG=$1; S=$2; /opt/rugsnipe/rvenv/bin/python -I $S/rugs.py /var/lib/rugsnipe-tape $RG > $RG/rugs.txt 2> $RG/rugs.err && /opt/rugsnipe/rvenv/bin/python -I $S/rugrank.py $RG > $RG/rank.txt 2>> $RG/rugs.err '"$FUND" _ $RG $S || exit 1
+  echo "sss rug: in the background, about 20-40 minutes$([ "$2" = all ] && echo ', then the funding fetch (hours)'); Ctrl+C stops watching only, then: sss rug show / sss rug fund show"
   sleep 5; while systemctl is-active --quiet rugsnipe-rug; do echo "$(date '+%H:%M') $(sudo tail -n 1 $RG/rugs.err 2>/dev/null | cut -c1-100)"; sleep 60; done
   sudo cat $RG/rugs.txt $RG/rank.txt; sudo tail -n 3 $RG/rugs.err; exit 0
 fi

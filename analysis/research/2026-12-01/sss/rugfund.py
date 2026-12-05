@@ -23,8 +23,12 @@ _aid = {u for u, w in D["wallet"].items() if w == AGENT}
 def is_mayhem(c): return bool(c.get("mayhem")) or any(u in _aid for u in c["early"])
 C = [c for c in D["coins"] if not is_mayhem(c) and (c.get("E0") or c.get("E1"))]
 DEVMAX = int(os.environ.get("DEVMAX", 10)); MINC = int(os.environ.get("MINC", 5)); ST = 0.25
-NDEV = collections.Counter(c["creator"] for c in C)
-C = [c for c in C if NDEV[c["creator"]] <= DEVMAX]
+# (Dec 5, sss rug fund why: the dev is the wallet that SIGNED the create (rugs.py's `dev`); the create's `creator` is the creator-fee
+# address, any key the launcher sets (1,482 of the first 6,565 had never made a transaction). coins.pkl from before that fix has no
+# `dev`: its creator is used, as then.)
+DV = lambda c: c.get("dev") or c["creator"]
+NDEV = collections.Counter(DV(c) for c in C)
+C = [c for c in C if NDEV[DV(c)] <= DEVMAX]
 FJ = os.path.join(OUT, "fund.jsonl")
 SYS = "11111111111111111111111111111111"
 
@@ -115,8 +119,8 @@ if MODE == "fetch":
 
     # the devs of coins with buyers in the create slot (the operators' pumped coins: 13-26% reach 2x, sss rug diag) first, then the
     # rest (an empty create slot: 1-8% reach 2x); random within each, so a part-done cache still covers every day
-    devs = sorted({c["creator"] for c in C}); random.seed(5); random.shuffle(devs)
-    pri = {c["creator"] for c in C if c["b0_n"] >= 1}
+    devs = sorted({DV(c) for c in C}); random.seed(5); random.shuffle(devs)
+    pri = {DV(c) for c in C if c["b0_n"] >= 1}
     devs = [w for w in devs if w in pri] + [w for w in devs if w not in pri]
     print(f"   {len(pri):,} of {len(devs):,} dev wallets made a coin with buyers in its create slot: those first", file=sys.stderr, flush=True)
     run(devs, "1. the dev wallets")
@@ -130,15 +134,16 @@ if MODE == "fetch":
 F = load()
 day = lambda t: int(t // 86400); utc = lambda d: dt.datetime.fromtimestamp(d * 86400, dt.timezone.utc).strftime("%b %d")
 for c in C: c["day"] = day(c["ts"])
-C = [c for c in C if F.get(c["creator"], {}).get("src")]
+CALL = list(C)
+C = [c for c in C if F.get(DV(c), {}).get("src")]
 DAYS = sorted({c["day"] for c in C})
-NF = collections.Counter(F[w]["src"] for w in {c["creator"] for c in C})
+NF = collections.Counter(F[w]["src"] for w in {DV(c) for c in C})
 HUB = int(os.environ.get("HUB", 1000000))
 
 
 def root(c):
     """hop 1 = the dev's funder; hop 2 = that funder's funder when hop 1 funded only HOPMAX devs or fewer (a fresh hop) and is known"""
-    s = F[c["creator"]]["src"]
+    s = F[DV(c)]["src"]
     if NF[s] <= int(os.environ.get("HOPMAX", 3)) and F.get(s, {}).get("src"): return F[s]["src"]
     return s
 
@@ -147,10 +152,10 @@ val = lambda c, lab, ex=EX: c[lab]["res"][ex][0] if c.get(lab) else None
 EXN = D.get("exits") or sorted(C[0]["E1"]["res"])
 nf2 = collections.Counter(root(c) for c in C)
 print(f"FUNDING TRACKING (rugs.py's regular coins, dev wallets of at most {DEVMAX} coins, Mayhem coins out): {len(C):,} coins whose dev's funder is known "
-      f"({len({c['creator'] for c in C}):,} dev wallets), {utc(DAYS[0])} to {utc(DAYS[-1])}; exit {EX}, 0.25 SOL a copy.")
+      f"({len({DV(c) for c in C}):,} dev wallets), {utc(DAYS[0])} to {utc(DAYS[-1])}; exit {EX}, 0.25 SOL a copy.")
 print(f"   funders (hop 1): {len(NF):,}; funding 2+ devs {sum(1 for n in NF.values() if n >= 2):,}, 10+ {sum(1 for n in NF.values() if n >= 10):,}. "
       f"Roots (hop 2 through a fresh funder): {len(nf2):,}.")
-fr = np.array([c["ts"] - F[c["creator"]]["ts"] for c in C if F[c["creator"]].get("ts")])
+fr = np.array([c["ts"] - F[DV(c)]["ts"] for c in C if F[DV(c)].get("ts")])
 print(f"   time from the dev's first funding to the create: median {np.median(fr):.0f} s; under 60 s {np.mean(fr < 60) * 100:.0f}%, under 10 min "
       f"{np.mean(fr < 600) * 100:.0f}%, over a day {np.mean(fr > 86400) * 100:.0f}%")
 
@@ -160,13 +165,17 @@ def stat(cs, lab, ex=EX):
     return (np.mean(v) if v else float("nan"), len(v), sum(v) * ST)
 
 
-for name, kf in (("hop 1 (the dev's funder)", lambda c: F[c["creator"]]["src"]), ("root (hop 2 through a fresh funder)", root)):
+for name, kf, CS in (("hop 1 (the dev's funder)", lambda c: F[DV(c)]["src"], C), ("root (hop 2 through a fresh funder)", root, C),
+                     ("the creator-fee address, where it is not the dev (known at the create, no funding needed)",
+                      lambda c: c["creator"] if c.get("dev") and c["creator"] != c["dev"] else None, CALL)):
     G = collections.defaultdict(list)
-    for c in C: G[kf(c)].append(c)
+    for c in CS:
+        k = kf(c)
+        if k: G[k].append(c)
     print(f"\n   THE BIGGEST FUNDERS, {name}: coins, days, devs | dev buy SOL, bundle | E0 % a copy, SOL | E1 % a copy, SOL | 2x+ after E1")
     for k, cs in sorted(G.items(), key=lambda kv: -len(kv[1]))[:15]:
         e0 = stat(cs, "E0"); e1 = stat(cs, "E1")
-        print(f"      {k[:8]} {len(cs):6,} {len({c['day'] for c in cs}):3d} {len({c['creator'] for c in cs}):6,} | {np.median([c['dev_sol'] for c in cs]):6.2f} "
+        print(f"      {k[:8]} {len(cs):6,} {len({c['day'] for c in cs}):3d} {len({DV(c) for c in cs}):6,} | {np.median([c['dev_sol'] for c in cs]):6.2f} "
               f"{np.median([c['b0_n'] for c in cs]):3.0f} | {e0[0] * 100:+6.1f}% {e0[2]:+8.2f} | {e1[0] * 100:+6.1f}% {e1[2]:+8.2f} | "
               f"{np.mean([c['E1']['ath'] >= 2 for c in cs if c.get('E1')]) * 100:3.0f}%")
     tot = {lab: stat([c for cs in G.values() if len(cs) >= MINC for c in cs], lab) for lab in ("E0", "E1")}
@@ -206,13 +215,13 @@ def band(lab, cs):
     print(f"      {lab:42s} {e0[1]:7,} coins  {e0[0] * 100:+6.1f}% | {e1[0] * 100:+6.1f}%   {np.mean([c['E1']['ath'] >= 2 for c in cs if c.get('E1')]) * 100 if cs else float('nan'):3.0f}%")
 for lo, hi, lab in ((0, 60, "dev funded under 60 s before the create"), (60, 600, "60 s - 10 min"), (600, 3600, "10 min - 1 h"),
                     (3600, 86400, "1 h - 1 day"), (86400, 1e12, "over a day")):
-    band(lab, [c for c in C if F[c["creator"]].get("ts") and lo <= c["ts"] - F[c["creator"]]["ts"] < hi])
+    band(lab, [c for c in C if F[DV(c)].get("ts") and lo <= c["ts"] - F[DV(c)]["ts"] < hi])
 for lo, hi in ((0, 0.1), (0.1, 0.5), (0.5, 1), (1, 2), (2, 5), (5, 1e9)):
-    band(f"dev funded {lo:g}-{hi if hi < 1e8 else 'up':} SOL", [c for c in C if lo <= F[c["creator"]].get("gain", 0) < hi])
-band(f"its funder funded 1 dev", [c for c in C if NF[F[c['creator']]['src']] == 1])
-band(f"its funder funded 2-9 devs", [c for c in C if 2 <= NF[F[c['creator']]['src']] <= 9])
-band(f"its funder funded 10-99 devs", [c for c in C if 10 <= NF[F[c['creator']]['src']] <= 99])
-band(f"its funder funded 100+ devs (an exchange?)", [c for c in C if NF[F[c['creator']]['src']] >= 100])
+    band(f"dev funded {lo:g}-{hi if hi < 1e8 else 'up':} SOL", [c for c in C if lo <= F[DV(c)].get("gain", 0) < hi])
+band(f"its funder funded 1 dev", [c for c in C if NF[F[DV(c)]['src']] == 1])
+band(f"its funder funded 2-9 devs", [c for c in C if 2 <= NF[F[DV(c)]['src']] <= 9])
+band(f"its funder funded 10-99 devs", [c for c in C if 10 <= NF[F[DV(c)]['src']] <= 99])
+band(f"its funder funded 100+ devs (an exchange?)", [c for c in C if NF[F[DV(c)]['src']] >= 100])
 print("\n   READ IT: the rolling test is his method on chain data known before each create. If the top funders of the days before make money "
       "the next day at E1 (where the bot lands), in most days and on hundreds of copies, it is worth building into the bot; if only at E0, "
       "it needs block-0 landing; if not even there, funding does not pick his operators' winners on this tape.")

@@ -47,9 +47,14 @@ def outcome(R, s0, t0, creator_id):
     if ok.sum() < 2: return None
     slot, ts, vt, vq, buy, us, sol = slot[ok], ts[ok], vt[ok], vq[ok], buy[ok], us[ok], sol[ok]
     K = vt * vq; px = vq / vt; n = len(px)
-    dev = [i for i, r in enumerate(R) if r[7] and r[3] == creator_id and r[2]]
+    # (Dec 5, sss rug fund why: 1,482 of 6,565 "dev wallets" had no transaction at all on chain. The create event names a `creator` (the
+    # creator-fee address, any key the launcher sets) and a `user` (the wallet that signed and paid): the dev is the user, its buy is
+    # the buy inside the create transaction. Before, a coin whose creator-fee address was another key had a dev buy of 0 and its dev's
+    # buy counted as a bundle buy.)
+    cx = np.array([r[7] for r in R], bool)[ok]
+    dev = [i for i, r in enumerate(R) if r[7] and r[2]]
     dev_sol = float(sum(R[i][4] for i in dev)) / 1e9
-    b0 = (slot == s0) & buy & (us != creator_id)
+    b0 = (slot == s0) & buy & (us != creator_id) & ~cx
     # (Dec 5: Mayhem-mode coins, CreateV2 with its flag set, pump.fun's agent trading them: their reserves move with no trade on the tape
     # and the virtual SOL falls under the 30 SOL every regular curve starts at; no floor. A regular curve never goes under 30 SOL.)
     rec = dict(dev_sol=dev_sol, b0_n=int(b0.sum()), b0_users=len(set(us[b0].tolist())), b0_sol=float(sol[b0].sum()) / 1e9, ntr=n,
@@ -85,7 +90,7 @@ def outcome(R, s0, t0, creator_id):
     eb = {}
     for i in range(n):
         if ts[i] - t0 > EARLY: break
-        if buy[i] and us[i] != creator_id and int(us[i]) not in eb:
+        if buy[i] and us[i] != creator_id and not cx[i] and int(us[i]) not in eb:
             eb[int(us[i])] = (int(slot[i] - s0), round(float(ts[i] - t0), 2), float(px[i] / px[0]), float(sol[i]) / 1e9)
     rec["early"] = eb
     return rec
@@ -96,7 +101,7 @@ def finish(m):
     a = ACT.pop(m)
     r = outcome(a["R"], a["slot"], a["ts"], a["cid"]) if a["R"] else None
     if r is None: skipped["no path"] += 1; return
-    r.update(mint=m, creator=a["creator"], cid=a["cid"], slot=a["slot"], ts=a["ts"], symbol=a["sym"]); COINS.append(r)
+    r.update(mint=m, creator=a["creator"], dev=a["dev"], cid=a["cid"], slot=a["slot"], ts=a["ts"], symbol=a["sym"]); COINS.append(r)
 for f in files:
     op = gzip.open if f.endswith(".gz") else open
     try:
@@ -112,8 +117,8 @@ for f in files:
                 if k == "c":
                     q = r.get("quote_mint")
                     if q and q not in (SOLQ, WSOL): skipped["token-priced"] += 1; continue
-                    ncre += 1; cr = r.get("creator") or r.get("user") or ""
-                    ACT[m] = dict(slot=int(r.get("slot") or 0), ts=t, sig=r.get("sig"), creator=cr, cid=uid(cr), sym=r.get("symbol"), R=[])
+                    ncre += 1; cr = r.get("creator") or r.get("user") or ""; dv = r.get("user") or cr   # dv = the signer (the dev), cr = the creator-fee address
+                    ACT[m] = dict(slot=int(r.get("slot") or 0), ts=t, sig=r.get("sig"), creator=cr, dev=dv, cid=uid(dv), sym=r.get("symbol"), R=[])
                     continue
                 if k != "t": continue
                 u = r.get("user") or ""
