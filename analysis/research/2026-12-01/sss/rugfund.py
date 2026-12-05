@@ -40,22 +40,36 @@ def load():
 
 if MODE == "fetch":
     URL = open(os.path.join(OUT, ".helius_url")).read().strip()
-    AT = int(os.environ.get("AT_ONCE", 24)); MAXPG = int(os.environ.get("MAXPG", 1))
+    AT = int(os.environ.get("AT_ONCE", 16)); MAXPG = int(os.environ.get("MAXPG", 1)); RPS = float(os.environ.get("RPS", 9))
     lock = threading.Lock(); F = load(); out = open(FJ, "a"); stats = collections.Counter(); t0 = time.time()
+    # (Dec 5, the first run: 8 then 24 calls at once stalled after the first 500 wallets: Helius refused calls over the plan's rate
+    # (429) and each thread slept up to 30 s per refusal. Now the calls are spaced to RPS a second across the threads, a refusal
+    # waits a second and slows the pace, and the progress line counts the refusals.)
+    pace = {"next": time.time(), "gap": 1.0 / RPS}
 
     def rpc(m, p):
-        for a in range(10):
+        for a in range(40):
+            with lock:
+                now = time.time(); wait = pace["next"] - now; pace["next"] = max(now, pace["next"]) + pace["gap"]
+            if wait > 0: time.sleep(wait)
             try:
                 with urllib.request.urlopen(urllib.request.Request(URL, json.dumps({"jsonrpc": "2.0", "id": 1, "method": m, "params": p}).encode(),
                                                                     {"Content-Type": "application/json"}), timeout=60) as r: j = json.load(r)
-                if "result" in j: return j["result"]
+                if "result" in j:
+                    with lock: pace["gap"] = max(1.0 / RPS, pace["gap"] * 0.995)
+                    return j["result"]
                 if (j.get("error") or {}).get("code") not in (429, -32429, -32005, -32603): raise RuntimeError(f"helius {m}: {str(j.get('error'))[:200]}")
+                code = 429
             except urllib.error.HTTPError as ex:
                 if ex.code == 401 or ex.code == 403: raise RuntimeError(f"helius HTTP {ex.code}: the key is refused (out of credits?)")
                 if ex.code not in (429, 500, 502, 503, 504): raise RuntimeError(f"helius HTTP {ex.code}")
-            except (OSError, ValueError): pass
-            time.sleep(min(2 ** a, 30))
-        raise RuntimeError(f"helius {m}: no answer")
+                code = ex.code
+            except (OSError, ValueError): code = "net"
+            with lock:
+                stats[f"refused {code}"] += 1
+                if code == 429: pace["gap"] = min(pace["gap"] * 1.3, 5.0)
+            time.sleep(1 + random.random())
+        raise RuntimeError(f"helius {m}: no answer after 40 tries")
 
     def first_funding(w):
         """the wallet's oldest successful transaction: who sent it SOL there (the account that lost the most), how much, when"""
@@ -93,11 +107,17 @@ if MODE == "fetch":
                 with lock:
                     F[r["w"]] = r; out.write(json.dumps(r) + "\n")
                     stats["src" if r.get("src") else "busy" if r.get("busy") else "none"] += 1
-                if k % 500 == 0 or k == len(todo):
+                if k % 100 == 0 or k == len(todo):
                     out.flush(); el = time.time() - t0
-                    print(f"{label}: {k:,} of {len(todo):,} ({k / el:.1f} a s, about {(len(todo) - k) / max(k / el, 0.01) / 60:.0f} min left) {dict(stats)}", file=sys.stderr, flush=True)
+                    print(f"{label}: {k:,} of {len(todo):,} ({k / el:.1f} a s, {1 / pace['gap']:.1f} calls a s, about {(len(todo) - k) / max(k / el, 0.01) / 60:.0f} min left) "
+                          f"{dict(stats)}", file=sys.stderr, flush=True)
 
+    # the devs of coins with buyers in the create slot (the operators' pumped coins: 13-26% reach 2x, sss rug diag) first, then the
+    # rest (an empty create slot: 1-8% reach 2x); random within each, so a part-done cache still covers every day
     devs = sorted({c["creator"] for c in C}); random.seed(5); random.shuffle(devs)
+    pri = {c["creator"] for c in C if c["b0_n"] >= 1}
+    devs = [w for w in devs if w in pri] + [w for w in devs if w not in pri]
+    print(f"   {len(pri):,} of {len(devs):,} dev wallets made a coin with buyers in its create slot: those first", file=sys.stderr, flush=True)
     run(devs, "1. the dev wallets")
     # 2. the funders' funders: a funder that funded few devs is likely a fresh hop of the operator's; a busy one (an exchange, a hub) is not
     nf = collections.Counter(F[w]["src"] for w in devs if F.get(w, {}).get("src"))

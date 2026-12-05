@@ -374,7 +374,7 @@ for r in [r for r in F if not r.get("src") and not r.get("busy")][:8]: print("  
       echo "key saved and working"; [ "$3" = key ] && exit 0
     fi
     if systemctl is-active --quiet rugsnipe-rugfund; then echo "already running: sss rug fund show"; exit 1; fi
-    sudo systemd-run --unit=rugsnipe-rugfund --collect -q -p MemoryMax=8G -p Nice=19 --setenv=AT_ONCE=${AT_ONCE:-24} --setenv=MAXPG=${MAXPG:-1} /bin/bash -c 'RG=$1; S=$2; /opt/rugsnipe/rvenv/bin/python -I $S/rugfund.py fetch $RG 2> $RG/fund.err && /opt/rugsnipe/rvenv/bin/python -I $S/rugfund.py rank $RG > $RG/fund.txt 2>> $RG/fund.err' _ $RG $S || exit 1
+    sudo systemd-run --unit=rugsnipe-rugfund --collect -q -p MemoryMax=8G -p Nice=19 --setenv=AT_ONCE=${AT_ONCE:-16} --setenv=MAXPG=${MAXPG:-1} --setenv=RPS=${RPS:-9} /bin/bash -c 'RG=$1; S=$2; /opt/rugsnipe/rvenv/bin/python -I $S/rugfund.py fetch $RG 2> $RG/fund.err && /opt/rugsnipe/rvenv/bin/python -I $S/rugfund.py rank $RG > $RG/fund.txt 2>> $RG/fund.err' _ $RG $S || exit 1
     echo "sss rug fund: in the background (resumes where it stopped); Ctrl+C stops watching only, then: sss rug fund show"
     sleep 5; while systemctl is-active --quiet rugsnipe-rugfund; do echo "$(date '+%H:%M') $(sudo tail -n 1 $RG/fund.err 2>/dev/null | cut -c1-160)"; sleep 60; done
     sudo tail -n 3 $RG/fund.err; sudo cat $RG/fund.txt; exit 0
