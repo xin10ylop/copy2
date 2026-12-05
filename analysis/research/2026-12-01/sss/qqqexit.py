@@ -168,6 +168,10 @@ else:
     B = dict(B)
     with open(SAVE, "wb") as fh: pickle.dump(B, fh)
 
+# (FROM / TO = YYYY-MM-DD, UTC: only the buys of those days, e.g. a stopped unit's live days, Dec 5: ppp's Nov 25-27)
+_lo = dt.datetime.strptime(os.environ["FROM"], "%Y-%m-%d").replace(tzinfo=dt.timezone.utc).timestamp() if os.environ.get("FROM") else 0
+_hi = (dt.datetime.strptime(os.environ["TO"], "%Y-%m-%d").replace(tzinfo=dt.timezone.utc).timestamp() + 86400) if os.environ.get("TO") else 9e9
+if _lo or _hi < 9e9: B = {w: [x for x in v if _lo <= x[0] < _hi] for w, v in B.items()}; B = {w: v for w, v in B.items() if v}
 ts = sorted(x[0] for v in B.values() for x in v); days = sorted({int(t // 86400) for t in ts}); TM = days[len(days) // 2] * 86400.0
 utc = lambda t: dt.datetime.fromtimestamp(t, dt.timezone.utc)
 print(f"AN EXIT FOR EACH WALLET, AND DOES IT HOLD UNSEEN? {len(B) - (W4 in B)} wallets and wallet 4, every buy of 0.1+ SOL ({utc(ts[0]):%b %d} to {utc(ts[-1]):%b %d}; half 1 "
