@@ -1,0 +1,91 @@
+AN EXIT FOR EACH WALLET, AND DOES IT HOLD UNSEEN? 5 wallets and wallet 4, every buy of 0.1+ SOL (Dec 05 to Dec 08; half 1 before Dec 07), bought a FULL SLOT LATE, refused over 1.5x its price, 1.3% fees, 192 exits (take profit 2 / 3 / 4x / none x timer 300 / 600 / 1200 s x stall 180 x sell pressure [5, 60, 30] x trail [1.5, 0.4] x its early sale). Means in % of the stake a copy. qqq's exit = tp 4x / 600 s / stall 180 / pressure / trail / its sale.
+
+   wallet         buys | qqq exit h1      h2 |                              best of h1 -> on h2  vs qqq |                              best of h2 -> on h1  vs qqq | verdict
+   EBkuFqMy  sol   118 |       -5.0%   -9.5% | tp 2x / 300 s / stall 180                 -10.8%   -1.3 | tp 2x / 300 s / trail / its sale           -2.5%   +2.5 | QQQ'S EXIT
+   H9kuqGKN  tok    39 | too few buys
+   3SiQo8MJ  tok   110 |       +4.7%  +12.3% | no tp / 1200 s / stall 180 / pressure / its sale    +21.5%   +9.2 | no tp / 1200 s / pressure / trail         +10.0%   +5.3 | OWN EXIT: no tp / 300 s / its sale
+   HYEMVaWY  all    28 | too few buys
+   CNQQuavw  all     6 | too few buys
+   Ca1AgiyP  all    18 | too few buys
+
+   THE METHOD'S OWN CHECK: over the 4 picks (each wallet's best exit of one half, scored on its other half), against qqq's exit on that same unseen half: mean +3.9 points a copy, 3 of 4 better. The picks beat qqq's exit unseen: a wallet's own exit means something.
+
+   ONE SETTING AT A TIME, the others as qqq runs, all 280 buys of the listed wallets together (half 1 | half 2, % a copy):
+      take profit            2  -1.6 |  +6.1            3  -2.8 |  +4.5            4  -1.1 |  +3.6 *       none  +0.9 | +11.0  
+      timer                300  -2.5 |  +3.9          600  -1.1 |  +3.6 *       1200  -1.2 |  +4.0  
+      stall               none  -2.2 |  +3.3          180  -1.1 |  +3.6 *
+      sell pressure       none  -1.9 |  +4.1         5/60  -1.1 |  +3.6 *
+      trail               none  +0.9 |  +3.9      1.5/0.4  -1.1 |  +3.6 *
+      its early sale      none  +0.0 |  +2.3           on  -1.1 |  +3.6 *
+      (* = qqq's setting. A change is worth making only where one value wins in BOTH halves.)
+
+   THE EXIT EACH WALLET GETS, 0.25 SOL a copy, every copy counted, a full slot late; its buys of at least: CNQQuavw 0.1, HYEMVaWY 0.1, FkCXpYrp 0.1, 3SiQo8MJ 0.1, Ca1AgiyP 0.1, EBkuFqMy 0.1:
+   wallet        | exit                                         | copies     SOL     h1     h2 |  days up worst day best day % | DRAWDOWN SOL / dd a day
+   EBkuFqMy  sol | tp 4x / 600 s / stall 180 / pressure / trail / its sale |    118   -2.17  -0.70  -1.48 |   0 of  4     -0.88       nan% |    -2.17    -1.00  29.5
+   H9kuqGKN  tok | tp 4x / 600 s / stall 180 / pressure / trail / its sale |     39   +2.39  +0.19  +2.20 |   4 of  4     +0.06        85% |    -0.24    10.04   9.8   <- wallet 4
+   3SiQo8MJ  tok | no tp / 300 s / its sale                     |    110   +2.95  +0.54  +2.41 |   2 of  4     -0.23        86% |    -0.74     4.00  27.5
+   HYEMVaWY  all | tp 4x / 600 s / stall 180 / pressure / trail / its sale |     28   +0.97  -0.03  +0.99 |   3 of  4     -0.04        63% |    -0.37     2.62   7.0
+   CNQQuavw  all | tp 4x / 600 s / stall 180 / pressure / trail / its sale |      6   -0.18  -0.18  +0.00 |   0 of  2     -0.11       nan% |    -0.18    -1.00   3.0
+   Ca1AgiyP  all | tp 4x / 600 s / stall 180 / pressure / trail / its sale |     18   +0.02  -0.03  +0.05 |   2 of  3     -0.03       140% |    -0.31     0.07   6.0
+
+   WHAT TO COPY, each wallet's buys by coin kind and by the size of ITS buy (SOL), on the exit it gets, a full slot late: copies, mean % a copy half 1 | half 2. DROP = 10+ copies in each half and negative in both (as wallet 4's SOL coins and small buys); few = under 10 in a half.
+   wallet    coins |           0.1-0.25           |           0.25-0.5           |            0.5-1             |              1+              |          all sizes          
+   EBkuFqMy  SOL   |   19  -20.6 |  -12.3 few   |   10   -3.0 |  -17.3 few   |   56   +0.0 |  -11.6 mixed |   33   +1.4 |   -2.3 mixed |  118   -5.0 |   -9.5 DROP 
+   EBkuFqMy  token |              -               |              -               |              -               |    1  +10.9 |   +nan few   |    1  +10.9 |   +nan few  
+   H9kuqGKN  SOL   |              -               |              -               |              -               |              -               |              -                 <- wallet 4 (qqq copies its token buys of 1.3+)
+   H9kuqGKN  token |              -               |    4   +nan |   -6.0 few   |   10  -10.3 |  +13.9 few   |   45   +7.1 |  +24.9 ok    |   59   +1.0 |  +20.9 ok      <- wallet 4 (qqq copies its token buys of 1.3+)
+   3SiQo8MJ  SOL   |              -               |              -               |              -               |              -               |              -              
+   3SiQo8MJ  token |    1   +nan |   -0.3 few   |   28   +3.9 |  +79.6 ok    |   80   +4.8 |   +0.2 ok    |    1   -3.7 |   +nan few   |  110   +4.3 |  +16.1 ok   
+   HYEMVaWY  SOL   |              -               |    1   +nan |  -12.9 few   |    1   +nan |  -30.2 few   |   15  -29.0 |  +35.0 few   |   17  -29.0 |  +28.0 few  
+   HYEMVaWY  token |              -               |    1  +68.8 |   +nan few   |    2   -7.8 |   +nan few   |    8   -7.1 |  -16.6 few   |   11   +2.2 |  -16.6 few  
+   CNQQuavw  SOL   |              -               |              -               |              -               |    2  -12.6 |   +nan few   |    2  -12.6 |   +nan few  
+   CNQQuavw  token |    1  -23.7 |   +nan few   |    1   +9.9 |   +nan few   |    1  +24.3 |   +nan few   |    1  -55.5 |   +nan few   |    4  -11.3 |   +nan few  
+   Ca1AgiyP  SOL   |    4  -10.6 |  +21.5 few   |              -               |              -               |    6  -39.5 |   +6.1 few   |   10  -25.1 |  +11.9 few  
+   Ca1AgiyP  token |    2   +nan |   -8.5 few   |    3  +37.5 |  -20.3 few   |    2   +nan |   +6.8 few   |    1   +nan |  -30.3 few   |    8  +37.5 |  -10.6 few  
+
+   BY THE TOKEN ITS BUY WAS PAID WITH, each wallet's copies in its unit's slice, on the exit it gets, 0.25 SOL a copy, a full slot late: copies, mean % a copy half 1 | half 2, SOL. held = a float the units hold now (WBTC, ANT, SPCX, NVDAx, hSOL); the others cannot be bought.
+   EBkuFqMy  sol | SOL 118: -5.0 | -9.5% -2.17
+   H9kuqGKN  tok | WBTC held 14: +1.9 | +0.2% +0.04   PUMP 10: -3.2 | +45.7% +1.02   DoGEV7LA 3: +33.2 | +106.8% +0.43   SPCX held 2: +nan | -2.1% -0.01   CM65K38b pool 1: +nan | -1.9% -0.00   AMC1qwR9 1: +nan | -35.8% -0.09   C5xph2yL pool 1: +nan | +207.1% +0.52   QUBTAD8C 1: +nan | -29.5% -0.07   <- wallet 4
+   3SiQo8MJ  tok | WBTC held 56: +0.7 | +29.0% +2.86   PUMP 11: +3.5 | -18.8% -0.07   SPCX held 9: +15.0 | -6.0% +0.02   USDC 9: -10.2 | -11.5% -0.24   HsRpHQn6 3: -8.6 | +nan% -0.06   XsDoVfqe 3: +6.9 | -12.2% -0.04   XsoCS1Tf 2: +78.9 | +nan% +0.39   hSOL held 2: -17.7 | +nan% -0.09
+   HYEMVaWY  all | SOL 17: -29.0 | +28.0% +1.05   WBTC held 5: -9.0 | -5.7% -0.10   A7bdiYdS 3: +21.8 | +nan% +0.16   PUMP 3: -11.4 | -22.0% -0.14
+   CNQQuavw  all | SOL 2: -12.6 | +nan% -0.06   5xpFkGq6 pool 1: -23.7 | +nan% -0.06   CraShGki pool 1: +24.3 | +nan% +0.06   4irjfx6L 1: +9.9 | +nan% +0.02   hSOL held 1: -55.5 | +nan% -0.14
+   Ca1AgiyP  all | SOL 10: -25.1 | +11.9% +0.11   hSOL held 5: +nan | -8.6% -0.11   WBTC held 3: +37.5 | -15.7% +0.02
+
+   EACH WALLET BY TOKEN (the table below, wallet by wallet; tokens with 3+ copies; route: held / pool / no route, see THE FLOATS): copies half 1 + half 2, mean % a copy half 1 | half 2, SOL at 0.25
+   EBkuFqMy
+      SOL coins  SOL        56 + 62     -5.0 |   -9.5%   -2.17 SOL
+      BY ROUTE, every token: SOL 118 copies -2.17 SOL
+   H9kuqGKN  (wallet 4, as qqq copies it)
+      WBTC       held        7 + 7      +1.9 |   +0.2%   +0.04 SOL
+      PUMP       no route    1 + 9      -3.2 |  +45.7%   +1.02 SOL
+      DoGEV7LA   no route    2 + 1     +33.2 | +106.8%   +0.43 SOL
+      BY ROUTE, every token: held 16 copies +0.03 SOL   no route 19 copies +1.88 SOL   pool 4 copies +0.48 SOL   (of which in tokens with 1-2 copies: held 2 -0.01, no route 6 +0.43, pool 4 +0.48)
+   3SiQo8MJ
+      WBTC       held       17 + 39     +0.7 |  +29.0%   +2.86 SOL
+      PUMP       no route    8 + 3      +3.5 |  -18.8%   -0.07 SOL
+      SPCX       held        3 + 6     +15.0 |   -6.0%   +0.02 SOL
+      USDC       no route    7 + 2     -10.2 |  -11.5%   -0.24 SOL
+      HsRpHQn6   no route    3 + 0      -8.6 |   +nan%   -0.06 SOL
+      XsDoVfqe   no route    1 + 2      +6.9 |  -12.2%   -0.04 SOL
+      BY ROUTE, every token: held 68 copies +2.71 SOL   no route 37 copies +0.22 SOL   pool 5 copies +0.02 SOL   (of which in tokens with 1-2 copies: held 3 -0.18, no route 11 +0.64, pool 5 +0.02)
+   HYEMVaWY
+      SOL coins  SOL         1 + 16    -29.0 |  +28.0%   +1.05 SOL
+      WBTC       held        4 + 1      -9.0 |   -5.7%   -0.10 SOL
+      A7bdiYdS   no route    3 + 0     +21.8 |   +nan%   +0.16 SOL
+      PUMP       no route    1 + 2     -11.4 |  -22.0%   -0.14 SOL
+      BY ROUTE, every token: SOL 17 copies +1.05 SOL   held 5 copies -0.10 SOL   no route 6 copies +0.02 SOL
+   CNQQuavw
+      BY ROUTE, every token: SOL 2 copies -0.06 SOL   held 1 copies -0.14 SOL   no route 1 copies +0.02 SOL   pool 2 copies +0.00 SOL   (of which in tokens with 1-2 copies: SOL 2 -0.06, held 1 -0.14, no route 1 +0.02, pool 2 +0.00)
+   Ca1AgiyP
+      SOL coins  SOL         2 + 8     -25.1 |  +11.9%   +0.11 SOL
+      hSOL       held        0 + 5      +nan |   -8.6%   -0.11 SOL
+      WBTC       held        1 + 2     +37.5 |  -15.7%   +0.02 SOL
+      BY ROUTE, every token: SOL 10 copies +0.11 SOL   held 8 copies -0.09 SOL
+
+   THE FLOATS, all the listed wallets but wallet 4 together, by THE FIXED SETUP's rule (a float is dropped when its copies lose in both halves on 10+ copies each, added only when positive in both with 20+ copies; route: held = a float we hold, pool = bought through a PumpSwap pool from SOL or a float, no route = only a float of its own buys it): copies half 1 + half 2, mean % a copy half 1 | half 2, SOL at 0.25
+      WBTC      held       22 + 42     +0.6 |  +26.1%   +2.77 SOL   keep
+      PUMP      no route    9 + 5      +1.9 |  -20.1%   -0.21 SOL   no
+      SPCX      held        3 + 6     +15.0 |   -6.0%   +0.02 SOL   keep (few)
+      USDC      no route    7 + 2     -10.2 |  -11.5%   -0.24 SOL   no
+      hSOL      held        3 + 5     -30.3 |   -8.6%   -0.33 SOL   keep (few)
+   READ IT: a wallet keeps qqq's exit unless its own pick held on BOTH unseen halves. DRAWDOWN is what the same copies fell from a high on the tape with every copy counted: the unit's stop (no new buys once its realized total is that far under zero). Live holds one or two coins at a time, so it buys fewer copies than this.
