@@ -62,3 +62,22 @@ in 14 days (`CLAUDE.md`, Dec 5 morning).
 - **Helius as the feed:** LaserStream gRPC on mainnet needs Helius's Business plan ($499 a month) or Professional (docs,
   Dec 8). The bot's feed is Yellowstone gRPC, which LaserStream speaks (its endpoint and the key as `x-token`). Topping up
   Triton is the cheaper way back.
+
+## Dec 10: the two days after (Dec 8 17:00 → Dec 10 17:10 UTC), and at 0.5 SOL
+
+The same pipeline on the next two days (102 coins, 32,037 trades). `qqqexit_stake.py` = `qqqexit.py` with our buy's price
+impact at STAKE instead of a fixed 0.25 SOL (at 0.5 the results are about double: `out/qqqexit_dec5-8_stake05.txt`).
+Buyable copies, a full slot late:
+
+| Unit | Copies | At 0.25 | At 0.5 | Per copy | Dec 5-10 at 0.5 |
+|---|---|---|---|---|---|
+| p06 `3SiQo8MJ` | 38 | −0.96 | −1.92 | −10.1% | +3.63 |
+| p03 `HYEMVaWY` | 19 | −0.36 | −0.70 | −7.4% | +1.20 |
+| p05 `FkCXpYrp` | 2 | −0.09 | −0.19 | −18.5% | −0.19 |
+| p02 `CNQQuavw` | 0 | 0 | 0 | — | −0.40 |
+| p07 `Ca1AgiyP` | 0 | 0 | 0 | — | +0.04 |
+| p08 `EBkuFqMy` | 9 | −0.00 | −0.00 | −0.1% | −4.33 |
+| qqq (wallet 4) | 11 | +0.18 | +0.37 | +6.7% | +1.39 |
+
+The five that ran on Dec 5, at 0.5: **−2.81 SOL on 59 copies** (−4.73 without the best 2). Dec 5-10 together: +7.09 − 2.81 =
+**+4.28**, of which one p06 copy (Dec 7) made +5.71: without it, −1.43. p02 and p07 made no buys in the two days.
