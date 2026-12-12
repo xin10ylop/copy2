@@ -594,13 +594,14 @@ fn run(args: &[String]) -> Result<(), String> {
         )
     };
     println!(
-        "long start: mode {:?} wallet {} copy {} min_sol {} stake {} SOL tp {}x stop {}x hold {}s sell_pressure {:?} stall {}s max_open {} sol coins {} floats {:?} buy senders {:?} sell senders {:?} feed {}",
+        "long start: mode {:?} wallet {} copy {} min_sol {} stake {} SOL tp {}x{} stop {}x hold {}s sell_pressure {:?} stall {}s max_open {} sol coins {} floats {:?} buy senders {:?} sell senders {:?} feed {}",
         cfg.mode,
         me,
         cfg.copy_wallet,
         cfg.min_sol,
         cfg.stake_sol,
         cfg.take_profit,
+        tp_fast_text(&cfg.tp_fast),
         cfg.stop,
         cfg.max_hold_s,
         cfg.sell_pressure,
@@ -701,13 +702,14 @@ fn status(args: &[String]) -> Result<(), String> {
     let now = now_ms();
     let wallet = keys::wallet(&cfg.wallet_file).ok().map(|w| w.pubkey());
     println!(
-        "== long copy (rugsnipe-long, docs/20): mode {:?}, wallet {}, copying {} buys of {}+ SOL, {} SOL each, tp {}x stop {}x {}s, max_open {}{}",
+        "== long copy (rugsnipe-long, docs/20): mode {:?}, wallet {}, copying {} buys of {}+ SOL, {} SOL each, tp {}x{} stop {}x {}s, max_open {}{}",
         cfg.mode,
         wallet.map_or("none (paper only)".into(), |w| w.to_string()),
         &cfg.copy_wallet[..8],
         cfg.min_sol,
         cfg.stake_sol,
         cfg.take_profit,
+        tp_fast_text(&cfg.tp_fast),
         cfg.stop,
         cfg.max_hold_s,
         cfg.max_open,
@@ -1827,4 +1829,12 @@ fn copy_replay(args: &[String]) -> Result<(), String> {
         cp.day_net() as f64 / 1e9
     );
     Ok(())
+}
+
+/// The start lines' note on `tp_fast` (it replaces `take_profit` on the copy leg).
+fn tp_fast_text(f: &[f64]) -> String {
+    match *f {
+        [low, within_s, high] => format!(" (not used: tp_fast {low}x, or {high}x when it got to {low}x within {within_s}s of its buy)"),
+        _ => String::new(),
+    }
 }

@@ -747,6 +747,44 @@ fn the_trailing_stop_waits_until_it_is_armed() {
     assert_eq!(e.book.positions[0].state, State::Open, "30% under the high, the drop is 40%: open");
 }
 
+/// `tp_fast` = [low, within_s, high] (Dec 12, the owner: "if coins jump really rapidly to more than 2x can we catch
+/// more?"): a coin that first reached `low` within `within_s` seconds of its buy is held for `high`, and stays held for it
+/// after `within_s` (of wallet 4's coins at 2x within 30 s, 12 of 27 went on to 4x; analysis/research/2026-12-12/qqq_deep/).
+#[test]
+fn a_coin_at_2x_within_30_s_is_held_for_4x() {
+    let mut e = opened("tp-fast");
+    e.cfg.tp_fast = vec![2.0, 30.0, 4.0];
+    let seen = e.book.positions[0].seen_ms;
+    price_to(&mut e, 2.1);
+    e.on_tick(seen + 10_000);
+    let p = &e.book.positions[0];
+    assert_eq!(p.state, State::Open, "at 2x within 30 s: held for 4x");
+    assert_eq!(p.low_ms, seen + 10_000, "when it reached 2x is kept");
+    price_to(&mut e, 3.5);
+    e.on_tick(seen + 60_000);
+    assert_eq!(e.book.positions[0].state, State::Open, "past 30 s, under 4x: still held");
+    price_to(&mut e, 4.1);
+    e.on_tick(seen + 70_000);
+    let p = &e.book.positions[0];
+    assert_eq!((p.state, p.reason), (State::Selling, Some(Reason::Tp)));
+}
+
+/// ... and a coin that took longer than `within_s` to reach `low` sells there (of wallet 4's coins at 2x after 30 s,
+/// 6 of 50 went on to 4x).
+#[test]
+fn a_coin_that_takes_longer_than_30_s_to_reach_2x_sells_at_2x() {
+    let mut e = opened("tp-slow");
+    e.cfg.tp_fast = vec![2.0, 30.0, 4.0];
+    let seen = e.book.positions[0].seen_ms;
+    price_to(&mut e, 1.8);
+    e.on_tick(seen + 10_000);
+    assert_eq!((e.book.positions[0].state, e.book.positions[0].low_ms), (State::Open, 0), "under 2x: nothing marked");
+    price_to(&mut e, 2.1);
+    e.on_tick(seen + 45_000);
+    let p = &e.book.positions[0];
+    assert_eq!((p.state, p.reason), (State::Selling, Some(Reason::Tp)));
+}
+
 /// The other traders' sells outnumber their buys by `n` over `w` seconds:
 /// out on the pressure signal; its own trades are not counted.
 #[test]

@@ -1,0 +1,76 @@
+# qqq, the deep search (Dec 12)
+
+The owner, Dec 12: "stop the wallet search, and do a very deep search on qqq", "check if the frozen rule is still the best on
+qqq, tp sell pressure timer and these stuff", "check qqq's sol coins not floats", and on the take profit: "2.5, 3?", "if coins
+jump really rapidly to more than 2x can we catch more?".
+
+Wallet 4's own buys, Nov 14 - Dec 12 (4 weeks: W1 Nov 14-21, W2 Nov 21-28, W3 Nov 28 - Dec 5, W4 Dec 5-12), fetched from Helius
+(`helweek.py`, `analysis/research/2026-12-01/sss/`) and replayed by qqq's replay (`qqqdeep.py` = `after_stop/qqqexit_stake.py`
+with LAND, PMAX and each buy's features): 0.5 SOL a copy, LAND 1 = bought a full slot late, LAND 0 = at the end of its own slot,
+refused over 1.5x its price, 1.3% fees. "Buyable" = a SOL coin, a coin paid with WBTC / PUMP / SPCX / hSOL, or one with a PumpSwap
+pool. Every table by week: a slice or an exit is believed only when it holds week by week and without its best copies.
+
+## Run order (in the scratchpad, `SP` in CLAUDE.md; the Helius URL in `dec8/.helius_url`, never in git)
+
+1. `fetch2.sh`: the downloads (steps 1-4 done Dec 12; 5-6, the older weeks' buys under 1.0 SOL and SOL coins, overnight).
+2. Each tape copied aside (each helweek run rewrites its `tape/`), then for LAND 0 and 1:
+   `LAND=L TPS=2,2.5,3,3.5,4,5,6,none STAKE=0.5 PRICES=... python3 -I qqqdeep.py TAPE OUT H9kuqGKN:all:0.1:qqq`
+   (the report after the pickle fails on one wallet, "need at least one array": harmless, the pickle is saved first).
+3. `python3 -I deep.py LAND0_PICKLES LAND1_PICKLES` (comma lists): what to copy, by token paid with, by what is known at its buy,
+   the exit one setting at a time, landing. `out/deep_*.txt`.
+4. `qqqfast.py` (the same replay, the take profit swapped for the variants below) then `python3 -I fastrep.py LAND0 LAND1`:
+   `out/fast_4w.txt`.
+
+## Results (a slot late | in its own slot; 0.5 SOL a copy; SOL)
+
+**What to copy** (`out/deep_4w_token10_sol_dec5-12.txt`): keep its token coins of 1.3+ SOL, nothing else.
+
+| its buys | copies | a slot late | own slot | weeks up (late) | without best 5 |
+|---|---|---|---|---|---|
+| token coins 1.3+ (as qqq runs) | 284 | +13.80 | +18.36 | 2/4 | +5.51 |
+| token coins 1.0-1.3 | 242 | -5.44 | -3.10 | 1/4 | -11.42 |
+| token coins 1.0+ | 526 | +8.35 | +15.26 | 2/4 | +0.07 |
+| SOL coins 1.3+, Dec 5-12 only | 200 | -12.45 | -10.62 | (2 of 7 days) | -18.59 |
+
+Its SOL coins lose at every size and on every exit tried (2x, none, its sale off); the older weeks' SOL coins (step 6) are still to
+come. The token buys under 1.0 SOL are only in W4 so far (0.1-0.5 +0.69 on 70, 0.5-1.0 +2.68 on 224, both negative without the best 5).
+
+**Floats** (`out/deep_4w_token13.txt` section 2): hSOL +6.87 on 54 (3/4 weeks), WBTC +5.69 on 55 (3/4), PUMP +0.87 on 82 (2/4),
+**SPCX -2.44 on 59, 0/4 weeks, both halves negative: drop it**. TTWO +13.76 on 206, all of it W1-W2 (wallet 4 stopped paying with it).
+
+**The exit, one setting at a time** (`out/deep_4w_token13.txt` section 4; 283 copies a slot late): qqq's frozen exit (tp 4x / 600 s /
+stall 180 / sell pressure [5, 60, 30] / trail [1.5, 0.4] / its early sale) +13.75. Each alternative rests on a few coins: 5x +15.32
+(+0.08 without its 3 biggest gains), no tp +16.08 (-2.22), 300 s +15.12 (+0.26), its sale off +15.73 (-0.83, better in W4 only);
+stall off +12.65 (worse every week), pressure off +10.60, trail off +13.87. qqq's exit ranks 138 of 384; the walk-forward picks lose
+-7.80 against it. Kept.
+
+**The take profit** (283 copies a slot late; days up of 28; the lowest point; without the best 5):
+
+| tp | total | W1 | W2 | W3 | W4 | weeks up | days up | lowest | -best 5 | own slot |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2x | +11.05 | +0.91 | +3.22 | +4.27 | +2.65 | 4/4 | 21 | +0.06 | +6.98 | +15.23 |
+| 2.5x | +10.18 | -0.22 | +5.66 | +0.55 | +4.19 | 3/4 | 15 | -0.26 | +4.68 | +14.72 |
+| 3x | +11.03 | -0.04 | +5.39 | +0.15 | +5.54 | 3/4 | 15 | -0.37 | +4.97 | +15.82 |
+| 4x (qqq) | +13.75 | -0.59 | +7.05 | -0.70 | +7.98 | 2/4 | 14 | -0.92 | +5.46 | +18.27 |
+| 5x | +15.32 | -0.13 | +7.67 | -0.26 | +8.05 | 2/4 | 14 | -0.84 | +5.92 | +19.95 |
+
+2.5x and 3x are the worst of both: they lose the runners and win less often than 2x.
+
+**The fast take profit** (`out/fast_4w.txt`; the owner: "if coins jump really rapidly to more than 2x can we catch more?"). Of the
+77 copies that reached 2x its price, by how fast:
+
+| 2x reached after its buy | coins | went on to 4x+ (600 s) | sold at 2x | sold at 4x | no tp |
+|---|---|---|---|---|---|
+| within 30 s | 27 | 12 (44%) | +11.37 | +15.10 | +17.51 |
+| after 30 s | 50 | 6 (12%) | +13.13 | +12.11 | +12.03 |
+
+The rule "2x, but held for 4x when 2x came within T s" (the rest of qqq's exit unchanged), a slot late: T = 20 / 30 / 60 s +14.39 /
+**+14.78** / +14.75, 4 of 4 weeks up each; T = 30: W1-W4 +0.03 / +6.14 / +2.11 / +6.51, 17 of 28 days, worst day -0.63 (4x -1.05),
++6.70 without the best 5; in its own slot +19.00 (4x +18.27, 2x +15.23). Against 4x it wins W3-W4 (+8.62 against +7.28) and trails
+W1-W2 (+6.17 against +6.46): its gain is steadiness, at no cost in money. Found on the copies it was scored on: proven only by
+live trades. Trails armed at 2x or 3x (drops 0.15-0.4) jump between neighbours (+11.6 to +16.8): no rule.
+
+**Built** (the owner: "yes ofcourse"): `tp_fast = [2.0, 30.0, 4.0]` (docs/20 section 3, `config/long.live.example.toml`).
+
+The copy counts differ by one or two between the files (283 / 284 / 285): each tape was fetched separately and the 1.0+ fetch held
+one more 1.3+ buy.

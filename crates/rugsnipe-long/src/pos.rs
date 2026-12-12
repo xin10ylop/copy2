@@ -196,6 +196,9 @@ pub struct Position {
     pub hi: f64,
     #[serde(default)]
     pub hi_ms: u64,
+    /// `tp_fast`: when the price first reached its low take profit since our fill (unix ms; 0 = not yet).
+    #[serde(default)]
+    pub low_ms: u64,
     /// A coin on a SOL-priced curve (the ladder flip): bought and sold with
     /// pump's own SOL instructions (`txb::sol_buy_ixs` / `sol_sell_ixs`); its
     /// stored route is the one curve hop, so a graduation sells in its pool.
@@ -356,6 +359,16 @@ pub fn trail_due(p: &Position, trail: &[f64]) -> Option<Reason> {
     match *trail {
         [arm, drop] if p.hi >= arm && p.price() <= p.hi * (1.0 - drop) => Some(Reason::Trail),
         _ => None,
+    }
+}
+
+/// The copy leg's take profit (`tp_fast` = [low, within_s, high], [] = `take_profit`): `high` when the price first
+/// reached `low` within `within_s` seconds of its buy (`low_ms`, set by the engine as it sees the price), else `low`.
+pub fn take_profit_of(p: &Position, take_profit: f64, tp_fast: &[f64]) -> f64 {
+    match *tp_fast {
+        [_, within_s, high] if p.low_ms > 0 && p.low_ms.saturating_sub(p.seen_ms) as f64 <= within_s * 1000.0 => high,
+        [low, _, _] => low,
+        _ => take_profit,
     }
 }
 
@@ -604,6 +617,7 @@ mod tests {
             entry_px: 0.0,
             hi: 0.0,
             hi_ms: 0,
+            low_ms: 0,
             flow: Default::default(),
             sol_curve: false,
             leg: String::new(),

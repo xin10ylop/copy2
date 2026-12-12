@@ -188,6 +188,16 @@ within a slot** (`exits_pess.py`):
   nothing (`analysis/research/2026-11-27/exits_all/out/bp/`). The Nov 15 finding above (every 10-30% trail loses) holds:
   only the loose 40% drop helps. Engine tests `a_coin_that_falls_far_from_its_high_is_sold_on_the_trailing_stop`,
   `the_trailing_stop_waits_until_it_is_armed`.
+- **The take profit by how fast the price got there, `tp_fast = [low, within_s, high]` (Dec 12):** sell at `low` times its
+  price, unless the price first reached `low` within `within_s` seconds of its buy: then hold for `high` (it replaces
+  `take_profit` on the copy leg; not the dip leg or the `sol_exits` copies; not with `tp_from_fill`). The position keeps
+  when the price first reached `low` (`low_ms`: set at the trade that got there, or at the next tick). qqq: [2.0, 30, 4.0].
+  Wallet 4's token coins of 1.3+ SOL, Nov 14 - Dec 12, 283 copies a slot late at 0.5 SOL with the rest of qqq's exit: of
+  the coins at 2x within 30 s, 12 of 27 went on to 4x, after 30 s 6 of 50; +14.78 SOL, 4 of 4 weeks up, against tp 4x
+  +13.75 (2 of 4) and 2x +11.05 (4 of 4); 20 / 60 s +14.39 / +14.75. Against 4x it wins the last two weeks (+8.62 against
+  +7.28) and trails the first two (+6.17 against +6.46): its gain is steadiness. Found on the copies it was scored on
+  (`analysis/research/2026-12-12/qqq_deep/`). Engine tests `a_coin_at_2x_within_30_s_is_held_for_4x`,
+  `a_coin_that_takes_longer_than_30_s_to_reach_2x_sells_at_2x`.
 - **The floats levelled by themselves** (Nov 15): `deploy/bin/rugsnipe-float-level`, started every 5 minutes by
   `rugsnipe-float-level.timer` (10 until Nov 17: a run that fell while a copy was open left the float short 10 more minutes), runs `float level MINT SOL` for each line of `/etc/rugsnipe/float-levels` ("MINT SOL"),
   only while the book has no copy open (a float with a copy out looks short), and stops if one opens meanwhile. A float

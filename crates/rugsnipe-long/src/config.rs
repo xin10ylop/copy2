@@ -135,6 +135,15 @@ pub struct LongCfg {
     /// the `T` rows of out/bp/): wallet 4's copies 1.5x / 0.4 +2.50 SOL in 14 days at 1 SOL, 3 of 4 blocks, and CgyPomTG's
     /// 2.0x / 0.4 +1.97, 3 of 4; tighter drops (0.25) lose (wallet 4: -17.28), and the other units gain nothing.
     pub trail: Vec<f64>,
+    /// The take profit by how fast the price got there (Dec 12, the owner: "if coins jump really rapidly to more than 2x can
+    /// we catch more?"): [low, within_s, high] = sell at `low` times the price its buy left, unless the price first reached
+    /// `low` within `within_s` seconds of its buy: then hold for `high`. Replaces `take_profit` on the copy leg (not the dip
+    /// leg, not the `sol_exits` copies); [] = off. Wallet 4's token coins of 1.3+ SOL, Nov 14 - Dec 12, 283 copies a slot
+    /// late at 0.5 SOL, the rest of qqq's exit as it runs: of the coins that reached 2x within 30 s, 12 of 27 went on to 4x,
+    /// after 30 s 6 of 50. [2.0, 30, 4.0] +14.78 SOL, 4 of 4 weeks up, against tp 4x +13.75 (2 of 4) and tp 2x +11.05
+    /// (4 of 4); 20 / 30 / 60 s +14.39 / +14.78 / +14.75. Found on the copies it was scored on: proven only by live trades
+    /// (analysis/research/2026-12-12/qqq_deep/, fastrep.py).
+    pub tp_fast: Vec<f64>,
     /// A float that holds less than the stake (a loss is paid back in it)
     /// still buys, with all it holds, when that is at least this share of
     /// the stake; under it the buy is skipped. 1.0 = the whole stake or
@@ -240,6 +249,7 @@ impl Default for LongCfg {
             sell_pressure: vec![],
             stall_s: 0,
             trail: vec![],
+            tp_fast: vec![],
             state_dir: "/var/lib/rugsnipe-long".into(),
             price_api: crate::oracle::API.into(),
             tp_from_fill: false,
@@ -368,6 +378,14 @@ impl LongCfg {
         if !(self.trail.is_empty() || (self.trail.len() == 2 && self.trail[0] > 1.0 && self.trail[1] > 0.0 && self.trail[1] < 1.0)) {
             return bad("trail must be [] or [arm, drop] with arm > 1 and 0 < drop < 1");
         }
+        if !(self.tp_fast.is_empty()
+            || (self.tp_fast.len() == 3 && self.tp_fast[0] > 1.0 && self.tp_fast[1] > 0.0 && self.tp_fast[2] > self.tp_fast[0]))
+        {
+            return bad("tp_fast must be [] or [low, within_s, high] with low > 1, within_s > 0 and high > low");
+        }
+        if !self.tp_fast.is_empty() && self.tp_from_fill {
+            return bad("tp_fast is over the price its buy left: not with tp_from_fill");
+        }
         if !(self.follow_early_below > 0.0) {
             return bad("follow_early_below must be positive");
         }
@@ -448,6 +466,12 @@ mod tests {
             "paper: not sent"
         );
         assert!(LongCfg::from_toml_str("nope = 1").is_err());
+        // tp_fast: off by default; [low, within_s, high] with high over low; not with tp_from_fill
+        assert!(c.tp_fast.is_empty());
+        assert_eq!(LongCfg::from_toml_str("tp_fast = [2.0, 30, 4.0]").unwrap().tp_fast, vec![2.0, 30.0, 4.0]);
+        assert!(LongCfg::from_toml_str("tp_fast = [4.0, 30, 2.0]").is_err());
+        assert!(LongCfg::from_toml_str("tp_fast = [2.0, 30]").is_err());
+        assert!(LongCfg::from_toml_str("tp_fast = [2.0, 30, 4.0]\ntp_from_fill = true").is_err());
     }
 
     /// The dip unit's example (Nov 19) parses and passes `validate`; a dip_drop out of range is refused.

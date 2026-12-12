@@ -19,6 +19,12 @@ min_sol = 1.3
 stake_sol = 0.5
 # the curve price against the price its buy left, without our own tokens
 take_profit = 4.0
+# Dec 12 (the owner: "if coins jump really rapidly to more than 2x can we catch more?" ... "yes ofcourse"): the take profit
+# by how fast the price got there: 2x, but held for 4x when the price reached 2x within 30 s of its buy (replaces
+# take_profit above; [] = off). Wallet 4's token coins of 1.3+, Nov 14 - Dec 12, a slot late at 0.5 SOL: +14.78 SOL, 4 of 4
+# weeks up, against tp 4x +13.75 (2 of 4) and 2x +11.05 (4 of 4); found on the copies it was scored on
+# (analysis/research/2026-12-12/qqq_deep/). Needs the binary with tp_fast before this key.
+tp_fast = [2.0, 30.0, 4.0]
 # 0 = no stop (the trip ends at the take profit or the hold). Since Nov 2026 wallet 4 sells most coins early and
 # the 0.8 stop sold into its sale: Oct 29 - Nov 4, 1 SOL x 3, +1.79 with 0.8, +6.26 with none; neutral on Oct 19-28
 # (analysis/research/2026-10-31/since_stop)

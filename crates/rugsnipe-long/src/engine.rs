@@ -379,6 +379,10 @@ impl Engine {
         // the curve of every held coin
         if !tx.err {
             let (me, copy, now) = (self.me, self.copy, now_ms());
+            let low = match self.cfg.tp_fast[..] {
+                [low, _, _] => low,
+                _ => f64::INFINITY,
+            };
             for t in tx.trades() {
                 for p in self
                     .book
@@ -403,6 +407,10 @@ impl Engine {
                         if p.state == State::Open && p.price() > p.hi {
                             p.hi = p.price();
                             p.hi_ms = now;
+                        }
+                        // tp_fast: when the price first reached its low take profit
+                        if p.state == State::Open && p.low_ms == 0 && !p.is_dip() && p.price() >= low {
+                            p.low_ms = now;
                         }
                     }
                     // the other traders' side, for sell_pressure (ours and
@@ -790,6 +798,7 @@ impl Engine {
             entry_px: 0.0,
             hi: 0.0,
             hi_ms: 0,
+            low_ms: 0,
             flow: Default::default(),
             sol_curve: t.sol_coin,
             leg: if dip_go { "dip".into() } else { String::new() },
@@ -966,6 +975,7 @@ impl Engine {
             entry_px: 0.0,
             hi: 0.0,
             hi_ms: 0,
+            low_ms: 0,
             flow: Default::default(),
             sol_curve: true,
             leg: String::new(),
@@ -1500,6 +1510,16 @@ impl Engine {
         if self.real() && now.saturating_sub(self.last_refresh_ms) > 30_000 {
             self.refresh(false);
         }
+        // tp_fast: a price at its low take profit that no trade has marked yet (a fill, a restart) is marked now
+        let mut changed = false;
+        if let [low, _, _] = self.cfg.tp_fast[..] {
+            for p in self.book.positions.iter_mut() {
+                if p.state == State::Open && p.low_ms == 0 && !p.is_dip() && p.price() >= low {
+                    p.low_ms = now;
+                    changed = true;
+                }
+            }
+        }
         enum Act {
             PaperFill,
             PaperClose,
@@ -1548,7 +1568,8 @@ impl Engine {
                             // a SOL-coin copy with its own exits (sol_exits)
                             pos::exit_due_fill(p, now, cfg.sol_take_profit, cfg.stop, cfg.sol_max_hold_s, cfg.tp_from_fill)
                         } else {
-                            pos::exit_due_fill(p, now, cfg.take_profit, cfg.stop, cfg.max_hold_s, cfg.tp_from_fill)
+                            let tp = pos::take_profit_of(p, cfg.take_profit, &cfg.tp_fast);
+                            pos::exit_due_fill(p, now, tp, cfg.stop, cfg.max_hold_s, cfg.tp_from_fill)
                         }
                     })
                     .or_else(|| {
@@ -1572,7 +1593,6 @@ impl Engine {
         // min_out), at the fee a landed failure pays (the tip transfer reverts)
         let max_premium = self.cfg.max_premium;
         let refused_fee = 5_000 + self.cfg.cu_limit as u64 * self.cfg.buy_cu_price / 1_000_000;
-        let mut changed = false;
         for (i, a) in acts {
             match a {
                 Act::PaperFill => {
