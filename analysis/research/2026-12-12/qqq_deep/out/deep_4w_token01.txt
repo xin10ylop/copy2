@@ -1,0 +1,179 @@
+
+######## A FULL SLOT LATE: 4162 of wallet 4's buys replayed, qqq's exit unless named, 0.5 SOL a copy ########
+
+1. WHAT TO COPY: coin kind x its buy size (buyable: SOL, the four floats, a pool)
+  slice                              copies     SOL  a copy  -best2  -best5  weeks+      W1     W2     W3     W4  days+  lowest
+  AS IT RUNS: token coins 1.3+         294  +13.55   +9.2%   +9.79   +5.28  2/4   -0.61  +7.02  -0.75  +7.90  14/28  -0.94
+  token coins 0.1-0.5                  243   -3.73   -3.1%   -6.50   -9.82  1/4   -0.77  -2.43  -1.38  +0.86   9/27  -5.51
+  token coins 0.5-1.0                  618  +11.64   +3.8%   +8.29   +3.89  4/4   +0.98  +4.55  +3.60  +2.51  17/28  -1.71
+  token coins 1.0-1.3                  235   -5.35   -4.6%   -8.17  -11.33  1/4   -1.72  -2.40  -2.09  +0.86  11/27  -6.54
+  token coins 1.3-2.0                  204   +5.77   +5.7%   +2.02   -2.50  3/4   -2.48  +4.11  +0.19  +3.95  11/28  -3.76
+  token coins 2.0-99                    90   +7.78  +17.3%   +5.04   +1.41  3/4   +1.87  +2.91  -0.94  +3.95  11/25  -0.27
+  SOL coins 1.0-1.3                    163   -4.11   -5.0%   -6.81   -9.97  0/1   +0.00  +0.00  +0.00  -4.11   1/8   -4.11
+  SOL coins 1.3-2.0                    148   -9.80  -13.2%  -12.58  -15.13  0/1   +0.00  +0.00  +0.00  -9.80   2/7   -9.80
+  SOL coins 2.0-99                      52   -2.65  -10.2%   -4.65   -5.39  0/1   +0.00  +0.00  +0.00  -2.65   3/7   -2.96
+  SOL coins 1.3+                       200  -12.45  -12.5%  -15.23  -18.59  0/1   +0.00  +0.00  +0.00 -12.45   2/7  -12.45
+  token coins 1.0+                     529   +8.20   +3.1%   +4.45   -0.07  2/4   -2.33  +4.61  -2.84  +8.76  16/28  -3.35
+  token 1.3+ AND SOL 1.3+              494   +1.10   +0.4%   -2.66   -7.18  1/4   -0.61  +7.02  -0.75  -4.56  14/28  -0.94
+
+2. ITS TOKEN COINS 1.3+ BY THE TOKEN PAID WITH (every copy, buyable or not)
+  slice                              copies     SOL  a copy  -best2  -best5  weeks+      W1     W2     W3     W4  days+  lowest
+  TTWofwAg (none)                      209  +13.47  +12.9%  +10.45   +6.45  2/3  +12.50  +1.12  -0.16  +0.00   9/15  +0.25
+  PUMP (float)                          89   +0.72   +1.6%   -1.56   -2.89  2/4   -0.31  -0.75  +0.09  +1.69   9/26  -1.34
+  SPCX (float)                          62   -2.53   -8.2%   -2.97   -3.52  0/4   -0.82  -0.65  -0.65  -0.41   6/23  -2.53
+  hSOL (float)                          55   +6.92  +25.2%   +4.11   +0.46  3/4   +0.06  +7.11  +0.12  -0.38   8/15  -0.14
+  WBTC (float)                          55   +5.69  +20.7%   +1.99   -1.25  3/4   -0.20  +0.02  +0.15  +5.73   8/15  -0.41
+  EPjFWdd5 (none)                       30   +0.19   +1.3%   -1.42   -1.70  1/3   +0.86  -0.22  -0.45  +0.00   5/15  -0.36
+  ANTBTZQ1 (none)                       26   -0.93   -7.1%   -1.34   -1.63  0/4   -0.28  -0.33  -0.13  -0.19   2/9   -0.93
+  Xsc9qvGR (none)                       23   -1.36  -11.8%   -2.35   -2.35  0/3   -0.13  -1.00  -0.23  +0.00   0/7   -1.36
+  zK42Ztz6 (none)                       17   +0.48   +5.6%   -0.18   -0.84  1/2   +0.76  -0.28  +0.00  +0.00   1/4   -0.15
+  A7bdiYdS (none)                       13   -1.06  -16.2%   -1.42   -1.21  0/3   -0.46  -0.36  -0.23  +0.00   1/7   -1.16
+  DJTu7vi8 (none)                       11   -0.37   -6.8%   -0.57   -0.53  1/3   -0.25  -0.16  +0.04  +0.00   1/8   -0.51
+  98kfF7rm (pool)                       11   -0.56  -10.2%   -1.11   -1.00  1/3   -0.43  +0.18  -0.32  +0.00   3/9   -0.56
+  GTA6ot7g (none)                       11   +1.06  +19.2%   -0.07   -0.76  1/1   +1.06  +0.00  +0.00  +0.00   1/2   -0.05
+  AMC1qwR9 (none)                        9   +0.01   +0.2%   -0.37   -0.49  2/3   +0.26  +0.03  +0.00  -0.28   4/7   +0.01
+  the rest, no route                   113   -2.24   -4.0%   -4.69   -6.23  1/4   -2.37  -0.47  -0.37  +0.97   9/26  -3.46
+  every token, buyable or not          756  +22.79   +6.0%  +18.90  +14.05  3/4  +11.34  +5.35  -2.29  +8.39  17/28  -0.76
+
+3. THE SLICE AS IT RUNS (token 1.3+, buyable) BY WHAT IS KNOWN AT ITS BUY
+  slice                              copies     SOL  a copy  -best2  -best5  weeks+      W1     W2     W3     W4  days+  lowest
+  our price 0-1.05x its                106   +5.48  +10.3%   +2.25   -1.50  3/4   +0.04  +3.14  -0.29  +2.58  13/26  -0.35
+  our price 1.05-1.15x its             137   +5.74   +8.4%   +2.24   -1.63  3/4   +0.46  +1.33  -0.30  +4.25  13/28  -0.47
+  our price 1.15-1.3x its               45   +2.96  +13.2%   +0.48   -1.41  3/4   -0.72  +2.54  +0.07  +1.07  10/23  -0.93
+  our price 1.3-1.5x its                 6   -0.64  -21.2%   -0.64   -0.26  0/2   -0.39  +0.00  -0.24  +0.00   1/6   -0.64
+  its buy 0-1 slots after the first trade   175   +6.85   +7.8%   +3.10   -0.75  3/4   +0.66  +2.89  -0.77  +4.07  11/27  -0.26
+  its buy 1-2 slots after the first trade   110   +3.77   +6.9%   +0.71   -3.14  3/4   -1.36  +3.79  +0.21  +1.13  11/28  -1.67
+  its buy 2-99 slots after the first trade     9   +2.93  +65.1%   +0.19   -0.35  3/4   +0.09  +0.33  -0.19  +2.70   4/8   -0.03
+  others' buys before it 0-0             2   -0.15  -14.6%   +0.00   +0.00  0/2   +0.00  +0.00  -0.07  -0.07   0/2   -0.15
+  others' buys before it 1-2           105   +2.48   +4.7%   -0.22   -2.11  3/4   +0.41  +0.27  -0.95  +2.75  12/28  -0.29
+  others' buys before it 3-5            98   +4.03   +8.2%   +0.80   -3.18  3/4   -0.83  +2.96  +1.17  +0.73  10/27  -1.87
+  others' buys before it 6-998          89   +7.19  +16.1%   +3.68   +0.05  2/4   -0.19  +3.79  -0.90  +4.48  13/24  -0.19
+  first trade (dev buy) 0-0.5 SOL       36   +2.25  +12.5%   -0.46   -1.40  2/4   +1.11  +1.66  -0.28  -0.23   9/20  -0.14
+  first trade (dev buy) 0.5-2 SOL      107   +4.64   +8.7%   +1.79   -1.95  2/4   -0.08  -0.98  +0.06  +5.64  11/27  -2.06
+  first trade (dev buy) 2-5 SOL         93   +2.43   +5.2%   -0.17   -2.28  1/4   -1.40  +4.72  -0.39  -0.50   8/24  -1.40
+  first trade (dev buy) 5-999 SOL       58   +4.23  +14.6%   +0.47   -1.89  2/4   -0.24  +1.62  -0.15  +2.99  11/26  -0.91
+  hour UTC 0-6                          86   -0.20   -0.5%   -2.53   -3.92  2/4   -0.97  +0.36  -0.94  +1.35   7/24  -2.01
+  hour UTC 6-12                         49   +5.25  +21.4%   +2.39   -0.16  4/4   +0.19  +1.83  +0.36  +2.88  11/24  -0.33
+  hour UTC 12-18                        61   +6.04  +19.8%   +2.29   -0.89  3/4   -0.63  +2.06  +1.37  +3.24  10/23  -0.83
+  hour UTC 18-24                        98   +2.46   +5.0%   -0.36   -4.09  3/4   +0.81  +2.77  -1.55  +0.43  12/27  -0.25
+
+4. HOW TO SELL, on the slice as it runs: qqq's exit, one setting changed at a time
+  slice                              copies     SOL  a copy  -best2  -best5  weeks+      W1     W2     W3     W4  days+  lowest
+  AS IT RUNS: tp 4x / 600 s / stall / pressure / trail / its sale   294  +13.55   +9.2%   +9.79   +5.28  2/4   -0.61  +7.02  -0.75  +7.90  14/28  -0.94
+    tp 2x / 600 s / stall / pressure / trail / its sale   294  +11.47   +7.8%   +9.35   +7.41  4/4   +1.22  +3.18  +4.50  +2.57  21/28  +0.06
+    tp 2.5x / 600 s / stall / pressure / trail / its sale   294  +10.42   +7.1%   +7.57   +4.92  4/4   +0.20  +5.63  +0.49  +4.10  15/28  -0.02
+    tp 3x / 600 s / stall / pressure / trail / its sale   294  +10.84   +7.4%   +7.99   +4.78  3/4   -0.06  +5.35  +0.09  +5.45  15/28  -0.39
+    tp 3.5x / 600 s / stall / pressure / trail / its sale   294  +10.71   +7.3%   +7.67   +3.83  2/4   -0.84  +5.59  -0.97  +6.94  14/28  -1.17
+    tp 5x / 600 s / stall / pressure / trail / its sale   294  +15.13  +10.3%  +10.95   +5.73  2/4   -0.15  +7.64  -0.32  +7.96  14/28  -0.81
+    tp 6x / 600 s / stall / pressure / trail / its sale   294  +14.52   +9.9%   +9.90   +3.96  3/4   +0.25  +7.88  -1.21  +7.61  14/28  -0.81
+    no tp / 600 s / stall / pressure / trail / its sale   294  +15.89  +10.8%   +9.97   +3.63  2/4   -0.60  +9.28  -1.21  +8.42  14/28  -0.93
+    tp 4x / 300 s / stall / pressure / trail / its sale   294  +14.92  +10.2%  +11.17   +6.85  3/4   -0.55  +7.96  +0.40  +7.11  15/28  -0.75
+    tp 4x / 1200 s / stall / pressure / trail / its sale   294  +13.55   +9.2%   +9.79   +5.28  2/4   -0.61  +7.02  -0.77  +7.91  14/28  -0.94
+    tp 4x / 600 s / pressure / trail / its sale   294  +12.44   +8.5%   +8.69   +4.17  2/4   -0.93  +6.58  -0.86  +7.65  14/28  -1.26
+    tp 4x / 600 s / stall / trail / its sale   294  +10.28   +7.0%   +6.52   +2.00  2/4   -1.32  +5.04  -0.50  +7.06  14/28  -1.69
+    tp 4x / 600 s / stall / pressure / its sale   294  +13.35   +9.1%   +9.59   +5.07  2/4   -1.32  +6.93  -0.16  +7.90  14/28  -1.37
+    tp 4x / 600 s / stall / pressure / trail   294  +15.37  +10.5%  +11.61   +7.01  2/4   -1.00  +6.74  -1.09 +10.71  14/28  -1.32
+  qqq's exit ranks 134 of 384 over the 4 weeks; the 5 best: no tp / 300 s / stall / pressure +22.58; no tp / 300 s / pressure +22.21; no tp / 1200 s / stall / pressure +21.79; no tp / 600 s / stall / pressure +21.66; no tp / 300 s +21.31
+  WALK FORWARD: the best exit of the weeks before, scored on the next week, against qqq's exit that week
+    picked on W1-W1: tp 2x / 1200 s                                   W2  -1.79 against qqq's  +7.02
+    picked on W1-W2: no tp / 300 s                                    W3  +1.78 against qqq's  -0.75
+    picked on W1-W3: no tp / 300 s / stall / pressure                 W4  +9.06 against qqq's  +7.90
+    the picks against qqq's exit on the weeks they did not see: -5.11 SOL
+  EACH SETTING, its share of weeks better than qqq's exit (all the other settings as qqq's):
+    take profit     2: +11.47 (2/4 better) | 2.5: +10.42 (2/4 better) | 3: +10.84 (2/4 better) | 3.5: +10.71 (0/4 better) | 4: +13.55 (0/4 better) | 5: +15.13 (4/4 better) | 6: +14.52 (2/4 better) | None: +15.89 (3/4 better)
+    timer           300: +14.92 (3/4 better) | 600: +13.55 (0/4 better) | 1200: +13.55 (1/4 better)
+    stall           off: +12.44 (0/4 better) | on: +13.55 (0/4 better)
+    sell pressure   off: +10.28 (1/4 better) | on: +13.55 (0/4 better)
+    trail           off: +13.35 (2/4 better) | on: +13.55 (0/4 better)
+    its early sale  off: +15.37 (1/4 better) | on: +13.55 (0/4 better)
+
+######## AT THE END OF ITS OWN SLOT (the best a bot in its slot gets): 4171 of wallet 4's buys replayed, qqq's exit unless named, 0.5 SOL a copy ########
+
+1. WHAT TO COPY: coin kind x its buy size (buyable: SOL, the four floats, a pool)
+  slice                              copies     SOL  a copy  -best2  -best5  weeks+      W1     W2     W3     W4  days+  lowest
+  AS IT RUNS: token coins 1.3+         294  +18.30  +12.4%  +14.52  +10.01  4/4   +0.34  +8.39  +0.96  +8.61  15/28  -0.59
+  token coins 0.1-0.5                  243   -1.31   -1.1%   -4.18   -7.71  2/4   +0.32  -2.22  -1.01  +1.60   9/27  -3.83
+  token coins 0.5-1.0                  620  +20.37   +6.6%  +16.88  +12.36  4/4   +2.84  +6.73  +5.07  +5.72  18/28  -1.35
+  token coins 1.0-1.3                  236   -3.17   -2.7%   -6.03   -9.34  1/4   -0.79  -2.30  -1.45  +1.37  11/27  -4.60
+  token coins 1.3-2.0                  204   +8.41   +8.2%   +4.63   +0.13  3/4   -1.83  +4.89  +1.05  +4.29  13/28  -2.81
+  token coins 2.0-99                    90   +9.88  +22.0%   +7.10   +3.38  3/4   +2.17  +3.49  -0.09  +4.32  14/25  -0.28
+  SOL coins 1.0-1.3                    167   -1.83   -2.2%   -4.76   -8.36  0/1   +0.00  +0.00  +0.00  -1.83   2/8   -1.83
+  SOL coins 1.3-2.0                    147   -8.73  -11.9%  -11.62  -14.16  0/1   +0.00  +0.00  +0.00  -8.73   2/7   -8.73
+  SOL coins 2.0-99                      53   -1.88   -7.1%   -3.74   -4.56  0/1   +0.00  +0.00  +0.00  -1.88   3/7   -2.50
+  SOL coins 1.3+                       200  -10.62  -10.6%  -13.51  -16.45  0/1   +0.00  +0.00  +0.00 -10.62   2/7  -10.62
+  token coins 1.0+                     530  +15.12   +5.7%  +11.34   +6.84  2/4   -0.45  +6.08  -0.49  +9.98  18/28  -1.34
+  token 1.3+ AND SOL 1.3+              494   +7.68   +3.1%   +3.90   -0.62  3/4   +0.34  +8.39  +0.96  -2.01  15/28  -0.59
+
+2. ITS TOKEN COINS 1.3+ BY THE TOKEN PAID WITH (every copy, buyable or not)
+  slice                              copies     SOL  a copy  -best2  -best5  weeks+      W1     W2     W3     W4  days+  lowest
+  TTWofwAg (none)                      210  +19.89  +18.9%  +16.59  +12.38  2/3  +18.14  +1.90  -0.15  +0.00   9/15  +0.27
+  PUMP (float)                          89   +2.16   +4.9%   -0.32   -1.79  3/4   +0.25  -0.23  +0.39  +1.75  10/26  -0.62
+  SPCX (float)                          62   -1.10   -3.6%   -1.99   -2.66  1/4   -0.58  -0.52  +0.28  -0.29   9/23  -1.49
+  hSOL (float)                          55   +7.80  +28.4%   +4.96   +1.00  3/4   +0.05  +7.70  +0.42  -0.38   8/15  -0.15
+  WBTC (float)                          55   +6.35  +23.1%   +2.64   -0.64  3/4   -0.18  +0.03  +0.28  +6.23   9/15  -0.26
+  EPjFWdd5 (none)                       30   +0.43   +2.9%   -1.20   -1.51  1/3   +1.00  -0.23  -0.35  +0.00   5/15  -0.31
+  ANTBTZQ1 (none)                       26   -0.98   -7.5%   -1.30   -1.57  0/4   -0.18  -0.58  -0.03  -0.19   3/9   -0.98
+  Xsc9qvGR (none)                       23   -1.22  -10.6%   -2.41   -2.47  0/3   -0.12  -0.87  -0.23  +0.00   0/7   -1.22
+  zK42Ztz6 (none)                       17   +0.54   +6.3%   -0.12   -0.81  1/2   +0.82  -0.28  +0.00  +0.00   2/4   -0.15
+  A7bdiYdS (none)                       13   -1.03  -15.8%   -1.41   -1.28  0/3   -0.41  -0.36  -0.27  +0.00   1/7   -1.09
+  DJTu7vi8 (none)                       11   -0.19   -3.5%   -0.44   -0.46  1/3   -0.21  -0.02  +0.04  +0.00   2/8   -0.34
+  98kfF7rm (pool)                       11   -0.50   -9.1%   -1.08   -1.01  1/3   -0.35  +0.20  -0.34  +0.00   3/9   -0.50
+  GTA6ot7g (none)                       11   +1.19  +21.6%   +0.06   -0.67  1/1   +1.19  +0.00  +0.00  +0.00   2/2   +0.01
+  AMC1qwR9 (none)                        9   -0.06   -1.3%   -0.44   -0.48  1/3   +0.26  -0.04  +0.00  -0.28   3/7   -0.06
+  the rest, no route                   113   -1.19   -2.1%   -3.92   -5.56  2/4   -2.13  -0.11  +0.03  +1.02   9/26  -2.88
+  every token, buyable or not          757  +35.68   +9.4%  +31.57  +26.63  3/4  +18.72  +7.79  -0.00  +9.17  19/28  -0.44
+
+3. THE SLICE AS IT RUNS (token 1.3+, buyable) BY WHAT IS KNOWN AT ITS BUY
+  slice                              copies     SOL  a copy  -best2  -best5  weeks+      W1     W2     W3     W4  days+  lowest
+  our price 0-1.05x its                152   +6.02   +7.9%   +2.81   -1.14  3/4   -0.15  +3.07  +0.40  +2.70  13/28  -0.53
+  our price 1.05-1.15x its             120  +10.62  +17.7%   +7.08   +3.00  4/4   +1.13  +3.77  +0.58  +5.14  15/27  -0.11
+  our price 1.15-1.3x its               19   +1.88  +19.8%   -0.52   -0.89  3/4   -0.48  +1.55  +0.05  +0.77   7/14  -0.48
+  our price 1.3-1.5x its                 3   -0.23  -15.5%   -0.12   +0.00  0/2   -0.15  +0.00  -0.08  +0.00   0/3   -0.23
+  its buy 0-1 slots after the first trade   175   +9.42  +10.8%   +5.64   +1.57  3/4   +1.30  +3.70  -0.24  +4.67  14/27  -0.27
+  its buy 1-2 slots after the first trade   110   +5.80  +10.5%   +2.76   -1.28  3/4   -1.05  +4.27  +1.39  +1.19  13/28  -1.35
+  its buy 2-99 slots after the first trade     9   +3.07  +68.3%   +0.28   -0.31  3/4   +0.09  +0.42  -0.19  +2.75   5/8   +0.03
+  others' buys before it 0-0             2   -0.15  -14.6%   +0.00   +0.00  0/2   +0.00  +0.00  -0.07  -0.07   0/2   -0.15
+  others' buys before it 1-2           105   +4.18   +8.0%   +1.40   -0.53  3/4   +0.77  +0.71  -0.47  +3.17  14/28  -0.02
+  others' buys before it 3-5            98   +6.21  +12.7%   +2.99   -1.16  3/4   -0.34  +3.53  +2.20  +0.81  11/27  -1.22
+  others' buys before it 6-998          89   +8.05  +18.1%   +4.51   +0.83  2/4   -0.09  +4.15  -0.70  +4.70  14/24  -0.12
+  first trade (dev buy) 0-0.5 SOL       36   +2.70  +15.0%   -0.09   -1.09  2/4   +1.20  +1.84  -0.14  -0.21   9/20  -0.12
+  first trade (dev buy) 0.5-2 SOL      107   +6.82  +12.8%   +3.96   -0.09  3/4   +0.50  -0.58  +1.13  +5.78  13/27  -0.88
+  first trade (dev buy) 2-5 SOL         93   +3.70   +8.0%   +1.04   -1.16  1/4   -1.18  +5.35  -0.10  -0.37  13/24  -1.18
+  first trade (dev buy) 5-999 SOL       58   +5.07  +17.5%   +1.29   -1.08  3/4   -0.18  +1.77  +0.07  +3.41  11/26  -0.79
+  hour UTC 0-6                          86   +0.83   +1.9%   -1.50   -2.91  2/4   -0.80  +0.76  -0.81  +1.68   8/24  -1.27
+  hour UTC 6-12                         49   +6.12  +25.0%   +3.24   +0.47  4/4   +0.51  +2.01  +0.55  +3.05  13/24  -0.30
+  hour UTC 12-18                        61   +6.39  +20.9%   +2.61   -0.77  3/4   -0.50  +2.12  +1.52  +3.25  11/23  -0.70
+  hour UTC 18-24                        98   +4.96  +10.1%   +2.09   -1.88  3/4   +1.14  +3.50  -0.30  +0.62  13/27  -0.13
+
+4. HOW TO SELL, on the slice as it runs: qqq's exit, one setting changed at a time
+  slice                              copies     SOL  a copy  -best2  -best5  weeks+      W1     W2     W3     W4  days+  lowest
+  AS IT RUNS: tp 4x / 600 s / stall / pressure / trail / its sale   294  +18.30  +12.4%  +14.52  +10.01  4/4   +0.34  +8.39  +0.96  +8.61  15/28  -0.59
+    tp 2x / 600 s / stall / pressure / trail / its sale   294  +15.93  +10.8%  +13.79  +11.87  4/4   +2.15  +4.49  +5.99  +3.29  22/28  +0.07
+    tp 2.5x / 600 s / stall / pressure / trail / its sale   294  +15.21  +10.4%  +12.37   +9.54  4/4   +1.17  +6.96  +2.29  +4.79  16/28  +0.01
+    tp 3x / 600 s / stall / pressure / trail / its sale   294  +15.85  +10.8%  +13.00   +9.59  4/4   +0.90  +6.71  +2.10  +6.15  16/28  +0.07
+    tp 3.5x / 600 s / stall / pressure / trail / its sale   294  +15.39  +10.5%  +12.36   +8.52  4/4   +0.10  +6.94  +0.72  +7.64  15/28  -0.59
+    tp 5x / 600 s / stall / pressure / trail / its sale   294  +19.98  +13.6%  +15.78  +10.30  4/4   +0.82  +9.06  +1.42  +8.68  15/28  -0.59
+    tp 6x / 600 s / stall / pressure / trail / its sale   294  +19.36  +13.2%  +14.71   +8.42  4/4   +1.24  +9.33  +0.47  +8.33  15/28  -0.59
+    no tp / 600 s / stall / pressure / trail / its sale   294  +20.83  +14.2%  +14.51   +8.17  4/4   +0.35 +10.87  +0.47  +9.14  15/28  -0.59
+    tp 4x / 300 s / stall / pressure / trail / its sale   294  +19.43  +13.2%  +15.65  +11.31  4/4   +0.40  +9.36  +1.84  +7.83  17/28  -0.56
+    tp 4x / 1200 s / stall / pressure / trail / its sale   294  +18.30  +12.4%  +14.52  +10.01  4/4   +0.34  +8.39  +0.94  +8.63  15/28  -0.59
+    tp 4x / 600 s / pressure / trail / its sale   294  +17.17  +11.7%  +13.39   +8.88  3/4   -0.02  +7.87  +0.84  +8.48  15/28  -0.64
+    tp 4x / 600 s / stall / trail / its sale   294  +14.86  +10.1%  +11.08   +6.58  3/4   -0.29  +6.64  +0.50  +8.00  15/28  -0.80
+    tp 4x / 600 s / stall / pressure / its sale   294  +18.03  +12.3%  +14.25   +9.75  3/4   -0.41  +8.32  +1.51  +8.61  14/28  -0.71
+    tp 4x / 600 s / stall / pressure / trail   294  +20.20  +13.7%  +16.42  +11.83  3/4   -0.06  +8.14  +0.62 +11.50  15/28  -0.64
+  qqq's exit ranks 130 of 384 over the 4 weeks; the 5 best: no tp / 300 s / stall / pressure +27.27; no tp / 1200 s / stall / pressure +26.86; no tp / 300 s / pressure +26.82; no tp / 600 s / stall / pressure +26.77; no tp / 300 s +25.82
+  WALK FORWARD: the best exit of the weeks before, scored on the next week, against qqq's exit that week
+    picked on W1-W1: tp 2x / 1200 s                                   W2  -0.50 against qqq's  +8.39
+    picked on W1-W2: no tp / 300 s                                    W3  +2.62 against qqq's  +0.96
+    picked on W1-W3: no tp / 300 s / stall / pressure                 W4  +9.76 against qqq's  +8.61
+    the picks against qqq's exit on the weeks they did not see: -6.07 SOL
+  EACH SETTING, its share of weeks better than qqq's exit (all the other settings as qqq's):
+    take profit     2: +15.93 (2/4 better) | 2.5: +15.21 (2/4 better) | 3: +15.85 (2/4 better) | 3.5: +15.39 (0/4 better) | 4: +18.30 (0/4 better) | 5: +19.98 (4/4 better) | 6: +19.36 (2/4 better) | None: +20.83 (3/4 better)
+    timer           300: +19.43 (3/4 better) | 600: +18.30 (0/4 better) | 1200: +18.30 (1/4 better)
+    stall           off: +17.17 (0/4 better) | on: +18.30 (0/4 better)
+    sell pressure   off: +14.86 (0/4 better) | on: +18.30 (0/4 better)
+    trail           off: +18.03 (1/4 better) | on: +18.30 (0/4 better)
+    its early sale  off: +20.20 (1/4 better) | on: +18.30 (0/4 better)
+
+5. LANDING: the slice as it runs, its slot against a full slot late, the same buys
+   294 buys: at the end of its slot +18.30 SOL, a full slot late +13.55 SOL

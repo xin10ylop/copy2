@@ -82,3 +82,13 @@ drawdown -2.63, worst day -1.27; tp 4x -0.86 / +14.32 / -1.39 / +15.96 = +28.03,
 +4.27 / +12.99 = +30.08, -2.63, -1.27. At 0.5 SOL the drawdowns are -1.27 / -1.82 / -1.27. On the same 282 copies the replay gives
 1 SOL +10.74% a copy against +10.58% at 0.5 (on a constant-product curve a bigger stake gains more on a rise and loses more on a
 fall): count 1 SOL as twice 0.5, no more. Two buys of 1.300 SOL fall either side of the 1.3 floor between the runs.
+
+**Its smaller token buys over all 4 weeks** (step 5; `out/deep_4w_token01.txt`, then `qqqhold.py` = qqqfast.py keeping each copy's
+hold time and `holdsim.py`: a buy skipped while max_open coins are open or while the coin is held; `out/holdsim_maxopen.txt`).
+A slot late, 0.5 SOL, qqq's exit: 0.1-0.5 SOL -3.73 on 243 (1 of 4 weeks up); **0.5-1.0 +11.64 on 618, 4 of 4 weeks (+0.98 / +4.55 /
++3.60 / +2.51), +3.89 without the best 5, +3.8% a copy** (in its own slot +20.37, +6.6%); 1.0-1.3 -5.35 on 235 (1 of 4). The 0.5-1.0
+band by the token paid with: WBTC 184 +5.85, hSOL 66 +4.69, SPCX 114 +2.40, PUMP 207 -0.65, pools 47 -0.64; none of its coins are
+ones it also bought at 1.3+. Copied with the 1.3+ at max_open 2: tp 4x +23.45 on 909 against +13.55 on 294, max drawdown -5.84
+against -1.90; the fast rule +21.80 (it costs the small band -2.67). Max open 2 skips none of the 1.3+ copies (294 of 294; 1 open
+288). NOT ADDED: +3.8% a copy a slot late is under THE FIXED SETUP's +5% bar, the bands either side of it lose (one positive slice of
+three), it triples the drawdown and the trades. Re-check it on the days after Dec 12, which no test has seen.
