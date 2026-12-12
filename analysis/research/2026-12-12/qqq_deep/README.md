@@ -32,8 +32,12 @@ pool. Every table by week: a slice or an exit is believed only when it holds wee
 | token coins 1.0+ | 526 | +8.35 | +15.26 | 2/4 | +0.07 |
 | SOL coins 1.3+, Dec 5-12 only | 200 | -12.45 | -10.62 | (2 of 7 days) | -18.59 |
 
-Its SOL coins lose at every size and on every exit tried (2x, none, its sale off); the older weeks' SOL coins (step 6) are still to
-come. The token buys under 1.0 SOL are only in W4 so far (0.1-0.5 +0.69 on 70, 0.5-1.0 +2.68 on 224, both negative without the best 5).
+Its SOL coins lose at every size and on every exit tried (2x, none, its sale off). **The older weeks' SOL coins** (step 6,
+`out/deep_4w_oldsol.txt`; Helius ran out of credits at 4,197 of 4,570 coins: the 373 left out are the last ones, so W3's Dec 1-4
+is thin, 20-37k tape rows a day against 60-110k; written from the cache by `helweek_cached.py`, `CACHE_ONLY=1`), a slot late, 4 weeks:
+SOL coins 1.3+ -5.21 on 797 (W1 +7.08, W2 +3.25, W3 -3.09, W4 -12.45; -14.00 without the best 5), 1.0-1.3 -12.91 on 611, 2.0+
+-1.23 on 211; token 1.3+ with SOL 1.3+ +8.31 against token 1.3+ alone +13.52. Positive in the first two weeks, negative since and
+worst in the last: the rule holds, no SOL coins. The token buys under 1.0 SOL are only in W4 so far (0.1-0.5 +0.69 on 70, 0.5-1.0 +2.68 on 224, both negative without the best 5).
 
 **Floats** (`out/deep_4w_token13.txt` section 2): hSOL +6.87 on 54 (3/4 weeks), WBTC +5.69 on 55 (3/4), PUMP +0.87 on 82 (2/4),
 **SPCX -2.44 on 59, 0/4 weeks, both halves negative: drop it**. TTWO +13.76 on 206, all of it W1-W2 (wallet 4 stopped paying with it).
