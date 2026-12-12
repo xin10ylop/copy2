@@ -74,3 +74,11 @@ live trades. Trails armed at 2x or 3x (drops 0.15-0.4) jump between neighbours (
 
 The copy counts differ by one or two between the files (283 / 284 / 285): each tape was fetched separately and the 1.0+ fetch held
 one more 1.3+ buy.
+
+**By week and the max drawdown, at 0.5 and 1 SOL a copy** (`dd.py`, `out/dd_05_vs_1sol.txt`; the owner: "each week made how much?
+and at one sol, what is the max drawdown?"; each stake replayed at its own size; max drawdown = the deepest fall of the running
+total from its high, every copy counted in the order of its buy). A slot late, 1 SOL: tp 2x +2.15 / +6.55 / +8.61 / +5.19 = +22.49,
+drawdown -2.63, worst day -1.27; tp 4x -0.86 / +14.32 / -1.39 / +15.96 = +28.03, -3.64, -2.10; the fast rule +0.37 / +12.46 /
++4.27 / +12.99 = +30.08, -2.63, -1.27. At 0.5 SOL the drawdowns are -1.27 / -1.82 / -1.27. On the same 282 copies the replay gives
+1 SOL +10.74% a copy against +10.58% at 0.5 (on a constant-product curve a bigger stake gains more on a rise and loses more on a
+fall): count 1 SOL as twice 0.5, no more. Two buys of 1.300 SOL fall either side of the 1.3 floor between the runs.
