@@ -81,3 +81,24 @@ Buyable copies, a full slot late:
 
 The five that ran on Dec 5, at 0.5: **−2.81 SOL on 59 copies** (−4.73 without the best 2). Dec 5-10 together: +7.09 − 2.81 =
 **+4.28**, of which one p06 copy (Dec 7) made +5.71: without it, −1.43. p02 and p07 made no buys in the two days.
+
+## Dec 12: since the stop, to now (Dec 5 00:00 → Dec 12 00:38 UTC), 0.5 SOL a copy
+
+The third window (Dec 10 17:10 → Dec 12 00:38 UTC, 94 coins, 32,673 trades) and the three together, buyable copies (the
+pool list of the newest run, 34 tokens checked: it counts a few more copies buyable than the first two runs), a full slot
+late (`sumunits.py`, `out/since_stop_dec5-12_stake05.txt`):
+
+| Unit | Copies | SOL at 0.5 | Per copy | Without its best copy | Dec 10-12 alone |
+|---|---|---|---|---|---|
+| qqq (wallet 4) | 43 | **+4.61** | +21% | +3.02 (best 2: +1.63, best 5: −1.26) | +3.40 on 14 |
+| p06 `3SiQo8MJ` | 135 | +2.28 | +3% | −3.44 | −1.43 on 26 |
+| p03 `HYEMVaWY` | 50 | +1.77 | +7% | +0.19 | +0.57 on 9 |
+| p07 `Ca1AgiyP` | 18 | +0.04 | +1% | −0.30 | no buys |
+| p05 `FkCXpYrp` | 2 | −0.19 | −19% | −0.15 | no buys |
+| p02 `CNQQuavw` | 5 | −0.40 | −16% | −0.53 | no buys |
+| p08 `EBkuFqMy` | 159 | −6.34 | −8% | −7.96 | −2.00 on 32 |
+
+The five that ran on Dec 5: **+3.50 SOL on 210 copies, −3.80 without the best 2, −7.38 without the best 5**; by day −0.32,
++0.13, +5.85, +1.50, −1.98, −1.01, −0.67 (Dec 5 to 11). qqq by day +0.14, −0.07, +1.27, −0.32, −0.28, +1.08, +2.79 (4 of 7 up).
+qqq with a PUMP float (19 more copies): +6.24 on 62, +3.19 without the best 2; every copy whatever the token paid: +7.88 on 81,
++4.84 without the best 2.
