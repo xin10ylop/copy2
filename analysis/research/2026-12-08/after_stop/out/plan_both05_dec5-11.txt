@@ -1,0 +1,8 @@
+== held 3NZ9JMVB,pumpCmXq,SPCXxcqX,he1iusmf, 0.5 SOL
+qqq    61 copies  +6.42 SOL, a day +0.92, up 4 of 7, lowest running total -0.38, without best 1 +4.83, best 2 +3.38 | 12-05 +0.12 12-06 -0.07 12-07 +3.10 12-08 -0.11 12-09 -0.56 12-10 +1.08 12-11 +2.86 | held 56=+5.13 pool 5=+1.29
+p03    52 copies  +1.10 SOL, a day +0.16, up 4 of 7, lowest running total -0.95, without best 1 -0.49, best 2 -2.00 | 12-05 +0.03 12-06 -0.41 12-07 +0.78 12-08 +1.99 12-09 -0.79 12-10 -1.42 12-11 +0.92 | SOL 33=+2.72 held 19=-1.62
+both  113 copies  +7.52 SOL, a day +1.07, up 4 of 7, lowest running total -0.38, without best 1 +5.93, best 2 +4.35 | 12-05 +0.15 12-06 -0.48 12-07 +3.88 12-08 +1.88 12-09 -1.34 12-10 -0.34 12-11 +3.78 | SOL 33=+2.72 held 75=+3.51 pool 5=+1.29
+== held 3NZ9JMVB,SPCXxcqX,he1iusmf, 0.5 SOL
+qqq    42 copies  +4.79 SOL, a day +0.68, up 4 of 7, lowest running total -0.38, without best 1 +3.21, best 2 +1.82 | 12-05 +0.14 12-06 -0.07 12-07 +1.27 12-08 -0.32 12-09 -0.28 12-10 +1.08 12-11 +2.97 | held 37=+3.50 pool 5=+1.29
+p03    49 copies  +1.37 SOL, a day +0.20, up 4 of 7, lowest running total -0.67, without best 1 -0.21, best 2 -1.73 | 12-05 +0.03 12-06 -0.35 12-07 +1.00 12-08 +1.99 12-09 -0.79 12-10 -1.42 12-11 +0.92 | SOL 33=+2.72 held 16=-1.35
+both   91 copies  +6.17 SOL, a day +0.88, up 4 of 7, lowest running total -0.38, without best 1 +4.58, best 2 +2.99 | 12-05 +0.17 12-06 -0.43 12-07 +2.28 12-08 +1.66 12-09 -1.06 12-10 -0.34 12-11 +3.90 | SOL 33=+2.72 held 53=+2.15 pool 5=+1.29

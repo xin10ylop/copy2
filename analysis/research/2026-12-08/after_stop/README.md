@@ -102,3 +102,20 @@ The five that ran on Dec 5: **+3.50 SOL on 210 copies, −3.80 without the best 
 +0.13, +5.85, +1.50, −1.98, −1.01, −0.67 (Dec 5 to 11). qqq by day +0.14, −0.07, +1.27, −0.32, −0.28, +1.08, +2.79 (4 of 7 up).
 qqq with a PUMP float (19 more copies): +6.24 on 62, +3.19 without the best 2; every copy whatever the token paid: +7.88 on 81,
 +4.84 without the best 2.
+
+## Dec 12: the plan, qqq and p03 both at 0.5 SOL, by day
+
+Only the copies the shared wallet can buy with the planned floats (WBTC, PUMP, SPCX, hSOL), Dec 5-11 UTC, a full slot late,
+qqq's exit for both (`plan.py`, `out/plan_both05_dec5-11.txt`):
+
+| | Dec 5 | Dec 6 | Dec 7 | Dec 8 | Dec 9 | Dec 10 | Dec 11 | Total | A day | Lowest running total |
+|---|---|---|---|---|---|---|---|---|---|---|
+| qqq, 61 copies | +0.12 | −0.07 | +3.10 | −0.11 | −0.56 | +1.08 | +2.86 | **+6.42** | +0.92 | −0.38 |
+| p03 with PUMP, 52 copies | +0.03 | −0.41 | +0.78 | +1.99 | −0.79 | −1.42 | +0.92 | +1.10 | +0.16 | −0.95 |
+| p03 without PUMP, 49 copies | +0.03 | −0.35 | +1.00 | +1.99 | −0.79 | −1.42 | +0.92 | **+1.37** | +0.20 | −0.67 |
+
+Both (p03 without PUMP): +7.79 SOL, about +1.1 a day. p03's SOL coins +2.72 on 33, its float-paid copies −1.35 on 16 (WBTC 14
+−0.98, SPCX 2 −0.36): too few copies over 7 days to drop a float. PUMP stays out of p03's list by the Dec 5 rule (the five pick
+wallets' PUMP copies −5.0% | −2.7%). qqq by token: WBTC 30 +4.21, PUMP 19 +1.63, SPCX 4 −0.33, hSOL 3 −0.38. A correction:
+the 0.25 SOL p03 row given in chat (+0.69) used p03's own float list (NVDAx and ANT, no PUMP); with the shared wallet's floats
+it is +0.53.
