@@ -12,7 +12,8 @@ pool. Every table by week: a slice or an exit is believed only when it holds wee
 
 ## Run order (in the scratchpad, `SP` in CLAUDE.md; the Helius URL in `dec8/.helius_url`, never in git)
 
-1. `fetch2.sh`: the downloads (steps 1-4 done Dec 12; 5-6, the older weeks' buys under 1.0 SOL and SOL coins, overnight).
+1. `fetch2.sh`: the downloads (steps 1-4 done Dec 12; 5-6, the older weeks' buys under 1.0 SOL and SOL coins, overnight; step 6
+   stopped when Helius ran out of credits, finished from the cache by `run_oldsol.sh` with `helweek_cached.py`).
 2. Each tape copied aside (each helweek run rewrites its `tape/`), then for LAND 0 and 1:
    `LAND=L TPS=2,2.5,3,3.5,4,5,6,none STAKE=0.5 PRICES=... python3 -I qqqdeep.py TAPE OUT H9kuqGKN:all:0.1:qqq`
    (the report after the pickle fails on one wallet, "need at least one array": harmless, the pickle is saved first).
