@@ -1,0 +1,47 @@
+
+#### A FULL SLOT LATE: 59 of its token buys of 1.3+ replayed (by route: {'none': 22, 'PUMP': 13, 'SPCX': 5, 'pool': 4, 'WBTC': 15}) ####
+  exit                   copies     SOL  -best2  -best5   won  maxDD    low   Dec 12  Dec 13  Dec 14  Dec 15  Dec 16
+  qqq's exit (tp 4x)         32   +4.67   -0.96   -3.30    11   2.03  -0.45    +2.15   -0.73   +1.93   -1.70   +3.02
+  fast rule (new box)        32   +4.41   -1.23   -3.30    11   2.03  -0.45    +2.15   -0.73   +1.66   -1.70   +3.02
+  tp 2x                      32   +1.30   -1.00   -3.18    11   2.03  -0.45    +1.35   -0.73   +1.66   -1.70   +0.70
+  (SPCX-paid, no longer held: 5 copies, qqq's exit -0.16 SOL)
+  copies, qqq's exit, a slot late: time UTC, coin, its SOL, paid with, net SOL
+    Dec 12 06:56  5Tx7imn7   1.31  PUMP   -0.178  fast -0.178
+    Dec 12 13:31  DZfGSNrE   2.89  pool   +0.163  fast +0.163
+    Dec 12 18:10  6DeRMyNy   1.38  WBTC   -0.437  fast -0.437
+    Dec 12 18:57  7YFA9L5Q   1.54  WBTC   +0.280  fast +0.280
+    Dec 12 20:35  9ZYYEJPn   1.40  PUMP   +2.435  fast +2.435
+    Dec 12 21:43  HGB3rkRx   2.22  WBTC   -0.114  fast -0.114
+    Dec 13 02:43  bN3fkpMi   1.55  PUMP   -0.076  fast -0.076
+    Dec 13 03:25  Fq75xU9o   1.33  PUMP   +0.089  fast +0.089
+    Dec 13 06:01  Cv9nzv3Z   1.70  WBTC   +0.394  fast +0.394
+    Dec 13 16:31  FE2D4VGp   1.31  WBTC   -0.105  fast -0.105
+    Dec 13 19:02  8KPEJpgT   1.47  WBTC   -0.110  fast -0.110
+    Dec 13 22:01  BFntNhxq   1.31  PUMP   -0.099  fast -0.099
+    Dec 13 22:20  Eza1pmBL   1.46  WBTC   -0.353  fast -0.353
+    Dec 13 22:25  DB7NXg1x   2.98  PUMP   -0.278  fast -0.278
+    Dec 13 23:39  2V7tc8j3   2.86  WBTC   -0.188  fast -0.188
+    Dec 14 02:14  GReNVstX   2.74  pool   +0.620  fast +1.014
+    Dec 14 20:31  EjY6EHTb   2.88  WBTC   +0.124  fast +0.124
+    Dec 14 21:15  9yzeeFKk   2.73  WBTC   +1.317  fast +0.661
+    Dec 14 22:41  Gr1eS3sg   1.55  PUMP   +0.202  fast +0.202
+    Dec 14 23:47  AJJbzy5X   1.99  WBTC   -0.337  fast -0.337
+    Dec 15 00:58  7C1w1YA6   1.87  PUMP   -0.143  fast -0.143
+    Dec 15 02:06  HT8Wzo2L   1.97  WBTC   -0.391  fast -0.391
+    Dec 15 02:51  Dy7H61Mx   1.50  WBTC   -0.184  fast -0.184
+    Dec 15 07:17  C3xcGdKS   1.33  WBTC   -0.156  fast -0.156
+    Dec 15 09:47  Ds67TdSH   1.42  PUMP   -0.095  fast -0.095
+    Dec 15 09:57  4Dh38TAj   2.98  PUMP   -0.397  fast -0.397
+    Dec 15 16:05  GReNVstX   2.05  pool   -0.129  fast -0.129
+    Dec 15 22:34  CWfEWHmQ   1.71  PUMP   -0.201  fast -0.201
+    Dec 16 01:26  CNXJPLgh   1.44  PUMP   +3.204  fast +3.204
+    Dec 16 05:28  G3HLhpXH   1.75  pool   -0.151  fast -0.151
+    Dec 16 10:07  GwWXbtyV   1.45  PUMP   -0.073  fast -0.073
+    Dec 16 10:23  BRNpVAof   1.50  WBTC   +0.042  fast +0.042
+
+#### IN ITS OWN SLOT: 59 of its token buys of 1.3+ replayed (by route: {'none': 22, 'PUMP': 13, 'SPCX': 5, 'pool': 4, 'WBTC': 15}) ####
+  exit                   copies     SOL  -best2  -best5   won  maxDD    low   Dec 12  Dec 13  Dec 14  Dec 15  Dec 16
+  qqq's exit (tp 4x)         32   +5.59   -0.23   -2.99    11   1.99  -0.33    +2.36   -0.76   +2.44   -1.65   +3.20
+  fast rule (new box)        32   +5.30   -0.51   -2.99    11   1.99  -0.33    +2.36   -0.76   +2.15   -1.65   +3.20
+  tp 2x                      32   +2.09   -0.44   -2.88    11   1.99  -0.33    +1.54   -0.76   +2.15   -1.65   +0.81
+  (SPCX-paid, no longer held: 5 copies, qqq's exit +0.12 SOL)

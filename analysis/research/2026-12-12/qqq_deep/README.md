@@ -110,3 +110,7 @@ without the best 2 -0.48 | -0.12, without the best 5 -1.65 | -1.49; by day (UTC)
 now in the box's config +2.18 | +2.62 (it sold 9yzeeFKk at 2x, +0.33 against +0.66, and held GReNVstX, +0.50 against +0.31); tp 2x
 +0.64 | +1.04. Never 3 copies open at once (max_open 2 skips none). The old floats' copies lost: SPCX 5 -0.08, ANT 6 -0.19, TTWO 1,
 NVDAx 1 (a slot late). The bot was not running: these are the tape's numbers, the same replay as the 4-week study.
+At 1 SOL a copy (the replay run at STAKE=1, our buy moving the curve; `out/dec12_16_1sol.txt`): qqq's exit +4.67 | +5.59 SOL,
+without the best 2 -0.96 | -0.23, max drawdown -2.03 | -1.99 (-1.01 at 0.5), the running total never under -0.45; the fast rule
++4.41 | +5.30. 28 of the 32 copies are paid with WBTC or PUMP: at the floats' 0.5 SOL in `config/float-levels.live` the bot makes
+those copies 0.5 SOL (`float_min_frac = 0.5`), about +2.6 in all; a full 1 SOL copy needs each float at about 1 SOL or more.
