@@ -21,6 +21,9 @@ pool. Every table by week: a slice or an exit is believed only when it holds wee
    the exit one setting at a time, landing. `out/deep_*.txt`.
 4. `qqqfast.py` (the same replay, the take profit swapped for the variants below) then `python3 -I fastrep.py LAND0 LAND1`:
    `out/fast_4w.txt`.
+5. Dec 16 (the owner: "since our last check how much did qqq make"): `helweek_cached.py OUT 2026-12-12T00:38 2026-12-16T16:29
+   H9kuqGKN...:1.3:tok` (Helius, the owner's new key), `qqqfast.py` at LAND 0 and 1, `poolchk.py` (the pools on chain, against wSOL
+   and the floats held now), `rep16.py`: `out/dec12_16.txt`.
 
 ## Results (a slot late | in its own slot; 0.5 SOL a copy; SOL)
 
@@ -97,3 +100,13 @@ ones it also bought at 1.3+. Copied with the 1.3+ at max_open 2: tp 4x +23.45 on
 against -1.90; the fast rule +21.80 (it costs the small band -2.67). Max open 2 skips none of the 1.3+ copies (294 of 294; 1 open
 288). NOT ADDED: +3.8% a copy a slot late is under THE FIXED SETUP's +5% bar, the bands either side of it lose (one positive slice of
 three), it triples the drawdown and the trades. Re-check it on the days after Dec 12, which no test has seen.
+
+## Dec 12 00:38 - Dec 16 16:29 UTC: days no test had seen (`out/dec12_16.txt`)
+
+Wallet 4 made 59 token buys of 1.3+ SOL; qqq could buy 32 of them (WBTC 15, PUMP 13, a PumpSwap pool 4; 22 paid with tokens it can
+no longer buy, 5 with SPCX). 0.5 SOL a copy, a slot late | in its own slot: **qqq's exit (tp 4x) +2.31 | +2.76 SOL**, 11 of 32 won,
+without the best 2 -0.48 | -0.12, without the best 5 -1.65 | -1.49; by day (UTC) Dec 12 +1.07, Dec 13 -0.36, Dec 14 +0.96, Dec 15
+-0.85, Dec 16 +1.50 (a slot late). Two coins made +2.80 of it (9ZYYEJPn +1.21 on Dec 12, CNXJPLgh +1.59 on Dec 16). The fast rule
+now in the box's config +2.18 | +2.62 (it sold 9yzeeFKk at 2x, +0.33 against +0.66, and held GReNVstX, +0.50 against +0.31); tp 2x
++0.64 | +1.04. Never 3 copies open at once (max_open 2 skips none). The old floats' copies lost: SPCX 5 -0.08, ANT 6 -0.19, TTWO 1,
+NVDAx 1 (a slot late). The bot was not running: these are the tape's numbers, the same replay as the 4-week study.
