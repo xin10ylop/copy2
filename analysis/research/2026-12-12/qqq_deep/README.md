@@ -124,3 +124,19 @@ Jupiter price of the token paid with** (prices.json, as the box's sss), not its 
 downloads PUMP rose 10% against SOL and 5yC9BM8K fell 52%, so 13 buys near the line changed sides (all small trades, -0.21 to
 +0.15) and Dec 12 00:38 - Dec 16 16:29 reads +2.42 on 33 copies in this run against +2.31 on 32 in the first. The wallet's own
 trades were the same in both (5,376 curve events, every one equal). The live bot values each buy at its price at the time.
+
+## Since the stop: Dec 5 00:00 UTC (qqq off since Dec 4 night) to Dec 18 18:58 UTC (`out/since_stop.txt`)
+
+The owner, Dec 18: "so since we stopped how much in total". One run over the whole span (`helweek_cached.py` Dec 5 00:00 to now, 176
+coins), and **the 1.3 SOL line drawn at the price of each buy's hour** (the bot draws it live with its oracle): `histprice.py` (each
+token qqq can buy, hourly from GeckoTerminal; SOL hourly from CoinGecko), `hpsel.py` (the buys 1.3+ at their hour or today's), then
+`WANT=... helweek_cached.py`, `qqqfast.py`, `poolchk.py`, `rep17.py`. Against today's price: PUMP was 6-19% cheaper in SOL over these
+days (so 32 buys read 1.3+ today but were under it at their hour, 14 the other way), WBTC and hSOL within 4%.
+
+qqq's exit, 90 copies (WBTC 47, PUMP 27, pools 12, hSOL 4 of the 1.3+ buys; 45 paid with tokens it cannot buy, 8 SPCX), a slot late |
+in its own slot: **0.5 SOL +6.90 | +7.94, 1 SOL +13.92 | +16.02**; Dec 5-11 +5.08, Dec 12-18 +1.82 (at 0.5, a slot late); without
+the best 2 +3.72, **without the best 5 -0.23**; max drawdown -0.96 (-1.92 at 1 SOL); 30 of 90 won. The fast rule +5.10 | +6.12 (it
+sold Dec 10-11's runners at 2x), tp 2x +2.04. The numbers sit on the line: GN94udKp (Dec 7, PUMP, +1.46 at 0.5) read 1.29 SOL at its
+hour (1.64 at today's price, about 1.43 at Dec 12's, so the Dec 12 study's W4 counted it), and wallet 4's WBTC buys cluster near 1.3
+SOL, so a few % of price moves several across; with today's prices the same span reads +7.81 (104 copies), the Dec 12 study's W4
+(Dec 12 prices) +8.39 without SPCX. Dec 12-18 at the hour's price +1.82 against +2.18 at today's (above).

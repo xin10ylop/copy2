@@ -118,6 +118,8 @@ for w, mins, kind, r in BUYS:
     if s is None: skip["unpriced"] += 1; continue
     if s < mins - 1e-9: skip["small"] += 1; continue
     WANTED[r["m"]].append(r["slot"])
+if os.environ.get("WANT"):   # (Dec 18: the buys picked by hpsel.py, sized at the price of their hour, in place of the line at today's price)
+    WANTED = collections.defaultdict(list, {m: list(v) for m, v in json.load(open(os.environ["WANT"])).items()}); skip = collections.Counter({"by WANT": 1})
 prog(f"{sum(len(v) for v in WANTED.values())} buys of {len(WANTED)} coins to fetch (left out: {dict(skip)})")
 
 # 2. each coin's curve trades around the buys
