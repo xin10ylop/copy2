@@ -114,3 +114,13 @@ At 1 SOL a copy (the replay run at STAKE=1, our buy moving the curve; `out/dec12
 without the best 2 -0.96 | -0.23, max drawdown -2.03 | -1.99 (-1.01 at 0.5), the running total never under -0.45; the fast rule
 +4.41 | +5.30. 28 of the 32 copies are paid with WBTC or PUMP: at the floats' 0.5 SOL in `config/float-levels.live` the bot makes
 those copies 0.5 SOL (`float_min_frac = 0.5`), about +2.6 in all; a full 1 SOL copy needs each float at about 1 SOL or more.
+
+## Extended to Dec 18 18:37 UTC (`out/dec12_18.txt`, `out/dec12_18_1sol.txt`; the same run, `helweek_cached.py ... 2026-12-18T18:37`)
+
+39 copies qqq could buy, 0.5 SOL | 1 SOL a copy, a slot late: qqq's exit **+2.18 | +4.40**, without the best 2 -0.62 | -1.22, max
+drawdown -0.97 | -1.94; in its own slot +2.67 | +5.41; the fast rule +2.05 | +4.16. Since the Dec 16 16:29 UTC check: 6 copies,
+-0.24 | -0.48 (4JXhyJPV -0.21 and 8MyWcM8C -0.16 at 0.5; Dec 17 +0.10, Dec 18 -0.13). **The 1.3 SOL line is valued at the day's
+Jupiter price of the token paid with** (prices.json, as the box's sss), not its price at the buy: between the Dec 16 and Dec 18
+downloads PUMP rose 10% against SOL and 5yC9BM8K fell 52%, so 13 buys near the line changed sides (all small trades, -0.21 to
++0.15) and Dec 12 00:38 - Dec 16 16:29 reads +2.42 on 33 copies in this run against +2.31 on 32 in the first. The wallet's own
+trades were the same in both (5,376 curve events, every one equal). The live bot values each buy at its price at the time.
