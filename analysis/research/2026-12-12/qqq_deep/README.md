@@ -136,7 +136,22 @@ days (so 32 buys read 1.3+ today but were under it at their hour, 14 the other w
 qqq's exit, 90 copies (WBTC 47, PUMP 27, pools 12, hSOL 4 of the 1.3+ buys; 45 paid with tokens it cannot buy, 8 SPCX), a slot late |
 in its own slot: **0.5 SOL +6.90 | +7.94, 1 SOL +13.92 | +16.02**; Dec 5-11 +5.08, Dec 12-18 +1.82 (at 0.5, a slot late); without
 the best 2 +3.72, **without the best 5 -0.23**; max drawdown -0.96 (-1.92 at 1 SOL); 30 of 90 won. The fast rule +5.10 | +6.12 (it
-sold Dec 10-11's runners at 2x), tp 2x +2.04. The numbers sit on the line: GN94udKp (Dec 7, PUMP, +1.46 at 0.5) read 1.29 SOL at its
-hour (1.64 at today's price, about 1.43 at Dec 12's, so the Dec 12 study's W4 counted it), and wallet 4's WBTC buys cluster near 1.3
-SOL, so a few % of price moves several across; with today's prices the same span reads +7.81 (104 copies), the Dec 12 study's W4
-(Dec 12 prices) +8.39 without SPCX. Dec 12-18 at the hour's price +1.82 against +2.18 at today's (above).
+sold Dec 10-11's runners at 2x), tp 2x +2.04. The total turns on one coin: GN94udKp (Dec 7, PUMP,
++1.46 at 0.5) read 1.29 SOL at its hour (1.64 at today's price, 1.38-1.40 at Dec 12's, so the Dec 12 study's W4 counted it). Priced
+at Dec 12's prices 38 WBTC buys pass the line, exactly that study's count (29 at their hour): the two agree. (Corrected Dec 23: this
+said about 1.43, and that the WBTC buys cluster near 1.3 SOL; 7 of its 225 of Dec 5-12 are within 3% of it.) With today's prices the
+same span reads +7.81 (104 copies), the Dec 12 study's W4 (Dec 12 prices) +8.39 without SPCX.
+Dec 12-18 at the hour's price +1.82 against +2.18 at today's (above).
+
+## To Dec 23 12:06 UTC (`out/to_dec23.txt`), each buy at the price of its MINUTE: replaces the section above
+
+`jupsize.py` sizes every token buy (1,410 of 174 tokens) with Jupiter's charts, the bot's own price source, by the minute (40 s, no key;
+GeckoTerminal's hours took about 30 minutes, and on a volatile token an hour's price can be far from the minute's: 1.45 against 0.39 SOL on one buy). `qqqfast.py` takes `SIZES`: the
+buy's size and our stake in the token both at that minute's price. `rep18.py` prints it.
+
+Dec 5 00:00 - Dec 23 12:06 UTC, 115 buys qqq could route, 114 copied (WBTC 52, PUMP 33, pools 25, hSOL 4), never 3 within 600 s; a slot
+late | in its own slot: **0.5 SOL +8.56 | +9.88, 1 SOL +17.33 | +19.98**; 39 won; without the best 2 +5.39, the best 5 +1.18 (0.5, a slot
+late); max drawdown -0.95 (-1.90 at 1 SOL). The fast rule +7.10, tp 2x +3.85. **Since the Dec 18 18:58 check: +0.14 on 23 (8 won), +0.31
+at 1 SOL**; tp 2x +0.93 there (coins that touched 2x and fell back), 23 copies, no reason to change the exit. GN94udKp reads 1.3005 SOL
+at its minute: in, by a hair (without it +7.10); iFHG2KY1 at 1.2725 is out (+1.66). 13 of the 23 new copies go through a pool hop,
+whose fee and price impact the replay does not charge.

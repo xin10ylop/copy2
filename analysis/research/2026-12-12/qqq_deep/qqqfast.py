@@ -28,6 +28,7 @@ WANT = collections.OrderedDict((a.split(":")[0], (a.split(":") + ["all"])[1]) fo
 MINS = {a.split(":")[0]: float(a.split(":")[2]) for a in sys.argv[3:] if len(a.split(":")) > 2 and a.split(":")[2]}
 FIXX = {a.split(":")[0]: a.split(":")[3] for a in sys.argv[3:] if len(a.split(":")) > 3 and a.split(":")[3]}
 EARLY, EARLY_PX, PMAX, FEES, ST, INF = (30, 290), 1.5, 1.5, 0.013, float(os.environ.get("STAKE", 0.25)), float("inf")
+SIZES = json.load(open(os.environ["SIZES"]))["size"] if os.environ.get("SIZES") else None
 LAND = int(os.environ.get("LAND", 1)); PMAX = float(os.environ.get("PMAX", PMAX))
 # (TPS=2,2.5,...,none: the take profits tried, Dec 5, the owner: "if a safer take profit is ... very close to 4, isnt it better? ... lets test")
 TPS = [None if x.strip() == "none" else float(x) for x in (os.environ.get("TPS") or "2,3,4,none").split(",")]
@@ -176,6 +177,10 @@ else:
             isW = np.array([u == w for u in c.user], bool)
             for iw in np.flatnonzero(isW & c.buy):
                 iw = int(iw); sol = c.qa[iw] * c.rate / 1e9
+                if SIZES is not None:   # (Dec 23: jupsize.py: its buy, and our stake in the token, at the price of the buy's minute, not today's)
+                    z = SIZES.get(f"{m}|{int(c.slot[iw])}")
+                    if z is None: continue
+                    sol = z; c.rate = z * 1e9 / c.qa[iw]
                 if sol < 0.1 or c.m - iw < 3: continue
                 e = exits(c, isW, iw)
                 if e is not None:
